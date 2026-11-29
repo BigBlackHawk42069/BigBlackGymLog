@@ -18,6 +18,11 @@
     if (window.__BBGL_LOADED__) return;
     window.__BBGL_LOADED__ = true;
 
+    // Local bindings for globals used in per-pixel loops. With a @grant, Tampermonkey runs the script
+    // in a sandbox where a global name can be looked up through its wrapper on each use, which is slow
+    // in loops that run hundreds of thousands of times (the R4 light bake).
+    const { Math, Float32Array, Int32Array, Uint8ClampedArray } = globalThis;
+
     function isDevMode() {
         return typeof runtime !== 'undefined' && runtime && runtime.devMode;
     }
@@ -1833,20 +1838,51 @@
     // filter: light x as a share of the box width (from .5 - reach to .5 + reach), y at half height, z as a
     // share of sqrt((w² + h²) / 2); blur as a share of each side; surfaceScale and kernels per device pixel.
     // green: on the green faces and gems only (green bias g - max(r, b) from .05 to .11; grey metal stays
-    // under ~.02), the filter's white light is cut by `white` and the colour is blended toward the pixel's
-    // own hue at full brightness, saturated by `sat` (its smallest channel scaled by sat is taken out), by
-    // gain * (N·H)^exp, at most fully. Blending can't overshoot the hue, so the green lights up toward a
-    // vivid emerald (a typical face, 29,138,92, peaks at about 42,255,176) instead of washing out to white
-    // or cyan. N·H only spans ~.79 (far from the light) to 1 (under it), so exp sets how local the glow is:
-    // 14 gives half strength about a quarter of the width out and ~4% far away.
+    // under ~.02), the filter's white light is cut by `white` and the colour is blended, by
+    // gain * (N·H)^exp at most fully, toward a deep emerald: `color` times the pixel's own brightness
+    // (relief * shade, capped at `cap`), so the facets keep their shading and the letters darken and
+    // saturate against the lit silver instead of washing out to mint. N·H only spans ~.79 (far from the
+    // light) to 1 (under it), so exp sets how local the glow is: 14 gives half strength about a quarter
+    // of the width out and ~4% far away.
+    // bloom (card only): a beam of light aimed at the lettering, a Gaussian `x` of the box width wide that
+    // fills the plate from `top` to `bottom` (shares of the height in from each edge) and `side` in from
+    // the left and right, fading out over `feather` past each, so it stays off the outer ring even when
+    // the light turns around past the sides. `strength` at its centre, mostly kept off the
+    // green (so the emeralds don't wash out to mint).
+    // metal (card only): makes the light shine the metal instead of covering it. The highlight and the
+    // bloom multiply the art's own colour by 1 + gain * (highlight + bloom), only `white` of the plain
+    // white highlight is still added, and values above `knee` ease toward full (metalShoulder) rather
+    // than clipping, so the brushed grain and colour stay visible under the light. The bloom's strength
+    // is then a brightness gain, not added white.
+    // ring (card only): the polished band around the shield, everything within `width` of the art's edge
+    // (a share of the box width), fading out over `fade`, gets a second, sharper highlight in the lighting
+    // colour, ks * (N·H)^exp scaled by the metal's own brightness, so it glints as the light goes by. Its
+    // normals use the relief `steep` times steeper: at the shared surfaceScale nearly every pixel faces
+    // straight up, so the highlight would only be a round spot following the light, not streaks along
+    // the bevel. The ring is lit as if the light sat level with each pixel and its normals' vertical
+    // tilt is dropped, so the glint depends only on sideways distance and sweeps the bottom of the
+    // ring as brightly as the top.
+    // sparkle: the brightest local peaks of the green facets (above the `quantile` of green brightness,
+    // thinned to about one per `every` green pixels) each flash as a small white star when the light
+    // passes them, a Gaussian in sideways distance of `width` (share of the box width; it has to be at
+    // least the light's step between snapshots, ~.09 on the card, or most sparkles fall between them) with a random
+    // offset of up to `jitter` and strength between amp/2 and amp, so they twinkle out of step. Star
+    // size is `size` of the box width, at least 1px. twinkle (optional): while lit, each sparkle also pulses
+    // by up to `depth` of its strength, `rate` radians per snapshot from a random phase, so it flickers
+    // two or three times as the light passes instead of rising and falling once. A peak is the brightest pixel within `peak` px. A
+    // kind's own `sparkle` overrides these: the bar name is baked at ~50px wide, where the card's peak
+    // radius finds almost nothing and its window is narrower than the light's step (~.11 there).
     const SHINE = {
-        dur: 6.8, exp: 10, surfaceScale: .055, blur: .003, color: [229 / 255, 1, 242 / 255],
-        green: { gain: .85, exp: 14, white: .8, sat: .6 },
-        card: { frames: 20, reach: .85, z: .4, ks: .7 },
+        dur: 9.5, exp: 10, surfaceScale: .055, blur: .003, color: [229 / 255, 1, 242 / 255],
+        green: { gain: .9, exp: 14, white: .8, color: [10 / 255, 170 / 255, 90 / 255], shade: 1.9, cap: 1.25,
+            sparkle: { quantile: .66, every: 85, width: .09, jitter: .05, amp: 1.4, size: .01, peak: 2 } },
+        card: { frames: 20, reach: .6, z: .4, ks: .7, exp: 8, greenExp: 12, bloom: { strength: .12, x: .085, top: .2, bottom: .17, side: .13, feather: .05 }, metal: { gain: 1, white: .15, knee: .78 }, ring: { width: .036, fade: .016, ks: .8, exp: 48, steep: 8 } },
         // oversample 1: the bar name is baked at its exact device size. At 2x, Chrome had to halve it on every
         // draw and switches between rough and smooth scaling as layers animate, which shimmered on the thin
         // lettering at each crossfade (the plaque's strokes are thick enough to hide it).
-        text: { frames: 20, oversample: 1, reach: 1.0625, z: .5, ks: .95 }
+        // exp/greenExp: a tighter spot on the bar name than the shared exp and green.exp. The broad falloff
+        // lit the small letters unevenly from one snapshot to the next, which read as random flicker.
+        text: { frames: 20, oversample: 1, reach: .76, z: .5, ks: 2, exp: 19, greenExp: 26, sparkle: { every: 25, width: .13, peak: 1, amp: 1.7, size: .03, twinkle: { depth: .7, rate: 2.4 } } }
     };
 
     const RANK_EMBLEM_CSS = `
@@ -1987,6 +2023,13 @@
     background-size: 100% 100%;
     background-repeat: no-repeat;
     opacity: 0;
+}
+
+/* The bar name's box lands on fractional pixels, so its snapshots are always resampled a little. Kept
+   composited for good, the layers keep one resampling quality instead of Chrome switching between rough
+   and smooth as each starts and stops animating. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="text:"] > i {
+    will-change: opacity;
 }
 
 #bbgl-panel.bbgl-no-animations .bbgl-shine {
@@ -2281,25 +2324,86 @@
     // terms are kept at display scale: surfaceScale is multiplied by the oversampling (slopes per display
     // pixel stay the same) and the blur and light positions are already shares of the box.
     const SHINE_OVERSAMPLE = 2;
-    const shineState = new Map();
+    const SHINE_PACE = { slice: 4, rest: 8 };
+    // Per key: { kind, name, img, busy, deviceW (the box width the snapshots were baked for, in device
+    // px) }. Rules per key are kept apart so a rebake replaces its own.
+    const shineState = new Map(), shineRules = new Map();
+    let shineResize = null;
     function shineHTML(kind, name) {
         const key = `${kind}:${name}`;
         ensureShine(key, kind, name);
         return `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${plaqueArtSrc(name)}')">${'<i></i>'.repeat(SHINE[kind].frames)}</span>`;
     }
+    const shineBox = key => [...document.querySelectorAll(`.bbgl-shine[data-shine="${key}"]`)]
+        .map(el => ({ el, r: el.getBoundingClientRect() })).find(b => b.r.width > 0 && b.r.height > 0);
+    // The box can change size after the bake (expanded/compact/page, window size), and snapshots that
+    // no longer match it are rescaled on every draw, which shimmers on the lettering. Each baked box is
+    // watched, and a size change of more than a device pixel rebakes it.
+    function watchShine(key) {
+        const b = shineBox(key);
+        if (!b || typeof ResizeObserver !== 'function') return;
+        shineResize = shineResize || new ResizeObserver(entries => {
+            const keys = new Set(entries.map(e => e.target.dataset.shine));
+            requestAnimationFrame(() => keys.forEach(recheckShine));
+        });
+        shineResize.observe(b.el);
+    }
+    function recheckShine(key) {
+        const st = shineState.get(key), b = shineBox(key);
+        if (!st || st.busy || !b) return;
+        if (Math.abs(b.r.width * (window.devicePixelRatio || 1) - st.deviceW) > 1) bakeShine(key);
+        else watchShine(key);
+    }
     function ensureShine(key, kind, name) {
-        if (shineState.has(key)) return;
-        shineState.set(key, 'pending');
+        if (shineState.has(key)) {
+            // A re-render made new nodes: watch them once they're laid out.
+            requestAnimationFrame(() => recheckShine(key));
+            return;
+        }
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.src = plaqueArtSrc(name);
-        const giveUp = () => shineState.delete(key);
+        shineState.set(key, { kind, name, img, busy: true, deviceW: 0 });
+        img.decode().then(() => bakeShine(key), () => shineState.delete(key));
+    }
+    // Blob URLs, unless the page's content security policy blocks blob: images (checked once by loading
+    // one); then data URLs, as before.
+    let shineBlobOK = null;
+    async function shineURLs(blobs) {
+        if (shineBlobOK === null) {
+            const u = URL.createObjectURL(blobs[0]);
+            shineBlobOK = await new Promise(res => {
+                const im = new Image();
+                im.onload = () => res(true);
+                im.onerror = () => res(false);
+                im.src = u;
+            });
+            URL.revokeObjectURL(u);
+        }
+        if (shineBlobOK) return blobs.map(b => URL.createObjectURL(b));
+        return Promise.all(blobs.map(b => new Promise(res => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result);
+            fr.onerror = () => res(null);
+            fr.readAsDataURL(b);
+        })));
+    }
+    function bakeShine(key) {
+        const st = shineState.get(key), { kind, img } = st;
+        st.busy = true;
+        const done = () => { st.busy = false; watchShine(key); };
+        // Bakes only once the box has kept its size for two frames: the bar name is resized by
+        // fitRankNames over several layout passes (most for tier 3, whose long names fit tightest), and a
+        // bake taken mid-fit would be rescaled on every draw.
+        let last = null;
         const sized = (attempts = 60) => {
-            const box = [...document.querySelectorAll(`.bbgl-shine[data-shine="${key}"]`)]
-                .map(el => el.getBoundingClientRect()).find(r => r.width > 0 && r.height > 0);
-            if (box) return bake(box);
+            const b = shineBox(key), box = b && b.r;
+            const dpr = window.devicePixelRatio || 1;
+            if (box && last && Math.abs(box.width - last.width) * dpr < .5 && Math.abs(box.height - last.height) * dpr < .5) return bake(box);
+            if (box) last = box;
             if (attempts > 0) requestAnimationFrame(() => sized(attempts - 1));
-            else giveUp();
+            else if (box) bake(box);
+            else st.busy = false;
         };
         const bake = box => {
             const device = box.width * (window.devicePixelRatio || 1);
@@ -2307,30 +2411,58 @@
             const w = Math.max(2, Math.round(Math.min(640, Math.max(device, Math.min(img.naturalWidth, device * os)))));
             const h = Math.max(2, Math.round(w * box.height / box.width));
             const frames = shineFrames(img, w, h, SHINE[kind], w / Math.max(1, device));
-            // The generator stops after every band of rows; each task runs it for ~6ms, so the bake never
-            // holds the page long enough to drop a frame. The snapshots are then encoded as lossless PNG
-            // (lossy webp smeared the colour edges) with toBlob, which the browser does off the main
-            // thread, and read back as data URLs.
-            const next = () => {
-                const end = performance.now() + 6;
+            const tm = { start: performance.now(), compute: 0, slices: 0, n: (st.bakes = (st.bakes || 0) + 1) };
+            // Paced (SHINE_PACE): each slice runs the generator for at most `slice` ms of browser idle time,
+            // then rests `rest` ms, so the bake uses about a third of one core instead of all of it. The
+            // plain art shows meanwhile, so a slower bake costs nothing visible; it keeps the CPU from
+            // spiking. The snapshots are then encoded as lossless PNG (lossy webp smeared the colour edges)
+            // with toBlob, which the browser does off the main thread, and referenced as blob URLs (no
+            // base64 copy in the stylesheet). A rebake revokes the set it replaces once the new rules are in.
+            const later = () => setTimeout(() => typeof requestIdleCallback === 'function'
+                ? requestIdleCallback(next, { timeout: 250 }) : next(), SHINE_PACE.rest);
+            const next = deadline => {
+                const t = performance.now();
+                const budget = deadline && !deadline.didTimeout ? Math.min(SHINE_PACE.slice, Math.max(1, deadline.timeRemaining())) : SHINE_PACE.slice;
+                const end = t + budget;
                 let r;
+                tm.slices++;
+                // Longest single step (between two yields), named by the yields around it.
+                let ps = performance.now();
+                const step = to => {
+                    const now = performance.now();
+                    if (now - ps > (tm.max || 0)) { tm.max = now - ps; tm.maxStep = `${tm.at || 'start'} → ${to}`; }
+                    ps = now;
+                    tm.at = to;
+                };
                 while (!(r = frames.next()).done) {
-                    if (performance.now() > end) { setTimeout(next, 0); return; }
+                    step(r.value);
+                    if (performance.now() > end) { tm.compute += performance.now() - t; later(); return; }
                 }
+                step('end');
+                tm.compute += performance.now() - t;
+                const encodeStart = performance.now();
                 const c = document.createElement('canvas');
                 c.width = w;
                 c.height = h;
                 const ctx = c.getContext('2d');
                 Promise.all(r.value.map(data => {
                     ctx.putImageData(data, 0, 0);
-                    return new Promise(res => c.toBlob(blob => {
-                        if (!blob) return res(null);
-                        const fr = new FileReader();
-                        fr.onload = () => res(fr.result);
-                        fr.onerror = () => res(null);
-                        fr.readAsDataURL(blob);
-                    }, 'image/png'));
-                })).then(urls => urls.every(Boolean) ? publish(urls) : giveUp());
+                    return new Promise(res => c.toBlob(res, 'image/png'));
+                })).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : blobs.map(() => null)).then(urls => {
+                    const now = performance.now();
+                    Log.debug(`shine bake ${key} #${tm.n}: ${w}x${h}, compute ${tm.compute.toFixed(0)}ms in ${tm.slices} slices (longest step ${tm.max.toFixed(1)}ms: ${tm.maxStep}), ` +
+                        `encode ${(now - encodeStart).toFixed(0)}ms, total ${(now - tm.start).toFixed(0)}ms, ${(now / 1000).toFixed(1)}s after load`);
+                    if (urls.every(Boolean)) {
+                        const old = st.urls;
+                        st.deviceW = device;
+                        st.urls = urls;
+                        publish(urls);
+                        if (old) requestAnimationFrame(() => requestAnimationFrame(() => old.forEach(u => u.startsWith('blob:') && URL.revokeObjectURL(u))));
+                    } else {
+                        urls.forEach(u => u && u.startsWith('blob:') && URL.revokeObjectURL(u));
+                    }
+                    done();
+                });
             };
             next();
         };
@@ -2343,13 +2475,13 @@
             }
             // Scoped like the base rules (an ID in the selector), or they'd lose to them.
             const scope = ':is(#bbgl-panel:not(.bbgl-no-animations), .bbgl-level-title-tooltip)';
-            style.textContent += `@media (prefers-reduced-motion: no-preference) {\n` +
+            shineRules.set(key, `@media (prefers-reduced-motion: no-preference) {\n` +
                 `${scope} .bbgl-shine[data-shine="${key}"] { opacity: 1; }\n` +
                 `${scope} [data-shine-host="${key}"] :is(.bbgl-rank-emblem, .bbgl-rank-name-img) { visibility: hidden; }\n}\n` +
-                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n';
-            shineState.set(key, 'ready');
+                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n');
+            style.textContent = [...shineRules.values()].join('');
         };
-        img.decode().then(() => sized(), giveUp);
+        sized();
     }
     // The filter, pixel by pixel (Filter Effects feSpecularLighting / feComposite), for each light position:
     // relief = the art's luminance; surface = relief blurred; normals from a Sobel of the surface times
@@ -2360,6 +2492,28 @@
     // under .06 px against a light ~100 px up, is left out). Yields null after every band of rows, so the
     // caller can slice the work, and returns the snapshots as ImageData. `oversample` is bake pixels per
     // display device pixel.
+    const bloomBand = (t, b) => {
+        const e = Math.min((t - b.top) / b.feather, (1 - b.bottom - t) / b.feather) + .5;
+        const c = Math.min(1, Math.max(0, e));
+        return c * c * (3 - 2 * c);
+    };
+    // Above `knee`, values ease toward 1 instead of clipping, so bright metal keeps its grain under the
+    // light. A rational curve (slope 1 at the knee, approaching 1) instead of an exp(): it runs three times
+    // per pixel per snapshot, and exp() there was a large share of the bake.
+    const metalShoulder = (v, knee) => {
+        if (v <= knee) return v;
+        const u = (v - knee) / (1 - knee);
+        return knee + (1 - knee) * u / (1 + u);
+    };
+    // pow(x, e) for x in [0, 1] as a lookup table: the highlight, glow and ring terms are each a power of
+    // a dot product, and Math.pow per pixel per snapshot dominated the bake. 8192 steps keep the steepest
+    // (exp 48 near 1) within ~.6% per step, under one 8-bit level.
+    const POW_STEPS = 8191;
+    const powTable = e => Float32Array.from({ length: POW_STEPS + 1 }, (_, k) => Math.pow(k / POW_STEPS, e));
+    // Runs fn once per row. Chrome only optimises a loop that runs once by switching mid-loop, which it
+    // didn't do here: one-pass loops over every pixel ran at unoptimised speed (~.5µs a pixel, a 2ms
+    // pass taking 110ms). Called per row, fn is hot after a few rows and runs optimised.
+    const eachRow = (h, fn) => { for (let y = 0; y < h; y++) fn(y); };
     function* shineFrames(img, w, h, o, oversample = 1) {
         const c = document.createElement('canvas');
         c.width = w;
@@ -2372,7 +2526,7 @@
         const n = w * h, relief = new Float32Array(n), alpha = new Float32Array(n), green = new Float32Array(n);
         const R = new Float32Array(n), Gn = new Float32Array(n), B = new Float32Array(n);
         const gR = new Float32Array(n), gG = new Float32Array(n), gB = new Float32Array(n);
-        for (let i = 0, j = 0; i < n; i++, j += 4) {
+        eachRow(h, y => { for (let i = y * w, j = i * 4, e = i + w; i < e; i++, j += 4) {
             const r = src[j] / 255, g = src[j + 1] / 255, b = src[j + 2] / 255;
             R[i] = r; Gn[i] = g; B[i] = b;
             relief[i] = .2126 * r + .7152 * g + .0722 * b;
@@ -2380,16 +2534,57 @@
             const t = Math.min(1, Math.max(0, (g - Math.max(r, b) - .05) / .06));
             green[i] = t * t * (3 - 2 * t);
             if (green[i] > 0) {
-                // The glow's colour: this pixel's own hue at full brightness, more saturated.
-                const mx = Math.max(r, g, b), mn = Math.min(r, g, b) * G.sat, k = 1 / Math.max(1e-3, mx - mn);
-                gR[i] = (r - mn) * k; gG[i] = (g - mn) * k; gB[i] = (b - mn) * k;
+                const sh = Math.min(G.cap, relief[i] * G.shade);
+                gR[i] = G.color[0] * sh; gG[i] = G.color[1] * sh; gB[i] = G.color[2] * sh;
             }
-        }
+        } });
         const surf = blurSeparable(relief, w, h, SHINE.blur * w, SHINE.blur * h);
-        yield null;
+        yield 'setup + blur';
+        // Ring weight from each pixel's distance to the art's edge (two-pass 3-4 chamfer, in px).
+        const RG = o.ring, ring = RG ? new Float32Array(n) : null;
+        if (RG) {
+            const dist = new Float32Array(n);
+            eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) dist[i] = alpha[i] < .5 ? 0 : 1e9; });
+            eachRow(h, y => {
+                for (let x = 0, i = y * w; x < w; x++, i++) {
+                    if (!dist[i]) continue;
+                    let d = dist[i];
+                    if (x > 0) d = Math.min(d, dist[i - 1] + 3);
+                    if (y > 0) {
+                        d = Math.min(d, dist[i - w] + 3);
+                        if (x > 0) d = Math.min(d, dist[i - w - 1] + 4);
+                        if (x < w - 1) d = Math.min(d, dist[i - w + 1] + 4);
+                    }
+                    dist[i] = d;
+                }
+            });
+            yield 'ring pass 1';
+            const inner = RG.width * w, fade = Math.max(1, RG.fade * w);
+            eachRow(h, yy => {
+                const y = h - 1 - yy;
+                for (let x = w - 1, i = y * w + w - 1; x >= 0; x--, i--) {
+                    if (!dist[i]) {
+                        if (alpha[i] > 0) ring[i] = 1;
+                        continue;
+                    }
+                    let d = dist[i];
+                    if (x < w - 1) d = Math.min(d, dist[i + 1] + 3);
+                    if (y < h - 1) {
+                        d = Math.min(d, dist[i + w] + 3);
+                        if (x < w - 1) d = Math.min(d, dist[i + w + 1] + 4);
+                        if (x > 0) d = Math.min(d, dist[i + w - 1] + 4);
+                    }
+                    dist[i] = d;
+                    // This row is final once swept (rows below are done), so its weights are set here.
+                    const t = Math.min(1, Math.max(0, (d / 3 - inner) / fade));
+                    ring[i] = 1 - t * t * (3 - 2 * t);
+                }
+            });
+        }
+        yield 'ring';
         const nx = new Float32Array(n), ny = new Float32Array(n), nz = new Float32Array(n);
         const ss = SHINE.surfaceScale * oversample;
-        for (let y = 0; y < h; y++) {
+        eachRow(h, y => {
             const ym = (y > 0 ? y - 1 : 0) * w, y0 = y * w, yp = (y < h - 1 ? y + 1 : y) * w;
             for (let x = 0; x < w; x++) {
                 const xm = x > 0 ? x - 1 : 0, xp = x < w - 1 ? x + 1 : x;
@@ -2398,80 +2593,175 @@
                 const ax = -ss * .25 * gx, ay = -ss * .25 * gy, il = 1 / Math.sqrt(ax * ax + ay * ay + 1), i = y0 + x;
                 nx[i] = ax * il; ny[i] = ay * il; nz[i] = il;
             }
+        });
+        yield 'normals';
+        let rnx = null, rnz = null;
+        if (RG) {
+            rnx = new Float32Array(n); rnz = new Float32Array(n);
+            eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) {
+                if (!ring[i]) continue;
+                const ax = nx[i] / nz[i] * RG.steep, il = 1 / Math.sqrt(ax * ax + 1);
+                rnx[i] = ax * il; rnz[i] = il;
+            } });
         }
-        yield null;
+        const ex = o.exp ?? SHINE.exp, gex = o.greenExp ?? G.exp;
+        yield 'ring normals';
+        const PS = powTable(ex), PG = powTable(gex), PR = RG ? powTable(RG.exp) : null;
         const K = o.frames, [cr, cg, cb] = SHINE.color, ks = o.ks, lz = o.z * Math.sqrt((w * w + h * h) / 2), ly = h / 2;
         const lxs = [];
         for (let k = 0; k < K; k++) lxs.push(Math.round((.5 - o.reach + 2 * o.reach * k / (K - 1)) * w));
         const dxMin = lxs[0] - (w - 1), span = lxs[K - 1] - dxMin + 1;
         const HX = new Float32Array(span), HY = new Float32Array(span), HZ = new Float32Array(span);
+        const BL = o.bloom, BX = BL ? new Float32Array(span) : null, MT = o.metal;
+        if (BL) for (let d = 0; d < span; d++) { const t = (dxMin + d) / (BL.x * w); BX[d] = BL.strength * Math.exp(-.5 * t * t); }
+        const BS = BL ? Float32Array.from({ length: w }, (_, x) => bloomBand(x / w, { top: BL.side, bottom: BL.side, feather: BL.feather })) : null;
+        const LX = new Float32Array(span), LZ = new Float32Array(span);
+        for (let d = 0; d < span; d++) {
+            const dx = dxMin + d, il = 1 / Math.sqrt(dx * dx + lz * lz);
+            const hx = dx * il, hz = lz * il + 1, ih = 1 / Math.sqrt(hx * hx + hz * hz);
+            LX[d] = hx * ih; LZ[d] = hz * ih;
+        }
         const outs = lxs.map(() => new Uint8ClampedArray(n * 4));
-        const band = Math.max(1, Math.floor(120000 / (w * K)));
+        // Yields after about every 3000 pixel-snapshots (~1ms), mid-row if needed, so the caller's slices
+        // can stop close to their budget. The per-pixel loops here run in plain functions (shadeRow and
+        // the arrow wrappers above), not in the generator body: Chrome optimised long loops inside the
+        // generator poorly (a ~2ms chamfer pass measured 160ms there).
+        let work = 0;
         for (let y = 0; y < h; y++) {
-            const dy = ly - y, dyz = dy * dy + lz * lz;
+            const dy = ly - y, dyz = dy * dy + lz * lz, by = BL ? bloomBand(y / h, BL) : 0;
             for (let d = 0; d < span; d++) {
                 const dx = dxMin + d, il = 1 / Math.sqrt(dx * dx + dyz);
                 const hx = dx * il, hy = dy * il, hz = lz * il + 1, ih = 1 / Math.sqrt(hx * hx + hy * hy + hz * hz);
                 HX[d] = hx * ih; HY[d] = hy * ih; HZ[d] = hz * ih;
             }
             for (let k = 0; k < K; k++) {
+                shadeRow(y, k, by);
+                if ((work += w) >= 3000) { work = 0; yield 'rows'; }
+            }
+        }
+        function shadeRow(y, k, by) {
                 const px = outs[k], off = lxs[k] - dxMin;
                 for (let x = 0, i = y * w; x < w; x++, i++) {
                     const sa = alpha[i];
                     if (sa === 0) continue;
                     const d = off - x;
                     const nh = nx[i] * HX[d] + ny[i] * HY[d] + nz[i] * HZ[d];
-                    const gw = green[i];
-                    let spec = 0, glow = 0;
+                    const gw = green[i], rw = ring ? ring[i] : 0;
+                    let spec = 0, glow = 0, sharp = 0;
                     if (nh > 0) {
-                        const d2 = nh * nh, d4 = d2 * d2;
-                        spec = ks * d4 * d4 * d2;
-                        if (gw > 0) glow = Math.min(1, G.gain * gw * Math.pow(nh, G.exp));
+                        const t = nh >= 1 ? POW_STEPS : nh * POW_STEPS + .5 | 0;
+                        spec = ks * PS[t];
+                        if (gw > 0) glow = Math.min(1, G.gain * gw * PG[t]);
+                    }
+                    const bloom = BL ? BX[d] * by * BS[x] * (1 - .7 * gw) : 0;
+                    if (BL && !MT) sharp += bloom * (.5 + relief[i]);
+                    if (rw > 0) {
+                        const rh = rnx[i] * LX[d] + rnz[i] * LZ[d];
+                        if (rh > 0) sharp += RG.ks * rw * PR[rh >= 1 ? POW_STEPS : rh * POW_STEPS + .5 | 0] * (.4 + relief[i]);
                     }
                     const keep = sa * (1 - glow), hue = sa * glow;
                     const rel = relief[i], white = rel * (1 - G.white * gw), j = i * 4;
                     let sr = spec * cr, sg = spec * cg, sb = spec * cb;
+                    const hr = sharp * cr * sa, hg = sharp * cg * sa, hb = sharp * cb * sa;
                     if (sr > 1) sr = 1;
                     if (sg > 1) sg = 1;
                     if (sb > 1) sb = 1;
                     let la = sa + sg * white;
                     if (la > 1) la = 1;
                     const inv = 255 / la;
-                    let v = R[i] * keep + gR[i] * hue + sr * white;
+                    // metal: the highlight and bloom scale the art's own colour (mul) and only a little
+                    // white is added, then a soft shoulder eases values toward full instead of clipping.
+                    const mul = MT ? 1 + MT.gain * (spec * (1 - G.white * gw) + bloom) : 1, wk = MT ? MT.white : 1;
+                    let v = R[i] * keep * mul + gR[i] * hue + sr * white * wk + hr;
+                    if (MT) v = metalShoulder(v / la, MT.knee) * la;
                     if (v > la) v = la;
                     px[j] = v * inv + .5 | 0;
-                    v = Gn[i] * keep + gG[i] * hue + sg * white;
+                    v = Gn[i] * keep * mul + gG[i] * hue + sg * white * wk + hg;
+                    if (MT) v = metalShoulder(v / la, MT.knee) * la;
                     if (v > la) v = la;
                     px[j + 1] = v * inv + .5 | 0;
-                    v = B[i] * keep + gB[i] * hue + sb * white;
+                    v = B[i] * keep * mul + gB[i] * hue + sb * white * wk + hb;
+                    if (MT) v = metalShoulder(v / la, MT.knee) * la;
                     if (v > la) v = la;
                     px[j + 2] = v * inv + .5 | 0;
                     px[j + 3] = 255;
                 }
+        }
+        const SP = { ...G.sparkle, ...o.sparkle }, seeds = [], pr = SP.peak;
+        {
+            const vals = [];
+            eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) if (green[i] > .5) vals.push(relief[i]); });
+            vals.sort((a, b) => a - b);
+            const floor = vals.length ? vals[Math.floor(vals.length * SP.quantile)] : 1;
+            const keep = Math.max(1, Math.round(vals.length / SP.every));
+            const cand = [];
+            eachRow(h, y => { if (y < pr || y >= h - pr) return; for (let x = pr; x < w - pr; x++) {
+                const i = y * w + x, r = relief[i];
+                if (green[i] <= .5 || r < floor) continue;
+                let peak = true;
+                for (let v = -pr; v <= pr && peak; v++) for (let u = -pr; u <= pr; u++) {
+                    if ((u || v) && relief[i + v * w + u] > r) { peak = false; break; }
+                }
+                if (peak) cand.push(i);
+            } });
+            // Deterministic shuffle (fixed-seed LCG), so a rebake picks the same sparkles.
+            let st = 0x9e3779b9;
+            const rnd = () => (st = (Math.imul(st, 1664525) + 1013904223) >>> 0) / 4294967296;
+            for (let j = cand.length - 1; j > 0; j--) {
+                const t = Math.floor(rnd() * (j + 1));
+                [cand[j], cand[t]] = [cand[t], cand[j]];
             }
-            if (y % band === band - 1) yield null;
+            for (const i of cand.slice(0, keep)) seeds.push({ x: i % w, y: (i / w) | 0, off: (rnd() * 2 - 1) * SP.jitter * w, amp: SP.amp * (.5 + .5 * rnd()), ph: SP.twinkle ? rnd() * 6.2832 : 0 });
+        }
+        yield 'sparkle seeds';
+        const sr2 = Math.max(1, SP.size * w), sw = SP.width * w, reachPx = Math.ceil(sr2 * 3);
+        for (let k = 0; k < K; k++) {
+            if (k) yield 'sparkle';
+            const px = outs[k];
+            for (const sd of seeds) {
+                const g = (lxs[k] - sd.x - sd.off) / sw, tw = SP.twinkle;
+                const a = sd.amp * Math.exp(-g * g) * (tw ? 1 - tw.depth + tw.depth * (.5 + .5 * Math.cos(sd.ph + k * tw.rate)) : 1);
+                if (a < .03) continue;
+                // A soft dot with a thinner four-point cross.
+                for (let v = -reachPx; v <= reachPx; v++) for (let u = -reachPx; u <= reachPx; u++) {
+                    const x = sd.x + u, y = sd.y + v;
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    const i = y * w + x;
+                    if (alpha[i] === 0) continue;
+                    const rr = (u * u + v * v) / (sr2 * sr2);
+                    let f = Math.exp(-rr * 2);
+                    if (!u || !v) f = Math.max(f, Math.exp(-Math.abs(u + v) / sr2) * .7);
+                    f *= a;
+                    if (f < .004) continue;
+                    const j = i * 4;
+                    px[j] += (255 - px[j]) * Math.min(1, f);
+                    px[j + 1] += (255 - px[j + 1]) * Math.min(1, f);
+                    px[j + 2] += (255 - px[j + 2]) * Math.min(1, f);
+                }
+            }
         }
         // The shape comes from the mask (--shine-mask), so each snapshot is opaque colour: just past the
         // art's edge it takes the colour of the nearest art pixel (a few px out), so scaling and the
         // mask's soft edge never blend in a dark rim.
         const near = new Int32Array(n).fill(-1);
-        for (let i = 0; i < n; i++) if (alpha[i] > 0) near[i] = i;
+        eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) if (alpha[i] > 0) near[i] = i; });
         for (let pass = 0; pass < 3; pass++) {
             const prev = near.slice();
-            for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+            eachRow(h, y => { for (let x = 0, i = y * w; x < w; x++, i++) {
                 if (prev[i] >= 0) continue;
                 const s = (x > 0 && prev[i - 1] >= 0) ? prev[i - 1] : (x < w - 1 && prev[i + 1] >= 0) ? prev[i + 1]
                     : (y > 0 && prev[i - w] >= 0) ? prev[i - w] : (y < h - 1 && prev[i + w] >= 0) ? prev[i + w] : -1;
                 if (s >= 0) near[i] = s;
-            }
+            } });
+            yield 'edge fill';
         }
-        for (let i = 0; i < n; i++) {
+        eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) {
             const s = near[i];
             if (s < 0 || s === i) continue;
             for (const px of outs) {
                 px[i * 4] = px[s * 4]; px[i * 4 + 1] = px[s * 4 + 1]; px[i * 4 + 2] = px[s * 4 + 2]; px[i * 4 + 3] = 255;
             }
-        }
+        } });
         return outs.map(px => new ImageData(px, w, h));
     }
     function blurSeparable(a, w, h, sx, sy) {
@@ -2485,20 +2775,20 @@
         if (sx < .3) tmp.set(a);
         else {
             const [k, r] = kernel(sx);
-            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            eachRow(h, y => { for (let x = 0; x < w; x++) {
                 let acc = 0;
                 for (let d = -r; d <= r; d++) { const xx = x + d; acc += k[d + r] * a[y * w + (xx < 0 ? 0 : xx >= w ? w - 1 : xx)]; }
                 tmp[y * w + x] = acc;
-            }
+            } });
         }
         if (sy < .3) out.set(tmp);
         else {
             const [k, r] = kernel(sy);
-            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            eachRow(h, y => { for (let x = 0; x < w; x++) {
                 let acc = 0;
                 for (let d = -r; d <= r; d++) { const yy = y + d; acc += k[d + r] * tmp[(yy < 0 ? 0 : yy >= h ? h - 1 : yy) * w + x]; }
                 out[y * w + x] = acc;
-            }
+            } });
         }
         return out;
     }
@@ -2742,10 +3032,15 @@
     // Sampled at SHEEN_FPS and interpolated linearly; runs of equal values keep only their ends.
     function shineKeyframesCSS() {
         const N = Math.round(SHINE.dur * SHEEN_FPS);
+        // The cycle starts where the light crosses the middle heading right, so it begins centred and
+        // then swings between the two ends; t0 is that point on the path, found by bisection.
+        let lo = 0, hi = .5;
+        for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (shieldLightPath(mid) < .5) lo = mid; else hi = mid; }
+        const t0 = (lo + hi) / 2;
         let css = '';
         for (const kind of ['card', 'text']) {
             const K = SHINE[kind].frames;
-            const s = [...Array(N + 1).keys()].map(j => shieldLightPath(j / N) * (K - 1));
+            const s = [...Array(N + 1).keys()].map(j => shieldLightPath((j / N + t0) % 1) * (K - 1));
             const op = (i, v) => v <= i - 1 ? 0 : v < i ? v - (i - 1) : (v < i + 1 || i === K - 1) ? 1 : 0;
             for (let i = 0; i < K; i++) {
                 const vals = s.map(v => +op(i, v).toFixed(4));
@@ -7746,6 +8041,13 @@
                         position: absolute;
                     }
 
+                    #bbgl-panel.bbgl-compact .bbgl-custom-note {
+                        top: 8%;
+                        left: 10%;
+                        width: 80%;
+                        height: 80%;
+                    }
+
                     /* Off-screen reference paper that note text is measured on (noteFit()). */
                     .bbgl-note-paper.bbgl-note-measure {
                         position: fixed;
@@ -7766,6 +8068,11 @@
                         align-items: center;
                         justify-content: center;
                         overflow: hidden;
+                        transform: rotate(-3deg);
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-custom-note .bbgl-note-text {
+                        transform: rotate(-3deg) scale(1.08);
                     }
 
                     .bbgl-note-text > span {
@@ -22021,7 +22328,9 @@ const BestGymController = {
     // and anything that still overflows doesn't fit. Sizes are in the paper's container units, so
     // one measurement on a hidden reference paper serves every paper size; it's cached per text.
     const NOTE_FS_MIN = 18,
-        NOTE_FS_MAX = 60;
+        NOTE_FS_MAX = 60,
+        // Shown slightly under the measured fit, so lettering doesn't clip while the paper grows.
+        NOTE_FS_SHRINK = .9;
     const noteFitCache = new Map();
     let noteMeasurePaper = null;
 
@@ -22058,7 +22367,7 @@ const BestGymController = {
 
     function applyNoteFit(span) {
         const fit = noteFit(span.textContent);
-        span.style.fontSize = fit.size + 'cqw';
+        span.style.fontSize = (fit.size * NOTE_FS_SHRINK).toFixed(1) + 'cqw';
         span.style.overflowWrap = fit.anywhere ? 'anywhere' : 'normal';
         return fit;
     }
@@ -30597,12 +30906,13 @@ const BestGymController = {
  *  production code is the guarded `initDevTools()` call in init() (10-section-ix-init.js).
  */
 (function() {
-    const btnStyle = 'background:#444;color:#fff;border:1px solid #666;padding:6px 12px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:12px;';
-    const smallBtn = 'flex:1;padding:5px 4px;font-size:11px;';
-    const inputStyle = 'width:56px;background:#333;color:#fff;border:1px solid #666;border-radius:4px;padding:5px 6px;font-family:sans-serif;font-size:12px;';
-    const selectStyle = 'flex:1;min-width:0;background:#333;color:#fff;border:1px solid #666;border-radius:4px;padding:5px 6px;font-family:sans-serif;font-size:12px;';
+    const btnStyle = 'background:#444;color:#fff;border:1px solid #666;padding:4px 6px;border-radius:3px;cursor:pointer;font-family:sans-serif;font-size:10px;line-height:1.3;';
+    const smallBtn = 'flex:1;min-width:0;padding:4px 3px;font-size:10px;';
+    const inputStyle = 'width:48px;background:#333;color:#fff;border:1px solid #666;border-radius:3px;padding:3px 4px;font-family:sans-serif;font-size:10px;';
+    const selectStyle = 'flex:1;min-width:0;background:#333;color:#fff;border:1px solid #666;border-radius:3px;padding:3px 3px;font-family:sans-serif;font-size:10px;';
     const ACTIVE_BG = '#6a1b9a';
     const POS_KEY = 'bbgl_dev_widget_pos';
+    const SIZE_KEY = 'bbgl_dev_widget_size';
 
     // Set at load rather than in initDevTools(), so it's in place before any doc can be fetched.
     runtime._devDocsBase = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/DevBranch/UserDocs/';
@@ -30638,13 +30948,13 @@ const BestGymController = {
         });
     }
 
-    // One column of the widget's horizontal strip; the divider sits on its left edge.
-    function buildDevSection(title, children, width) {
+    // One block of the widget's vertical stack; the divider sits on its top edge.
+    function buildDevSection(title, children) {
         const section = document.createElement('div');
-        section.style.cssText = `display:flex;flex-direction:column;gap:6px;flex:0 0 ${width || 200}px;min-width:0;padding:0 10px;border-left:1px solid #444;`;
+        section.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;margin:0 6px 6px;padding:6px 7px 7px;background:#2c2c2c;border:1px solid #3d3d3d;border-left:3px solid #6a1b9a;border-radius:4px;';
         const label = document.createElement('div');
         label.textContent = title;
-        label.style.cssText = 'color:#999;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;';
+        label.style.cssText = 'color:#ce93d8;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:1px;';
         section.appendChild(label);
         children.forEach(c => section.appendChild(c));
         return section;
@@ -30660,7 +30970,7 @@ const BestGymController = {
 
     function buildRow(children, extraStyle) {
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;gap:4px;align-items:center;' + (extraStyle || '');
+        row.style.cssText = 'display:flex;gap:3px;align-items:center;' + (extraStyle || '');
         children.forEach(c => row.appendChild(c));
         return row;
     }
@@ -30789,18 +31099,35 @@ const BestGymController = {
     function buildApiCounter() {
         const hud = document.createElement('div');
         hud.id = 'bbgl-api-hud';
-        hud.style.cssText = 'color:#fff;font-family:sans-serif;font-size:12px;text-align:center;';
+        hud.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;text-align:center;margin-bottom:3px;';
         hud.innerHTML = `API Calls: ${runtime.apiCallTotal}`;
         return hud;
     }
 
-    // ─── Triggers section (XP/level testing) ───────────────────────────────
-    function buildTriggersSection() {
+    // ─── Level Preview section (XP/level testing) ──────────────────────────
+    function buildLevelPreviewSection() {
         const addExp = gain => {
             runtime.careerLevelExp = (runtime.careerLevelExp || 0) + gain;
             window.dispatchEvent(new CustomEvent('bbgl:dataUpdated'));
         };
-        const tierBtn = 'flex:1;padding:6px 2px;font-size:10px;';
+        const tierBtn = smallBtn;
+
+        // Snaps to Lv 99, then adds the last level's EXP normally (like Level ▲) so the real
+        // sequence plays for the current tier: atrophy on A0/A1, Fully Bricked on A2.
+        const atrophyBtn = buildDevButton('Play Atrophy', () => {
+            const { atrophy, level } = shownProgress();
+            if (isFullyBricked(atrophy, level)) return;
+            // So the modal at the end plays every time you test the sequence.
+            clearRewardMemory(['atrophy:', 'bricked']);
+            jumpToLevel(atrophy, LEVEL_CAP - 1);
+            addNextLevelExp();
+            window.dispatchEvent(new CustomEvent('bbgl:dataUpdated'));
+        }, smallBtn);
+        refreshers.push(() => {
+            const p = shownProgress();
+            const t = p.atrophy < 2 ? `Finish Atrophy ${p.atrophy}` : 'Fully Bricked sequence';
+            if (atrophyBtn.title !== t) atrophyBtn.title = t;
+        });
         const dayTierRow = buildRow([
             ['Green Day', 1000],
             ['Gold Day', 1500],
@@ -30870,6 +31197,13 @@ const BestGymController = {
             if (levelInput.value !== String(p.level)) levelInput.value = p.level;
         });
 
+        return buildDevSection('Level Preview', [buildRow([atrophyBtn]), dayTierRow, trainRow, levelRow, fillRow]);
+    }
+
+    // ─── Calendar Preview section ───────────────────────────────────────────
+    function buildCalendarPreviewSection() {
+        const tierBtn = smallBtn;
+
         // Puts a new-sticker post-it on last week's latest sticker day (or the most recent earlier one
         // if last week has none). Clearing it only drops the override; the sticker's real state is untouched.
         const placeNewNote = withStack => {
@@ -30900,19 +31234,14 @@ const BestGymController = {
         });
         const seasonRow = buildRow([seasonSelect]);
 
-        return buildDevSection('Triggers', [dayTierRow, trainRow, levelRow, fillRow, newNoteRow, seasonRow], 220);
+        return buildDevSection('Calendar Preview', [newNoteRow, seasonRow]);
     }
 
-    // ─── Rank Preview section ───────────────────────────────────────────────
-    function buildRankPreviewSection() {
-        const atrophyBtns = [0, 1, 2].map(a => buildDevButton(`Atrophy ${a}`, () => {
-            const p = shownProgress();
-            // Level 100 on atrophy 0/1 rolls into the next tier, so cap the carried level at 99 there.
-            const carry = a < 2 ? Math.min(p.level, LEVEL_CAP - 1) : p.level;
-            jumpToLevel(a, carry);
-        }, smallBtn));
-        const atrophyRow = buildRow(atrophyBtns);
+    // ─── Rank Preview section (ranks, plaque steps, popups) ────────────────
+    // Ranks I–XV run atrophy-major: I–V are A0's five bands, VI–X A1's, XI–XV A2's.
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 
+    function buildRankPreviewSection() {
         let start = 0;
         const bands = LEVEL_TITLE_BANDS.map(band => {
             const b = { start, max: band.max };
@@ -30921,53 +31250,33 @@ const BestGymController = {
         });
         // Jumping to a band also fires that band's rank popup (forced, so an already-seen one still
         // shows) — the real one comes off the level sequence, this is just for looking at it.
-        const rankBtns = bands.map((b, i) => {
-            const btn = buildDevButton('', () => {
-                const { atrophy } = shownProgress();
-                jumpToLevel(atrophy, b.start);
-                emitReward({ kind: 'rank', id: `rank:${atrophy}:${i}`, atrophy, band: i, label: LEVEL_TITLE_BANDS[i].titles[atrophy] }, true);
+        const rankBtns = ROMAN.map((numeral, r) => {
+            const atrophy = Math.floor(r / bands.length),
+                band = r % bands.length;
+            const btn = buildDevButton(numeral, () => {
+                jumpToLevel(atrophy, bands[band].start);
+                emitReward({ kind: 'rank', id: `rank:${atrophy}:${band}`, atrophy, band, label: LEVEL_TITLE_BANDS[band].titles[atrophy] }, true);
             }, smallBtn);
-            return btn;
-        });
-        // Snaps to Lv 99, then adds the last level's EXP normally (like Level ▲) so the real
-        // sequence plays: atrophy on A0/A1, Fully Bricked on A2.
-        const capBtn = buildDevButton('', () => {
-            const { atrophy, level } = shownProgress();
-            if (isFullyBricked(atrophy, level)) return;
-            // So the modal at the end plays every time you test the sequence.
-            clearRewardMemory(['atrophy:', 'bricked']);
-            jumpToLevel(atrophy, LEVEL_CAP - 1);
-            addNextLevelExp();
-            window.dispatchEvent(new CustomEvent('bbgl:dataUpdated'));
-        }, smallBtn);
-
-        // Range-only labels keep this to 2 rows of 3; the rank name for the current atrophy is
-        // each button's hover title.
-        const setTitleIfChanged = (btn, t) => { if (btn.title !== t) btn.title = t; };
-        refreshers.push(() => {
-            const p = shownProgress();
-            atrophyBtns.forEach((btn, a) => setActive(btn, a === p.atrophy));
-            rankBtns.forEach((btn, i) => {
-                const b = bands[i];
-                setTextIfChanged(btn, `${b.start}–${b.max}`);
-                setTitleIfChanged(btn, LEVEL_TITLE_BANDS[i].titles[p.atrophy]);
-                setActive(btn, p.level >= (i === 0 ? -Infinity : b.start) && p.level <= b.max);
-            });
-            setTextIfChanged(capBtn, '100');
-            setTitleIfChanged(capBtn, p.atrophy < 2 ? `Finish Atrophy ${p.atrophy}` : 'Fully Bricked');
-            setActive(capBtn, isFullyBricked(p.atrophy, p.level));
+            btn.title = `${LEVEL_TITLE_BANDS[band].titles[atrophy]} · A${atrophy} Lv ${bands[band].start}–${bands[band].max}`;
+            return { btn, atrophy, band };
         });
 
         // Snaps straight to A2 Lv 100: jumpToLevel() renders the bars instantly and sets _lastLevelExp,
         // so no level sequence (and none of its popups) runs.
-        const brickedBtn = buildDevButton('Jump to Fully Bricked', () => jumpToLevel(2, LEVEL_CAP), 'flex:1;padding:6px 2px;font-size:10px;');
+        const brickedBtn = buildDevButton('Fully Bricked', () => jumpToLevel(2, LEVEL_CAP), smallBtn + 'padding:6px 3px;font-weight:bold;');
+
         refreshers.push(() => {
             const p = shownProgress();
-            setActive(brickedBtn, isFullyBricked(p.atrophy, p.level));
+            const bricked = isFullyBricked(p.atrophy, p.level);
+            rankBtns.forEach(({ btn, atrophy, band }) => {
+                const b = bands[band];
+                setActive(btn, !bricked && atrophy === p.atrophy && p.level >= (band === 0 ? -Infinity : b.start) && p.level <= b.max);
+            });
+            setActive(brickedBtn, bricked);
         });
 
-        const rankGrid = [...rankBtns, capBtn];
-        return buildDevSection('Rank Preview', [atrophyRow, buildRow(rankGrid.slice(0, 3)), buildRow(rankGrid.slice(3)), buildRow([brickedBtn])]);
+        const rankRows = [0, 5, 10].map(i => buildRow(rankBtns.slice(i, i + 5).map(r => r.btn)));
+        return buildDevSection('Rank Preview', [...rankRows, buildRow([brickedBtn]), ...buildPlaqueControls()]);
     }
 
     // ─── Title Preview section (stat-title board testing) ───────────────────
@@ -31003,19 +31312,19 @@ const BestGymController = {
 
         // str+def over spd+dex puts str/spd in the left column and def/dex in the right, like the page.
         const board = document.createElement('div');
-        board.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+        board.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;';
         STAT_KEYS.forEach(stat => {
             const block = document.createElement('div');
             block.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
             const label = document.createElement('div');
             label.textContent = achStatFull(stat);
-            label.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;font-weight:bold;text-align:center;';
+            label.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:9px;font-weight:bold;text-align:center;';
             block.appendChild(label);
             [0, 5].forEach(offset => {
                 block.appendChild(buildRow(STAT_TITLE_THRESHOLDS.slice(offset, offset + 5).map((_, i) => {
                     const phase = offset + i;
                     const words = STAT_TITLE_WORDS[stat][phase];
-                    const cell = buildDevButton(String(phase + 1), () => pick(stat, phase), 'flex:1;min-width:0;padding:3px 0;font-size:10px;border-radius:3px;');
+                    const cell = buildDevButton(String(phase + 1), () => pick(stat, phase), 'flex:1;min-width:0;padding:3px 0;font-size:9px;border-radius:2px;');
                     cell.title = `${words.adj} • ${words.noun} · Tier ${phase + 1}`;
                     cells.push({ cell, stat, phase });
                     return cell;
@@ -31025,7 +31334,7 @@ const BestGymController = {
         });
 
         const status = document.createElement('div');
-        status.style.cssText = 'font-family:sans-serif;font-size:11px;text-align:center;min-height:14px;';
+        status.style.cssText = 'font-family:sans-serif;font-size:10px;text-align:center;min-height:12px;';
 
         function renderBoard() {
             const sel = getLiveStatTitleSelection();
@@ -31066,13 +31375,13 @@ const BestGymController = {
             }, smallBtn + 'background:#5a1a1a;border-color:#833;')
         ]);
 
-        return buildDevSection('Title Preview', [board, status, actionRow], 240);
+        return buildDevSection('Title Preview', [board, status, actionRow]);
     }
 
-    // ─── Plaque Preview section ─────────────────────────────────────────────
+    // ─── Plaque controls (part of Rank Preview) ─────────────────────────────
     // Progressive plaque step (runtime._devPlaqueStage, read by getLivePlaqueStage(),
     // 07-section-vi-ui.js). "Live" follows the real unlock count.
-    function buildPlaquePreviewSection() {
+    function buildPlaqueControls() {
         const refresh = () => {
             if (typeof refreshStatTitleUI === 'function') refreshStatTitleUI();
         };
@@ -31089,29 +31398,28 @@ const BestGymController = {
             setStage(Math.max(0, Math.min(TITLE_PLAQUE_STEPS.length, cur + dir)));
         };
         const stepRow = buildRow([
-            buildDevButton('◀', () => stageStep(-1), smallBtn + 'flex:0 0 28px;'),
+            buildDevButton('◀', () => stageStep(-1), smallBtn + 'flex:0 0 20px;'),
             stageSelect,
-            buildDevButton('▶', () => stageStep(1), smallBtn + 'flex:0 0 28px;')
-        ]);
-        const liveRow = buildRow([buildDevButton('Live', () => setStage(null), smallBtn)]);
+            buildDevButton('▶', () => stageStep(1), smallBtn + 'flex:0 0 20px;'),
+            buildDevButton('Live', () => setStage(null), smallBtn + 'flex:0 0 34px;')
+        ], 'margin-top:3px;');
+        stageSelect.title = 'Plaque step';
 
         // Reward popups, fired straight at the queue with force so an already-seen one still
         // shows (emitReward(), 07-section-vi-ui.js). The real ones come off the level sequences;
         // these are just for looking at them.
-        const popupLabel = document.createElement('div');
-        popupLabel.textContent = 'Popups';
-        popupLabel.style.cssText = 'color:#999;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;';
         const popupBtns = [
             ['Rank', { kind: 'rank', id: 'dev:rank', atrophy: 0, band: 2, label: 'Hand-Stroked Clay' }],
             ['Title', { kind: 'title', id: 'dev:title', label: 'The Dripping Wet Colossus' }],
             ['Atrophy', { kind: 'atrophy', id: 'dev:atrophy', from: 0, to: 1 }],
             ['Bricked', { kind: 'bricked', id: 'dev:bricked' }]
-        ].map(([label, evt]) => buildDevButton(label, () => emitReward(evt, true), 'flex:1;padding:6px 2px;font-size:10px;'));
+        ].map(([label, evt]) => buildDevButton(label, () => emitReward(evt, true), smallBtn));
+        popupBtns.forEach(b => { b.title = 'Show this popup'; });
 
         // Forgets every popup already shown, so the real ones fire again on the next climb.
-        const popupResetRow = buildRow([buildDevButton('Reset Popup Memory', () => clearRewardMemory(null), 'flex:1;padding:5px 4px;font-size:10px;')]);
+        const resetBtn = buildDevButton('Reset Popup Memory', () => clearRewardMemory(null), smallBtn);
 
-        return buildDevSection('Plaque Preview', [stepRow, liveRow, popupLabel, buildRow(popupBtns.slice(0, 2)), buildRow(popupBtns.slice(2)), popupResetRow], 180);
+        return [stepRow, buildRow(popupBtns), buildRow([resetBtn])];
     }
 
     // ─── Books section (Library layout testing) ────────────────────────────
@@ -31210,7 +31518,7 @@ const BestGymController = {
         }, smallBtn));
         modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
 
-        return buildDevSection('Books', [buildRow(modeBtns), buildRow(pageBtns), buildRow(memBtns)], 230);
+        return buildDevSection('Books', [buildRow(modeBtns), buildRow(pageBtns), buildRow(memBtns)]);
     }
 
     // ─── Backfill section (automatic backfill testing) ─────────────────────
@@ -31344,104 +31652,109 @@ const BestGymController = {
         return { ...loadBfDev(), webLocks: !!navigator.locks };
     }
 
-    function buildBackfillSection() {
-        const label = text => {
-            const l = document.createElement('span');
-            l.textContent = text;
-            l.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;flex:0 0 auto;';
-            return l;
-        };
-        // Empty or 0 turns an override off. `scale` converts the shown unit to the stored ms/count.
-        const numInput = (key, scale, title) => {
-            const inp = document.createElement('input');
-            inp.type = 'number';
-            inp.min = '0';
-            inp.placeholder = 'off';
-            inp.title = title;
-            inp.style.cssText = inputStyle + 'flex:1;min-width:0;';
-            inp.addEventListener('change', () => {
-                const o = loadBfDev();
-                const v = parseFloat(inp.value);
-                if (Number.isFinite(v) && v > 0) o[key] = v * scale;
-                else delete o[key];
-                saveBfDev(o);
-                inp.blur();
-            });
-            refreshers.push(() => {
-                if (document.activeElement === inp) return;
-                const v = loadBfDev()[key];
-                const shown = v ? String(v / scale) : '';
-                if (inp.value !== shown) inp.value = shown;
-            });
-            return inp;
-        };
+    // ─── Backfill Preview section ───────────────────────────────────────────
+    // Start runs a scan that ends itself (End Backfill's build) once BF_PREVIEW_ROWS lines are used.
+    // The cap input is the real cap override and comes with a 2 min cooldown; the Cooldown button
+    // forces that cooldown on or lifts it. stopAt is saved with the other overrides, so a scan that
+    // spans page loads still stops on time.
+    const BF_PREVIEW_ROWS = 2000;
+    const BF_PREVIEW_COOLDOWN_MS = 120000;
 
-        const capRow = buildRow([
-            label('Cap'), numInput('cap', 1, 'Line cap per 24h window (real: 44,000)'),
-            label('Cool s'), numInput('cooldownMs', 1000, 'Cooldown in seconds (real: 24h 6m)')
-        ]);
-        const pacingRow = buildRow([
-            label('Thr ms'), numInput('throttleMs', 1, 'Wait between backfill calls in ms (real: 1200)'),
-            label('Err s'), numInput('errorWindowMs', 1000, 'Seconds of failed retries before the connection error shows (real: 600)')
-        ]);
-
-        const failSelect = buildSelect(BF_FAIL_KINDS.map(k => [k, k]));
-        const failCount = document.createElement('input');
-        failCount.type = 'number';
-        failCount.min = '1';
-        failCount.value = '1';
-        failCount.title = 'How many backfill calls fail';
-        failCount.style.cssText = inputStyle + 'flex:0 0 40px;';
-        const armBtn = buildDevButton('Arm', () => {
-            const o = loadBfDev();
-            const n = parseInt(failCount.value, 10);
-            if (Number.isFinite(n) && n > 0) o.fail = { kind: failSelect.value, count: n };
-            else delete o.fail;
+    let bfStopping = false;
+    async function bfWatchStop() {
+        const o = loadBfDev();
+        if (!o.stopAt || bfStopping) return;
+        const st = await DBManager.getBackfillState();
+        if (!st || st.status !== 'scanning' || (st.rowsUsed || 0) < o.stopAt) return;
+        bfStopping = true;
+        try {
+            delete o.stopAt;
             saveBfDev(o);
-        }, smallBtn + 'flex:0 0 40px;');
-        const failRow = buildRow([failSelect, failCount, armBtn]);
+            Log.info(`[dev] backfill preview: ${st.rowsUsed} rows used, ending`);
+            await endBackfill();
+        } finally {
+            bfStopping = false;
+        }
+    }
+    setInterval(() => { if (runtime.devMode) bfWatchStop().catch(() => {}); }, 1000);
 
-        const crashSelect = buildSelect([['', 'Merge crash: off'], ['beforeTx', 'Crash before tx'], ['afterTx', 'Crash after tx']]);
-        crashSelect.addEventListener('change', () => {
-            const o = loadBfDev();
-            if (crashSelect.value) o.mergeCrash = crashSelect.value;
-            else delete o.mergeCrash;
-            saveBfDev(o);
-        });
-        const noLocksBtn = buildDevButton('No Locks', () => {
-            const o = loadBfDev();
-            if (o.noWebLocks) delete o.noWebLocks;
-            else o.noWebLocks = true;
-            saveBfDev(o);
-        }, smallBtn + 'flex:0 0 64px;');
-        noLocksBtn.title = 'Force the localStorage lease instead of Web Locks';
-        const crashRow = buildRow([crashSelect, noLocksBtn]);
-
-        const show = (name, p) => Promise.resolve(p).then(r => console.log(`[dev] backfill ${name}`, r));
-        const actionRow = buildRow([
-            buildDevButton('State', () => show('state', bfState()), smallBtn),
-            buildDevButton('Inbox', () => show('inbox', bfInbox()), smallBtn),
-            buildDevButton('Start', () => show('start', bfStart()), smallBtn),
-            buildDevButton('Reset', () => show('reset', bfReset()), smallBtn + 'background:#5a1a1a;border-color:#833;')
-        ]);
-
-        const status = document.createElement('div');
-        status.style.cssText = 'font-family:sans-serif;font-size:10px;color:#ce93d8;text-align:center;min-height:13px;';
-        refreshers.push(() => {
-            const o = loadBfDev();
-            setActive(noLocksBtn, !!o.noWebLocks);
-            if (document.activeElement !== crashSelect && crashSelect.value !== (o.mergeCrash || '')) crashSelect.value = o.mergeCrash || '';
-            setTextIfChanged(status, o.fail ? `Armed: ${o.fail.kind} ×${o.fail.count}` : 'No failure armed');
-        });
-
-        return buildDevSection('Backfill', [capRow, pacingRow, failRow, crashRow, actionRow, status], 230);
+    async function bfPreviewStart() {
+        const o = loadBfDev();
+        o.stopAt = BF_PREVIEW_ROWS;
+        saveBfDev(o);
+        const st = await DBManager.getBackfillState();
+        if (st && st.status === 'stopped') {
+            await resumeStoppedBackfill();
+            return 'resumed';
+        }
+        return bfStart();
     }
 
-    // ─── Backfill UI section (preview the overlay states and notices) ──────
-    // Overlay previews swap in a fake runtime.bfState and redraw; "Real" re-reads the stored state.
-    // Any real scan update (refreshBackfillUI) also ends a preview. Notices open directly and mark
-    // nothing as seen.
-    function buildBackfillUISection() {
+    async function bfSetCooldown(on) {
+        const st = await DBManager.getBackfillState();
+        if (!st) return 'no log started';
+        const patch = on ? { status: 'cooldown', cooldownUntil: Date.now() + BF_PREVIEW_COOLDOWN_MS }
+            : { status: 'scanning', cooldownUntil: 0, rowsUsed: 0 };
+        if (!await DBManager.inboxCommitPage(st.runId, null, [], patch)) return 'run changed';
+        if (on) {
+            // Stops the scanning tab before its next call, like Pause.
+            handleBackfillMessage({ type: 'bf:pause' });
+            _syncChannel.postMessage({ type: 'bf:pause', from: _TAB_ID });
+        }
+        announceBackfillState();
+        if (!on) maybeStartBackfill();
+        return on ? 'cooldown on (2 min)' : 'cooldown off';
+    }
+
+    function buildBackfillPreviewSection() {
+        const status = document.createElement('div');
+        status.style.cssText = 'font-family:sans-serif;font-size:9px;color:#ce93d8;text-align:center;min-height:11px;';
+        const report = p => Promise.resolve(p).then(r => {
+            status.textContent = String(r);
+            console.log('[dev] backfill', r);
+        }).catch(e => { status.textContent = String(e); });
+
+        const startBtn = buildDevButton(`Start (${BF_PREVIEW_ROWS} rows)`, () => report(bfPreviewStart()), smallBtn);
+
+        const capLabel = document.createElement('span');
+        capLabel.textContent = 'Cap';
+        capLabel.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;';
+        const capInput = document.createElement('input');
+        capInput.type = 'number';
+        capInput.min = '0';
+        capInput.placeholder = 'off';
+        capInput.title = 'Line cap per window (real: 44,000); reaching it starts a 2 min cooldown';
+        capInput.style.cssText = inputStyle + 'flex:1;min-width:0;';
+        capInput.addEventListener('change', () => {
+            const o = loadBfDev();
+            const v = parseInt(capInput.value, 10);
+            if (Number.isFinite(v) && v > 0) {
+                o.cap = v;
+                o.cooldownMs = BF_PREVIEW_COOLDOWN_MS;
+            } else {
+                delete o.cap;
+                delete o.cooldownMs;
+            }
+            saveBfDev(o);
+            capInput.blur();
+        });
+
+        let cooling = false;
+        const coolBtn = buildDevButton('Cooldown', () => report(bfSetCooldown(!cooling)), smallBtn + 'flex:0 0 64px;');
+        coolBtn.title = 'Toggle a 2 min cooldown';
+
+        refreshers.push(() => {
+            const st = runtime.bfState;
+            cooling = !!st && st.status === 'cooldown' && Date.now() < st.cooldownUntil;
+            setActive(coolBtn, cooling);
+            if (document.activeElement === capInput) return;
+            const v = loadBfDev().cap;
+            const shown = v ? String(v) : '';
+            if (capInput.value !== shown) capInput.value = shown;
+        });
+
+        // Overlay previews swap in a fake runtime.bfState and redraw; "Real" re-reads the stored
+        // state. Any real scan update (refreshBackfillUI) also ends a preview.
         const previewOverlay = (lastError, paused) => {
             if (dom.settingsView && dom.settingsView.classList.contains('active-view')) switchView('ledger');
             runtime.bfState = Object.assign(newBackfillState('initialize'), { lastError, paused: !!paused });
@@ -31461,39 +31774,14 @@ const BestGymController = {
                 refreshBackfillUI();
             }, smallBtn + 'background:#5a1a1a;border-color:#833;')
         ]);
-        const st = () => newBackfillState('initialize');
-        const notice = (kind, ctx) => () => {
-            closeBackfillNotice();
-            openBackfillNotice(kind, st(), ctx);
-        };
-        const later = Date.now() + 86400000;
-        const noticeRows = [
-            buildRow([
-                buildDevButton('Complete', notice('complete'), smallBtn),
-                buildDevButton('Cap', notice('cap', {
-                    date: 'March 3, 2024',
-                    time: new Date(later).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-                    dayWord: 'tomorrow'
-                }), smallBtn)
-            ]),
-            buildRow([
-                buildDevButton('Err: Net', notice('errorConnection', { reason: backfillErrorReason('net') }), smallBtn),
-                buildDevButton('Err: Key', notice('errorKey'), smallBtn)
-            ]),
-            buildRow([buildDevButton('Stop', notice('stopConfirm', { date: 'March 3, 2024' }), smallBtn)])
-        ];
-        const label = text => {
-            const l = document.createElement('div');
-            l.textContent = text;
-            l.style.cssText = 'color:#999;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;';
-            return l;
-        };
-        return buildDevSection('Backfill UI', [label('Overlay'), overlayRow, label('Notices'), ...noticeRows], 200);
+        overlayRow.title = 'Overlay preview';
+
+        return buildDevSection('Backfill Preview', [buildRow([startBtn]), buildRow([capLabel, capInput, coolBtn]), overlayRow, status]);
     }
 
     // ─── Config section (sidebar notif, factory reset) ─────────────────────
     function buildConfigSection() {
-        const notifBtn = buildDevButton('Toggle Sidebar Notif', () => {
+        const notifBtn = buildDevButton('Sidebar Notif', () => {
             const ids = [SB_DESKTOP.id, SB_MOBILE.id, SB_FLYOUT.id];
             const anyActive = ids.some(id => {
                 const el = document.getElementById(id);
@@ -31502,17 +31790,17 @@ const BestGymController = {
             syncChangelogNotif(!anyActive);
         }, smallBtn);
         // A closed panel opens straight onto the welcome view: restoreInternalState() reads subView.
-        const welcomeBtn = buildDevButton('Show Welcome Page', () => {
+        const welcomeBtn = buildDevButton('Welcome', () => {
             const p = document.getElementById('bbgl-panel');
             if ((!p || p.style.display === 'none' || !p.style.display) && !window.location.hash.includes('gymlog')) {
                 viewState.subView = 'welcome';
                 togglePanel();
             } else switchView('welcome');
         }, smallBtn);
-        const factoryResetBtn = buildDevButton('DEV: FACTORY RESET', () => {
+        const factoryResetBtn = buildDevButton('FACTORY RESET', () => {
             devFactoryReset();
         }, smallBtn + 'background:#5a1a1a;border-color:#833;');
-        return buildDevSection('Config', [buildRow([notifBtn]), buildRow([welcomeBtn]), buildRow([factoryResetBtn])], 160);
+        return buildDevSection('Config', [buildRow([notifBtn, welcomeBtn]), buildRow([factoryResetBtn])]);
     }
 
     async function devFactoryReset() {
@@ -31674,7 +31962,19 @@ const BestGymController = {
     // ─── Widget assembly ────────────────────────────────────────────────────
     function buildWidget() {
         const w = document.createElement('div');
-        w.style.cssText = 'position:fixed;top:100px;left:20px;background:#222;border:1px solid #555;padding:10px 0;z-index:999999;border-radius:6px;display:none;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 20px);max-height:calc(100vh - 20px);overflow:auto;box-sizing:border-box;';
+        // resize:both gives it a drag corner; the size is kept for the session like the position.
+        w.style.cssText = 'position:fixed;top:40px;left:8px;width:250px;min-width:200px;min-height:120px;background:#222;border:1px solid #555;padding:6px 0 0;z-index:999999;border-radius:5px;display:none;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;resize:both;box-sizing:border-box;';
+        try {
+            const size = JSON.parse(sessionStorage.getItem(SIZE_KEY));
+            if (size && size.w > 0 && size.h > 0) {
+                w.style.width = size.w + 'px';
+                w.style.height = size.h + 'px';
+            }
+        } catch (e) { /* ignore bad saved size */ }
+        w.addEventListener('mouseup', () => {
+            if (!w.style.height && !w.style.width) return;
+            sessionStorage.setItem(SIZE_KEY, JSON.stringify({ w: w.offsetWidth, h: w.offsetHeight }));
+        });
 
         const closeBtn = document.createElement('button');
         closeBtn.textContent = '✕';
@@ -31686,28 +31986,25 @@ const BestGymController = {
         const title = document.createElement('div');
         title.textContent = '⠿ BBGL Dev';
         title.title = 'Drag to move';
-        title.style.cssText = 'color:#fff;font-family:sans-serif;font-size:12px;font-weight:bold;text-align:center;margin-bottom:2px;cursor:move;user-select:none;';
+        title.style.cssText = 'color:#fff;font-family:sans-serif;font-size:11px;font-weight:bold;text-align:center;cursor:move;user-select:none;';
         w.appendChild(title);
         w.appendChild(buildApiCounter());
 
         consoleOverlay = buildConsoleOverlay();
         const consoleBtn = buildDevButton('Console', () => {
             consoleOverlay.style.display = consoleOverlay.style.display === 'none' ? 'flex' : 'none';
-        }, 'position:absolute;top:6px;left:8px;padding:3px 8px;font-size:11px;');
+        }, 'position:absolute;top:4px;left:6px;padding:1px 5px;font-size:9px;');
         w.appendChild(consoleBtn);
 
-        const strip = buildRow([
-            buildTriggersSection(),
+        [
+            buildLevelPreviewSection(),
+            buildCalendarPreviewSection(),
             buildRankPreviewSection(),
             buildTitlePreviewSection(),
-            buildPlaquePreviewSection(),
             buildBooksSection(),
-            buildBackfillSection(),
-            buildBackfillUISection(),
+            buildBackfillPreviewSection(),
             buildConfigSection()
-        ], 'align-items:stretch;gap:0;');
-        strip.firstChild.style.borderLeft = 'none';
-        w.appendChild(strip);
+        ].forEach(s => w.appendChild(s));
 
         document.body.appendChild(w);
         makeDraggable(w, title, POS_KEY);

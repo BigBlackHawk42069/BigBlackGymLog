@@ -5213,6 +5213,13 @@
                         position: absolute;
                     }
 
+                    #bbgl-panel.bbgl-compact .bbgl-custom-note {
+                        top: 8%;
+                        left: 10%;
+                        width: 80%;
+                        height: 80%;
+                    }
+
                     /* Off-screen reference paper that note text is measured on (noteFit()). */
                     .bbgl-note-paper.bbgl-note-measure {
                         position: fixed;
@@ -5233,6 +5240,11 @@
                         align-items: center;
                         justify-content: center;
                         overflow: hidden;
+                        transform: rotate(-3deg);
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-custom-note .bbgl-note-text {
+                        transform: rotate(-3deg) scale(1.08);
                     }
 
                     .bbgl-note-text > span {

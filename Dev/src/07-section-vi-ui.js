@@ -1004,7 +1004,9 @@
     // and anything that still overflows doesn't fit. Sizes are in the paper's container units, so
     // one measurement on a hidden reference paper serves every paper size; it's cached per text.
     const NOTE_FS_MIN = 18,
-        NOTE_FS_MAX = 60;
+        NOTE_FS_MAX = 60,
+        // Shown slightly under the measured fit, so lettering doesn't clip while the paper grows.
+        NOTE_FS_SHRINK = .9;
     const noteFitCache = new Map();
     let noteMeasurePaper = null;
 
@@ -1041,7 +1043,7 @@
 
     function applyNoteFit(span) {
         const fit = noteFit(span.textContent);
-        span.style.fontSize = fit.size + 'cqw';
+        span.style.fontSize = (fit.size * NOTE_FS_SHRINK).toFixed(1) + 'cqw';
         span.style.overflowWrap = fit.anywhere ? 'anywhere' : 'normal';
         return fit;
     }

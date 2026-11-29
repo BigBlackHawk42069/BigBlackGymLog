@@ -8,12 +8,13 @@
  *  production code is the guarded `initDevTools()` call in init() (10-section-ix-init.js).
  */
 (function() {
-    const btnStyle = 'background:#444;color:#fff;border:1px solid #666;padding:6px 12px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:12px;';
-    const smallBtn = 'flex:1;padding:5px 4px;font-size:11px;';
-    const inputStyle = 'width:56px;background:#333;color:#fff;border:1px solid #666;border-radius:4px;padding:5px 6px;font-family:sans-serif;font-size:12px;';
-    const selectStyle = 'flex:1;min-width:0;background:#333;color:#fff;border:1px solid #666;border-radius:4px;padding:5px 6px;font-family:sans-serif;font-size:12px;';
+    const btnStyle = 'background:#444;color:#fff;border:1px solid #666;padding:4px 6px;border-radius:3px;cursor:pointer;font-family:sans-serif;font-size:10px;line-height:1.3;';
+    const smallBtn = 'flex:1;min-width:0;padding:4px 3px;font-size:10px;';
+    const inputStyle = 'width:48px;background:#333;color:#fff;border:1px solid #666;border-radius:3px;padding:3px 4px;font-family:sans-serif;font-size:10px;';
+    const selectStyle = 'flex:1;min-width:0;background:#333;color:#fff;border:1px solid #666;border-radius:3px;padding:3px 3px;font-family:sans-serif;font-size:10px;';
     const ACTIVE_BG = '#6a1b9a';
     const POS_KEY = 'bbgl_dev_widget_pos';
+    const SIZE_KEY = 'bbgl_dev_widget_size';
 
     // Set at load rather than in initDevTools(), so it's in place before any doc can be fetched.
     runtime._devDocsBase = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/DevBranch/UserDocs/';
@@ -49,13 +50,13 @@
         });
     }
 
-    // One column of the widget's horizontal strip; the divider sits on its left edge.
-    function buildDevSection(title, children, width) {
+    // One block of the widget's vertical stack; the divider sits on its top edge.
+    function buildDevSection(title, children) {
         const section = document.createElement('div');
-        section.style.cssText = `display:flex;flex-direction:column;gap:6px;flex:0 0 ${width || 200}px;min-width:0;padding:0 10px;border-left:1px solid #444;`;
+        section.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:0;margin:0 6px 6px;padding:6px 7px 7px;background:#2c2c2c;border:1px solid #3d3d3d;border-left:3px solid #6a1b9a;border-radius:4px;';
         const label = document.createElement('div');
         label.textContent = title;
-        label.style.cssText = 'color:#999;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;';
+        label.style.cssText = 'color:#ce93d8;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:1px;';
         section.appendChild(label);
         children.forEach(c => section.appendChild(c));
         return section;
@@ -71,7 +72,7 @@
 
     function buildRow(children, extraStyle) {
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;gap:4px;align-items:center;' + (extraStyle || '');
+        row.style.cssText = 'display:flex;gap:3px;align-items:center;' + (extraStyle || '');
         children.forEach(c => row.appendChild(c));
         return row;
     }
@@ -200,18 +201,35 @@
     function buildApiCounter() {
         const hud = document.createElement('div');
         hud.id = 'bbgl-api-hud';
-        hud.style.cssText = 'color:#fff;font-family:sans-serif;font-size:12px;text-align:center;';
+        hud.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;text-align:center;margin-bottom:3px;';
         hud.innerHTML = `API Calls: ${runtime.apiCallTotal}`;
         return hud;
     }
 
-    // ─── Triggers section (XP/level testing) ───────────────────────────────
-    function buildTriggersSection() {
+    // ─── Level Preview section (XP/level testing) ──────────────────────────
+    function buildLevelPreviewSection() {
         const addExp = gain => {
             runtime.careerLevelExp = (runtime.careerLevelExp || 0) + gain;
             window.dispatchEvent(new CustomEvent('bbgl:dataUpdated'));
         };
-        const tierBtn = 'flex:1;padding:6px 2px;font-size:10px;';
+        const tierBtn = smallBtn;
+
+        // Snaps to Lv 99, then adds the last level's EXP normally (like Level ▲) so the real
+        // sequence plays for the current tier: atrophy on A0/A1, Fully Bricked on A2.
+        const atrophyBtn = buildDevButton('Play Atrophy', () => {
+            const { atrophy, level } = shownProgress();
+            if (isFullyBricked(atrophy, level)) return;
+            // So the modal at the end plays every time you test the sequence.
+            clearRewardMemory(['atrophy:', 'bricked']);
+            jumpToLevel(atrophy, LEVEL_CAP - 1);
+            addNextLevelExp();
+            window.dispatchEvent(new CustomEvent('bbgl:dataUpdated'));
+        }, smallBtn);
+        refreshers.push(() => {
+            const p = shownProgress();
+            const t = p.atrophy < 2 ? `Finish Atrophy ${p.atrophy}` : 'Fully Bricked sequence';
+            if (atrophyBtn.title !== t) atrophyBtn.title = t;
+        });
         const dayTierRow = buildRow([
             ['Green Day', 1000],
             ['Gold Day', 1500],
@@ -281,6 +299,13 @@
             if (levelInput.value !== String(p.level)) levelInput.value = p.level;
         });
 
+        return buildDevSection('Level Preview', [buildRow([atrophyBtn]), dayTierRow, trainRow, levelRow, fillRow]);
+    }
+
+    // ─── Calendar Preview section ───────────────────────────────────────────
+    function buildCalendarPreviewSection() {
+        const tierBtn = smallBtn;
+
         // Puts a new-sticker post-it on last week's latest sticker day (or the most recent earlier one
         // if last week has none). Clearing it only drops the override; the sticker's real state is untouched.
         const placeNewNote = withStack => {
@@ -311,19 +336,14 @@
         });
         const seasonRow = buildRow([seasonSelect]);
 
-        return buildDevSection('Triggers', [dayTierRow, trainRow, levelRow, fillRow, newNoteRow, seasonRow], 220);
+        return buildDevSection('Calendar Preview', [newNoteRow, seasonRow]);
     }
 
-    // ─── Rank Preview section ───────────────────────────────────────────────
-    function buildRankPreviewSection() {
-        const atrophyBtns = [0, 1, 2].map(a => buildDevButton(`Atrophy ${a}`, () => {
-            const p = shownProgress();
-            // Level 100 on atrophy 0/1 rolls into the next tier, so cap the carried level at 99 there.
-            const carry = a < 2 ? Math.min(p.level, LEVEL_CAP - 1) : p.level;
-            jumpToLevel(a, carry);
-        }, smallBtn));
-        const atrophyRow = buildRow(atrophyBtns);
+    // ─── Rank Preview section (ranks, plaque steps, popups) ────────────────
+    // Ranks I–XV run atrophy-major: I–V are A0's five bands, VI–X A1's, XI–XV A2's.
+    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 
+    function buildRankPreviewSection() {
         let start = 0;
         const bands = LEVEL_TITLE_BANDS.map(band => {
             const b = { start, max: band.max };
@@ -332,53 +352,33 @@
         });
         // Jumping to a band also fires that band's rank popup (forced, so an already-seen one still
         // shows) — the real one comes off the level sequence, this is just for looking at it.
-        const rankBtns = bands.map((b, i) => {
-            const btn = buildDevButton('', () => {
-                const { atrophy } = shownProgress();
-                jumpToLevel(atrophy, b.start);
-                emitReward({ kind: 'rank', id: `rank:${atrophy}:${i}`, atrophy, band: i, label: LEVEL_TITLE_BANDS[i].titles[atrophy] }, true);
+        const rankBtns = ROMAN.map((numeral, r) => {
+            const atrophy = Math.floor(r / bands.length),
+                band = r % bands.length;
+            const btn = buildDevButton(numeral, () => {
+                jumpToLevel(atrophy, bands[band].start);
+                emitReward({ kind: 'rank', id: `rank:${atrophy}:${band}`, atrophy, band, label: LEVEL_TITLE_BANDS[band].titles[atrophy] }, true);
             }, smallBtn);
-            return btn;
-        });
-        // Snaps to Lv 99, then adds the last level's EXP normally (like Level ▲) so the real
-        // sequence plays: atrophy on A0/A1, Fully Bricked on A2.
-        const capBtn = buildDevButton('', () => {
-            const { atrophy, level } = shownProgress();
-            if (isFullyBricked(atrophy, level)) return;
-            // So the modal at the end plays every time you test the sequence.
-            clearRewardMemory(['atrophy:', 'bricked']);
-            jumpToLevel(atrophy, LEVEL_CAP - 1);
-            addNextLevelExp();
-            window.dispatchEvent(new CustomEvent('bbgl:dataUpdated'));
-        }, smallBtn);
-
-        // Range-only labels keep this to 2 rows of 3; the rank name for the current atrophy is
-        // each button's hover title.
-        const setTitleIfChanged = (btn, t) => { if (btn.title !== t) btn.title = t; };
-        refreshers.push(() => {
-            const p = shownProgress();
-            atrophyBtns.forEach((btn, a) => setActive(btn, a === p.atrophy));
-            rankBtns.forEach((btn, i) => {
-                const b = bands[i];
-                setTextIfChanged(btn, `${b.start}–${b.max}`);
-                setTitleIfChanged(btn, LEVEL_TITLE_BANDS[i].titles[p.atrophy]);
-                setActive(btn, p.level >= (i === 0 ? -Infinity : b.start) && p.level <= b.max);
-            });
-            setTextIfChanged(capBtn, '100');
-            setTitleIfChanged(capBtn, p.atrophy < 2 ? `Finish Atrophy ${p.atrophy}` : 'Fully Bricked');
-            setActive(capBtn, isFullyBricked(p.atrophy, p.level));
+            btn.title = `${LEVEL_TITLE_BANDS[band].titles[atrophy]} · A${atrophy} Lv ${bands[band].start}–${bands[band].max}`;
+            return { btn, atrophy, band };
         });
 
         // Snaps straight to A2 Lv 100: jumpToLevel() renders the bars instantly and sets _lastLevelExp,
         // so no level sequence (and none of its popups) runs.
-        const brickedBtn = buildDevButton('Jump to Fully Bricked', () => jumpToLevel(2, LEVEL_CAP), 'flex:1;padding:6px 2px;font-size:10px;');
+        const brickedBtn = buildDevButton('Fully Bricked', () => jumpToLevel(2, LEVEL_CAP), smallBtn + 'padding:6px 3px;font-weight:bold;');
+
         refreshers.push(() => {
             const p = shownProgress();
-            setActive(brickedBtn, isFullyBricked(p.atrophy, p.level));
+            const bricked = isFullyBricked(p.atrophy, p.level);
+            rankBtns.forEach(({ btn, atrophy, band }) => {
+                const b = bands[band];
+                setActive(btn, !bricked && atrophy === p.atrophy && p.level >= (band === 0 ? -Infinity : b.start) && p.level <= b.max);
+            });
+            setActive(brickedBtn, bricked);
         });
 
-        const rankGrid = [...rankBtns, capBtn];
-        return buildDevSection('Rank Preview', [atrophyRow, buildRow(rankGrid.slice(0, 3)), buildRow(rankGrid.slice(3)), buildRow([brickedBtn])]);
+        const rankRows = [0, 5, 10].map(i => buildRow(rankBtns.slice(i, i + 5).map(r => r.btn)));
+        return buildDevSection('Rank Preview', [...rankRows, buildRow([brickedBtn]), ...buildPlaqueControls()]);
     }
 
     // ─── Title Preview section (stat-title board testing) ───────────────────
@@ -414,19 +414,19 @@
 
         // str+def over spd+dex puts str/spd in the left column and def/dex in the right, like the page.
         const board = document.createElement('div');
-        board.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;';
+        board.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:3px 6px;';
         STAT_KEYS.forEach(stat => {
             const block = document.createElement('div');
             block.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
             const label = document.createElement('div');
             label.textContent = achStatFull(stat);
-            label.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;font-weight:bold;text-align:center;';
+            label.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:9px;font-weight:bold;text-align:center;';
             block.appendChild(label);
             [0, 5].forEach(offset => {
                 block.appendChild(buildRow(STAT_TITLE_THRESHOLDS.slice(offset, offset + 5).map((_, i) => {
                     const phase = offset + i;
                     const words = STAT_TITLE_WORDS[stat][phase];
-                    const cell = buildDevButton(String(phase + 1), () => pick(stat, phase), 'flex:1;min-width:0;padding:3px 0;font-size:10px;border-radius:3px;');
+                    const cell = buildDevButton(String(phase + 1), () => pick(stat, phase), 'flex:1;min-width:0;padding:3px 0;font-size:9px;border-radius:2px;');
                     cell.title = `${words.adj} • ${words.noun} · Tier ${phase + 1}`;
                     cells.push({ cell, stat, phase });
                     return cell;
@@ -436,7 +436,7 @@
         });
 
         const status = document.createElement('div');
-        status.style.cssText = 'font-family:sans-serif;font-size:11px;text-align:center;min-height:14px;';
+        status.style.cssText = 'font-family:sans-serif;font-size:10px;text-align:center;min-height:12px;';
 
         function renderBoard() {
             const sel = getLiveStatTitleSelection();
@@ -477,13 +477,13 @@
             }, smallBtn + 'background:#5a1a1a;border-color:#833;')
         ]);
 
-        return buildDevSection('Title Preview', [board, status, actionRow], 240);
+        return buildDevSection('Title Preview', [board, status, actionRow]);
     }
 
-    // ─── Plaque Preview section ─────────────────────────────────────────────
+    // ─── Plaque controls (part of Rank Preview) ─────────────────────────────
     // Progressive plaque step (runtime._devPlaqueStage, read by getLivePlaqueStage(),
     // 07-section-vi-ui.js). "Live" follows the real unlock count.
-    function buildPlaquePreviewSection() {
+    function buildPlaqueControls() {
         const refresh = () => {
             if (typeof refreshStatTitleUI === 'function') refreshStatTitleUI();
         };
@@ -500,29 +500,28 @@
             setStage(Math.max(0, Math.min(TITLE_PLAQUE_STEPS.length, cur + dir)));
         };
         const stepRow = buildRow([
-            buildDevButton('◀', () => stageStep(-1), smallBtn + 'flex:0 0 28px;'),
+            buildDevButton('◀', () => stageStep(-1), smallBtn + 'flex:0 0 20px;'),
             stageSelect,
-            buildDevButton('▶', () => stageStep(1), smallBtn + 'flex:0 0 28px;')
-        ]);
-        const liveRow = buildRow([buildDevButton('Live', () => setStage(null), smallBtn)]);
+            buildDevButton('▶', () => stageStep(1), smallBtn + 'flex:0 0 20px;'),
+            buildDevButton('Live', () => setStage(null), smallBtn + 'flex:0 0 34px;')
+        ], 'margin-top:3px;');
+        stageSelect.title = 'Plaque step';
 
         // Reward popups, fired straight at the queue with force so an already-seen one still
         // shows (emitReward(), 07-section-vi-ui.js). The real ones come off the level sequences;
         // these are just for looking at them.
-        const popupLabel = document.createElement('div');
-        popupLabel.textContent = 'Popups';
-        popupLabel.style.cssText = 'color:#999;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px;';
         const popupBtns = [
             ['Rank', { kind: 'rank', id: 'dev:rank', atrophy: 0, band: 2, label: 'Hand-Stroked Clay' }],
             ['Title', { kind: 'title', id: 'dev:title', label: 'The Dripping Wet Colossus' }],
             ['Atrophy', { kind: 'atrophy', id: 'dev:atrophy', from: 0, to: 1 }],
             ['Bricked', { kind: 'bricked', id: 'dev:bricked' }]
-        ].map(([label, evt]) => buildDevButton(label, () => emitReward(evt, true), 'flex:1;padding:6px 2px;font-size:10px;'));
+        ].map(([label, evt]) => buildDevButton(label, () => emitReward(evt, true), smallBtn));
+        popupBtns.forEach(b => { b.title = 'Show this popup'; });
 
         // Forgets every popup already shown, so the real ones fire again on the next climb.
-        const popupResetRow = buildRow([buildDevButton('Reset Popup Memory', () => clearRewardMemory(null), 'flex:1;padding:5px 4px;font-size:10px;')]);
+        const resetBtn = buildDevButton('Reset Popup Memory', () => clearRewardMemory(null), smallBtn);
 
-        return buildDevSection('Plaque Preview', [stepRow, liveRow, popupLabel, buildRow(popupBtns.slice(0, 2)), buildRow(popupBtns.slice(2)), popupResetRow], 180);
+        return [stepRow, buildRow(popupBtns), buildRow([resetBtn])];
     }
 
     // ─── Books section (Library layout testing) ────────────────────────────
@@ -621,7 +620,7 @@
         }, smallBtn));
         modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
 
-        return buildDevSection('Books', [buildRow(modeBtns), buildRow(pageBtns), buildRow(memBtns)], 230);
+        return buildDevSection('Books', [buildRow(modeBtns), buildRow(pageBtns), buildRow(memBtns)]);
     }
 
     // ─── Backfill section (automatic backfill testing) ─────────────────────
@@ -755,104 +754,109 @@
         return { ...loadBfDev(), webLocks: !!navigator.locks };
     }
 
-    function buildBackfillSection() {
-        const label = text => {
-            const l = document.createElement('span');
-            l.textContent = text;
-            l.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;flex:0 0 auto;';
-            return l;
-        };
-        // Empty or 0 turns an override off. `scale` converts the shown unit to the stored ms/count.
-        const numInput = (key, scale, title) => {
-            const inp = document.createElement('input');
-            inp.type = 'number';
-            inp.min = '0';
-            inp.placeholder = 'off';
-            inp.title = title;
-            inp.style.cssText = inputStyle + 'flex:1;min-width:0;';
-            inp.addEventListener('change', () => {
-                const o = loadBfDev();
-                const v = parseFloat(inp.value);
-                if (Number.isFinite(v) && v > 0) o[key] = v * scale;
-                else delete o[key];
-                saveBfDev(o);
-                inp.blur();
-            });
-            refreshers.push(() => {
-                if (document.activeElement === inp) return;
-                const v = loadBfDev()[key];
-                const shown = v ? String(v / scale) : '';
-                if (inp.value !== shown) inp.value = shown;
-            });
-            return inp;
-        };
+    // ─── Backfill Preview section ───────────────────────────────────────────
+    // Start runs a scan that ends itself (End Backfill's build) once BF_PREVIEW_ROWS lines are used.
+    // The cap input is the real cap override and comes with a 2 min cooldown; the Cooldown button
+    // forces that cooldown on or lifts it. stopAt is saved with the other overrides, so a scan that
+    // spans page loads still stops on time.
+    const BF_PREVIEW_ROWS = 2000;
+    const BF_PREVIEW_COOLDOWN_MS = 120000;
 
-        const capRow = buildRow([
-            label('Cap'), numInput('cap', 1, 'Line cap per 24h window (real: 44,000)'),
-            label('Cool s'), numInput('cooldownMs', 1000, 'Cooldown in seconds (real: 24h 6m)')
-        ]);
-        const pacingRow = buildRow([
-            label('Thr ms'), numInput('throttleMs', 1, 'Wait between backfill calls in ms (real: 1200)'),
-            label('Err s'), numInput('errorWindowMs', 1000, 'Seconds of failed retries before the connection error shows (real: 600)')
-        ]);
-
-        const failSelect = buildSelect(BF_FAIL_KINDS.map(k => [k, k]));
-        const failCount = document.createElement('input');
-        failCount.type = 'number';
-        failCount.min = '1';
-        failCount.value = '1';
-        failCount.title = 'How many backfill calls fail';
-        failCount.style.cssText = inputStyle + 'flex:0 0 40px;';
-        const armBtn = buildDevButton('Arm', () => {
-            const o = loadBfDev();
-            const n = parseInt(failCount.value, 10);
-            if (Number.isFinite(n) && n > 0) o.fail = { kind: failSelect.value, count: n };
-            else delete o.fail;
+    let bfStopping = false;
+    async function bfWatchStop() {
+        const o = loadBfDev();
+        if (!o.stopAt || bfStopping) return;
+        const st = await DBManager.getBackfillState();
+        if (!st || st.status !== 'scanning' || (st.rowsUsed || 0) < o.stopAt) return;
+        bfStopping = true;
+        try {
+            delete o.stopAt;
             saveBfDev(o);
-        }, smallBtn + 'flex:0 0 40px;');
-        const failRow = buildRow([failSelect, failCount, armBtn]);
+            Log.info(`[dev] backfill preview: ${st.rowsUsed} rows used, ending`);
+            await endBackfill();
+        } finally {
+            bfStopping = false;
+        }
+    }
+    setInterval(() => { if (runtime.devMode) bfWatchStop().catch(() => {}); }, 1000);
 
-        const crashSelect = buildSelect([['', 'Merge crash: off'], ['beforeTx', 'Crash before tx'], ['afterTx', 'Crash after tx']]);
-        crashSelect.addEventListener('change', () => {
-            const o = loadBfDev();
-            if (crashSelect.value) o.mergeCrash = crashSelect.value;
-            else delete o.mergeCrash;
-            saveBfDev(o);
-        });
-        const noLocksBtn = buildDevButton('No Locks', () => {
-            const o = loadBfDev();
-            if (o.noWebLocks) delete o.noWebLocks;
-            else o.noWebLocks = true;
-            saveBfDev(o);
-        }, smallBtn + 'flex:0 0 64px;');
-        noLocksBtn.title = 'Force the localStorage lease instead of Web Locks';
-        const crashRow = buildRow([crashSelect, noLocksBtn]);
-
-        const show = (name, p) => Promise.resolve(p).then(r => console.log(`[dev] backfill ${name}`, r));
-        const actionRow = buildRow([
-            buildDevButton('State', () => show('state', bfState()), smallBtn),
-            buildDevButton('Inbox', () => show('inbox', bfInbox()), smallBtn),
-            buildDevButton('Start', () => show('start', bfStart()), smallBtn),
-            buildDevButton('Reset', () => show('reset', bfReset()), smallBtn + 'background:#5a1a1a;border-color:#833;')
-        ]);
-
-        const status = document.createElement('div');
-        status.style.cssText = 'font-family:sans-serif;font-size:10px;color:#ce93d8;text-align:center;min-height:13px;';
-        refreshers.push(() => {
-            const o = loadBfDev();
-            setActive(noLocksBtn, !!o.noWebLocks);
-            if (document.activeElement !== crashSelect && crashSelect.value !== (o.mergeCrash || '')) crashSelect.value = o.mergeCrash || '';
-            setTextIfChanged(status, o.fail ? `Armed: ${o.fail.kind} ×${o.fail.count}` : 'No failure armed');
-        });
-
-        return buildDevSection('Backfill', [capRow, pacingRow, failRow, crashRow, actionRow, status], 230);
+    async function bfPreviewStart() {
+        const o = loadBfDev();
+        o.stopAt = BF_PREVIEW_ROWS;
+        saveBfDev(o);
+        const st = await DBManager.getBackfillState();
+        if (st && st.status === 'stopped') {
+            await resumeStoppedBackfill();
+            return 'resumed';
+        }
+        return bfStart();
     }
 
-    // ─── Backfill UI section (preview the overlay states and notices) ──────
-    // Overlay previews swap in a fake runtime.bfState and redraw; "Real" re-reads the stored state.
-    // Any real scan update (refreshBackfillUI) also ends a preview. Notices open directly and mark
-    // nothing as seen.
-    function buildBackfillUISection() {
+    async function bfSetCooldown(on) {
+        const st = await DBManager.getBackfillState();
+        if (!st) return 'no log started';
+        const patch = on ? { status: 'cooldown', cooldownUntil: Date.now() + BF_PREVIEW_COOLDOWN_MS }
+            : { status: 'scanning', cooldownUntil: 0, rowsUsed: 0 };
+        if (!await DBManager.inboxCommitPage(st.runId, null, [], patch)) return 'run changed';
+        if (on) {
+            // Stops the scanning tab before its next call, like Pause.
+            handleBackfillMessage({ type: 'bf:pause' });
+            _syncChannel.postMessage({ type: 'bf:pause', from: _TAB_ID });
+        }
+        announceBackfillState();
+        if (!on) maybeStartBackfill();
+        return on ? 'cooldown on (2 min)' : 'cooldown off';
+    }
+
+    function buildBackfillPreviewSection() {
+        const status = document.createElement('div');
+        status.style.cssText = 'font-family:sans-serif;font-size:9px;color:#ce93d8;text-align:center;min-height:11px;';
+        const report = p => Promise.resolve(p).then(r => {
+            status.textContent = String(r);
+            console.log('[dev] backfill', r);
+        }).catch(e => { status.textContent = String(e); });
+
+        const startBtn = buildDevButton(`Start (${BF_PREVIEW_ROWS} rows)`, () => report(bfPreviewStart()), smallBtn);
+
+        const capLabel = document.createElement('span');
+        capLabel.textContent = 'Cap';
+        capLabel.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;';
+        const capInput = document.createElement('input');
+        capInput.type = 'number';
+        capInput.min = '0';
+        capInput.placeholder = 'off';
+        capInput.title = 'Line cap per window (real: 44,000); reaching it starts a 2 min cooldown';
+        capInput.style.cssText = inputStyle + 'flex:1;min-width:0;';
+        capInput.addEventListener('change', () => {
+            const o = loadBfDev();
+            const v = parseInt(capInput.value, 10);
+            if (Number.isFinite(v) && v > 0) {
+                o.cap = v;
+                o.cooldownMs = BF_PREVIEW_COOLDOWN_MS;
+            } else {
+                delete o.cap;
+                delete o.cooldownMs;
+            }
+            saveBfDev(o);
+            capInput.blur();
+        });
+
+        let cooling = false;
+        const coolBtn = buildDevButton('Cooldown', () => report(bfSetCooldown(!cooling)), smallBtn + 'flex:0 0 64px;');
+        coolBtn.title = 'Toggle a 2 min cooldown';
+
+        refreshers.push(() => {
+            const st = runtime.bfState;
+            cooling = !!st && st.status === 'cooldown' && Date.now() < st.cooldownUntil;
+            setActive(coolBtn, cooling);
+            if (document.activeElement === capInput) return;
+            const v = loadBfDev().cap;
+            const shown = v ? String(v) : '';
+            if (capInput.value !== shown) capInput.value = shown;
+        });
+
+        // Overlay previews swap in a fake runtime.bfState and redraw; "Real" re-reads the stored
+        // state. Any real scan update (refreshBackfillUI) also ends a preview.
         const previewOverlay = (lastError, paused) => {
             if (dom.settingsView && dom.settingsView.classList.contains('active-view')) switchView('ledger');
             runtime.bfState = Object.assign(newBackfillState('initialize'), { lastError, paused: !!paused });
@@ -872,39 +876,14 @@
                 refreshBackfillUI();
             }, smallBtn + 'background:#5a1a1a;border-color:#833;')
         ]);
-        const st = () => newBackfillState('initialize');
-        const notice = (kind, ctx) => () => {
-            closeBackfillNotice();
-            openBackfillNotice(kind, st(), ctx);
-        };
-        const later = Date.now() + 86400000;
-        const noticeRows = [
-            buildRow([
-                buildDevButton('Complete', notice('complete'), smallBtn),
-                buildDevButton('Cap', notice('cap', {
-                    date: 'March 3, 2024',
-                    time: new Date(later).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-                    dayWord: 'tomorrow'
-                }), smallBtn)
-            ]),
-            buildRow([
-                buildDevButton('Err: Net', notice('errorConnection', { reason: backfillErrorReason('net') }), smallBtn),
-                buildDevButton('Err: Key', notice('errorKey'), smallBtn)
-            ]),
-            buildRow([buildDevButton('Stop', notice('stopConfirm', { date: 'March 3, 2024' }), smallBtn)])
-        ];
-        const label = text => {
-            const l = document.createElement('div');
-            l.textContent = text;
-            l.style.cssText = 'color:#999;font-family:sans-serif;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;';
-            return l;
-        };
-        return buildDevSection('Backfill UI', [label('Overlay'), overlayRow, label('Notices'), ...noticeRows], 200);
+        overlayRow.title = 'Overlay preview';
+
+        return buildDevSection('Backfill Preview', [buildRow([startBtn]), buildRow([capLabel, capInput, coolBtn]), overlayRow, status]);
     }
 
     // ─── Config section (sidebar notif, factory reset) ─────────────────────
     function buildConfigSection() {
-        const notifBtn = buildDevButton('Toggle Sidebar Notif', () => {
+        const notifBtn = buildDevButton('Sidebar Notif', () => {
             const ids = [SB_DESKTOP.id, SB_MOBILE.id, SB_FLYOUT.id];
             const anyActive = ids.some(id => {
                 const el = document.getElementById(id);
@@ -913,17 +892,17 @@
             syncChangelogNotif(!anyActive);
         }, smallBtn);
         // A closed panel opens straight onto the welcome view: restoreInternalState() reads subView.
-        const welcomeBtn = buildDevButton('Show Welcome Page', () => {
+        const welcomeBtn = buildDevButton('Welcome', () => {
             const p = document.getElementById('bbgl-panel');
             if ((!p || p.style.display === 'none' || !p.style.display) && !window.location.hash.includes('gymlog')) {
                 viewState.subView = 'welcome';
                 togglePanel();
             } else switchView('welcome');
         }, smallBtn);
-        const factoryResetBtn = buildDevButton('DEV: FACTORY RESET', () => {
+        const factoryResetBtn = buildDevButton('FACTORY RESET', () => {
             devFactoryReset();
         }, smallBtn + 'background:#5a1a1a;border-color:#833;');
-        return buildDevSection('Config', [buildRow([notifBtn]), buildRow([welcomeBtn]), buildRow([factoryResetBtn])], 160);
+        return buildDevSection('Config', [buildRow([notifBtn, welcomeBtn]), buildRow([factoryResetBtn])]);
     }
 
     async function devFactoryReset() {
@@ -1085,7 +1064,19 @@
     // ─── Widget assembly ────────────────────────────────────────────────────
     function buildWidget() {
         const w = document.createElement('div');
-        w.style.cssText = 'position:fixed;top:100px;left:20px;background:#222;border:1px solid #555;padding:10px 0;z-index:999999;border-radius:6px;display:none;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 20px);max-height:calc(100vh - 20px);overflow:auto;box-sizing:border-box;';
+        // resize:both gives it a drag corner; the size is kept for the session like the position.
+        w.style.cssText = 'position:fixed;top:40px;left:8px;width:250px;min-width:200px;min-height:120px;background:#222;border:1px solid #555;padding:6px 0 0;z-index:999999;border-radius:5px;display:none;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;resize:both;box-sizing:border-box;';
+        try {
+            const size = JSON.parse(sessionStorage.getItem(SIZE_KEY));
+            if (size && size.w > 0 && size.h > 0) {
+                w.style.width = size.w + 'px';
+                w.style.height = size.h + 'px';
+            }
+        } catch (e) { /* ignore bad saved size */ }
+        w.addEventListener('mouseup', () => {
+            if (!w.style.height && !w.style.width) return;
+            sessionStorage.setItem(SIZE_KEY, JSON.stringify({ w: w.offsetWidth, h: w.offsetHeight }));
+        });
 
         const closeBtn = document.createElement('button');
         closeBtn.textContent = '✕';
@@ -1097,28 +1088,25 @@
         const title = document.createElement('div');
         title.textContent = '⠿ BBGL Dev';
         title.title = 'Drag to move';
-        title.style.cssText = 'color:#fff;font-family:sans-serif;font-size:12px;font-weight:bold;text-align:center;margin-bottom:2px;cursor:move;user-select:none;';
+        title.style.cssText = 'color:#fff;font-family:sans-serif;font-size:11px;font-weight:bold;text-align:center;cursor:move;user-select:none;';
         w.appendChild(title);
         w.appendChild(buildApiCounter());
 
         consoleOverlay = buildConsoleOverlay();
         const consoleBtn = buildDevButton('Console', () => {
             consoleOverlay.style.display = consoleOverlay.style.display === 'none' ? 'flex' : 'none';
-        }, 'position:absolute;top:6px;left:8px;padding:3px 8px;font-size:11px;');
+        }, 'position:absolute;top:4px;left:6px;padding:1px 5px;font-size:9px;');
         w.appendChild(consoleBtn);
 
-        const strip = buildRow([
-            buildTriggersSection(),
+        [
+            buildLevelPreviewSection(),
+            buildCalendarPreviewSection(),
             buildRankPreviewSection(),
             buildTitlePreviewSection(),
-            buildPlaquePreviewSection(),
             buildBooksSection(),
-            buildBackfillSection(),
-            buildBackfillUISection(),
+            buildBackfillPreviewSection(),
             buildConfigSection()
-        ], 'align-items:stretch;gap:0;');
-        strip.firstChild.style.borderLeft = 'none';
-        w.appendChild(strip);
+        ].forEach(s => w.appendChild(s));
 
         document.body.appendChild(w);
         makeDraggable(w, title, POS_KEY);
