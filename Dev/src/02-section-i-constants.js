@@ -81,7 +81,11 @@
     const CDN_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': '986ffb53e6cf99845af16a20cee5bf44ed5d1f0d'
     };
-    const ASSET_PINS = {};
+    const ASSET_PINS = {
+        'BigBlackHawk42069/BigBlackGymLog': {
+            'Assets/Achievements/web/R5T2-MoBr.webp': '2dbeaa131a86b278d58fb1ab1b2599d8b1c0627f'
+        }
+    };
     const pinAsset = u => u.replace(
         /^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/,
         (m, head, repo, path) => ASSET_PINS[repo]?.[path] ? `${head}${ASSET_PINS[repo][path]}/${path}` : m
