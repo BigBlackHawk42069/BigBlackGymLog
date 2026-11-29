@@ -203,17 +203,24 @@
     // over it), then turns off. Order in the stack is by index, so the same curves work on the way back.
     // Sampled at SHEEN_FPS and interpolated linearly; runs of equal values keep only their ends.
     function shineKeyframesCSS() {
-        const K = SHINE.frames, N = Math.round(SHINE.dur * SHEEN_FPS);
-        const s = [...Array(N + 1).keys()].map(j => shieldLightPath(j / N) * (K - 1));
-        const op = (i, v) => v <= i - 1 ? 0 : v < i ? v - (i - 1) : (v < i + 1 || i === K - 1) ? 1 : 0;
+        const N = Math.round(SHINE.dur * SHEEN_FPS);
         let css = '';
-        for (let i = 0; i < K; i++) {
-            const vals = s.map(v => +op(i, v).toFixed(4));
-            css += `@keyframes bbgl-shine-${i} {\n`;
-            vals.forEach((v, j) => {
-                if (j === 0 || j === N || v !== vals[j - 1] || v !== vals[j + 1]) css += `${+(j / N * 100).toFixed(4)}% { opacity: ${v}; }\n`;
-            });
-            css += `}\n:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine > i:nth-child(${i + 1}) { animation: bbgl-shine-${i} ${SHINE.dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }\n`;
+        for (const kind of ['card', 'text']) {
+            const K = SHINE[kind].frames;
+            const s = [...Array(N + 1).keys()].map(j => shieldLightPath(j / N) * (K - 1));
+            const op = (i, v) => v <= i - 1 ? 0 : v < i ? v - (i - 1) : (v < i + 1 || i === K - 1) ? 1 : 0;
+            for (let i = 0; i < K; i++) {
+                const vals = s.map(v => +op(i, v).toFixed(4));
+                css += `@keyframes bbgl-shine-${kind}-${i} {
+`;
+                vals.forEach((v, j) => {
+                    if (j === 0 || j === N || v !== vals[j - 1] || v !== vals[j + 1]) css += `${+(j / N * 100).toFixed(4)}% { opacity: ${v}; }
+`;
+                });
+                css += `}
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="${kind}:"] > i:nth-child(${i + 1}) { animation: bbgl-shine-${kind}-${i} ${SHINE.dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }
+`;
+            }
         }
         return css;
     }

@@ -142,7 +142,7 @@
     const bronzeSheenTransform = x => `translateX(${x}%) skewX(-28deg)`;
     // R4 silver: the art's brightness as a height map under a point light that drifts across and back, as
     // an SVG lighting filter (feSpecularLighting) would draw it. A live filter re-runs its lighting pass
-    // whenever the light moves, so the lit art is baked instead (ensureShine()): SHINE.frames snapshots at
+    // whenever the light moves, so the lit art is baked instead (ensureShine()): `frames` snapshots per kind at
     // evenly spaced light positions, crossfaded by opacity (.bbgl-shine). Positions and units follow the
     // filter: light x as a share of the box width (from .5 - reach to .5 + reach), y at half height, z as a
     // share of sqrt((w² + h²) / 2); blur as a share of each side; surfaceScale and kernels per device pixel.
@@ -154,10 +154,13 @@
     // or cyan. N·H only spans ~.79 (far from the light) to 1 (under it), so exp sets how local the glow is:
     // 14 gives half strength about a quarter of the width out and ~4% far away.
     const SHINE = {
-        frames: 20, dur: 6.8, exp: 10, surfaceScale: .055, blur: .003, color: [229 / 255, 1, 242 / 255],
+        dur: 6.8, exp: 10, surfaceScale: .055, blur: .003, color: [229 / 255, 1, 242 / 255],
         green: { gain: .85, exp: 14, white: .8, sat: .6 },
-        card: { reach: .85, z: .4, ks: .7 },
-        text: { reach: 1.0625, z: .5, ks: .95 }
+        card: { frames: 20, reach: .85, z: .4, ks: .7 },
+        // oversample 1: the bar name is baked at its exact device size. At 2x, Chrome had to halve it on every
+        // draw and switches between rough and smooth scaling as layers animate, which shimmered on the thin
+        // lettering at each crossfade (the plaque's strokes are thick enough to hide it).
+        text: { frames: 20, oversample: 1, reach: 1.0625, z: .5, ks: .95 }
     };
 
     const RANK_EMBLEM_CSS = `
@@ -266,7 +269,7 @@
 }
 
 /* R4's baked light (SHINE above): one snapshot of the fully lit art per <i>, empty until ensureShine()
-   fills them. Each crossfades in on its own opacity keyframes (bbgl-shine-N, 04-section-iii-styles.js),
+   fills them. Each crossfades in on its own opacity keyframes (bbgl-shine-{kind}-N, 04-section-iii-styles.js),
    so at most two are visible and only their opacity changes. The snapshots are opaque colour only; the
    stack is cut to the art's shape once, by its own image as a static mask (--shine-mask). Snapshots that
    carried the art's soft edges themselves doubled those edges mid-crossfade (two half-transparent layers
@@ -587,7 +590,7 @@
     // in over the plain art (.bbgl-shine's opacity transition) and the plain art is hidden once they're
     // in. Until then, or if the image can't be read, the plain art shows unlit; there's no live filter
     // to hand over from, so nothing pops or flickers at the switch.
-    // Resolution: SHINE_OVERSAMPLE times the device-pixel size (capped at the image's own width), so the
+    // Resolution: SHINE_OVERSAMPLE (or the kind's own oversample) times the device-pixel size (capped at the image's own width), so the
     // snapshots stay as sharp as the plain image when the browser scales them down. The filter's per-pixel
     // terms are kept at display scale: surfaceScale is multiplied by the oversampling (slopes per display
     // pixel stay the same) and the blur and light positions are already shares of the box.
@@ -596,7 +599,7 @@
     function shineHTML(kind, name) {
         const key = `${kind}:${name}`;
         ensureShine(key, kind, name);
-        return `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${plaqueArtSrc(name)}')">${'<i></i>'.repeat(SHINE.frames)}</span>`;
+        return `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${plaqueArtSrc(name)}')">${'<i></i>'.repeat(SHINE[kind].frames)}</span>`;
     }
     function ensureShine(key, kind, name) {
         if (shineState.has(key)) return;
@@ -614,7 +617,8 @@
         };
         const bake = box => {
             const device = box.width * (window.devicePixelRatio || 1);
-            const w = Math.max(2, Math.round(Math.min(640, Math.max(device, Math.min(img.naturalWidth, device * SHINE_OVERSAMPLE)))));
+            const os = SHINE[kind].oversample ?? SHINE_OVERSAMPLE;
+            const w = Math.max(2, Math.round(Math.min(640, Math.max(device, Math.min(img.naturalWidth, device * os)))));
             const h = Math.max(2, Math.round(w * box.height / box.width));
             const frames = shineFrames(img, w, h, SHINE[kind], w / Math.max(1, device));
             // The generator stops after every band of rows; each task runs it for ~6ms, so the bake never
@@ -710,7 +714,7 @@
             }
         }
         yield null;
-        const K = SHINE.frames, [cr, cg, cb] = SHINE.color, ks = o.ks, lz = o.z * Math.sqrt((w * w + h * h) / 2), ly = h / 2;
+        const K = o.frames, [cr, cg, cb] = SHINE.color, ks = o.ks, lz = o.z * Math.sqrt((w * w + h * h) / 2), ly = h / 2;
         const lxs = [];
         for (let k = 0; k < K; k++) lxs.push(Math.round((.5 - o.reach + 2 * o.reach * k / (K - 1)) * w));
         const dxMin = lxs[0] - (w - 1), span = lxs[K - 1] - dxMin + 1;
