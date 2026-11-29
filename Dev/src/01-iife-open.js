@@ -3,6 +3,11 @@
     if (window.__BBGL_LOADED__) return;
     window.__BBGL_LOADED__ = true;
 
+    // Local bindings for globals used in per-pixel loops. With a @grant, Tampermonkey runs the script
+    // in a sandbox where a global name can be looked up through its wrapper on each use, which is slow
+    // in loops that run hundreds of thousands of times (the R4 light bake).
+    const { Math, Float32Array, Int32Array, Uint8ClampedArray } = globalThis;
+
     function isDevMode() {
         return typeof runtime !== 'undefined' && runtime && runtime.devMode;
     }

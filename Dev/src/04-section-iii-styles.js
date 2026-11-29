@@ -204,10 +204,15 @@
     // Sampled at SHEEN_FPS and interpolated linearly; runs of equal values keep only their ends.
     function shineKeyframesCSS() {
         const N = Math.round(SHINE.dur * SHEEN_FPS);
+        // The cycle starts where the light crosses the middle heading right, so it begins centred and
+        // then swings between the two ends; t0 is that point on the path, found by bisection.
+        let lo = 0, hi = .5;
+        for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (shieldLightPath(mid) < .5) lo = mid; else hi = mid; }
+        const t0 = (lo + hi) / 2;
         let css = '';
         for (const kind of ['card', 'text']) {
             const K = SHINE[kind].frames;
-            const s = [...Array(N + 1).keys()].map(j => shieldLightPath(j / N) * (K - 1));
+            const s = [...Array(N + 1).keys()].map(j => shieldLightPath((j / N + t0) % 1) * (K - 1));
             const op = (i, v) => v <= i - 1 ? 0 : v < i ? v - (i - 1) : (v < i + 1 || i === K - 1) ? 1 : 0;
             for (let i = 0; i < K; i++) {
                 const vals = s.map(v => +op(i, v).toFixed(4));

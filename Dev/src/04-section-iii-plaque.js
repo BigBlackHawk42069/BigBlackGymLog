@@ -147,20 +147,51 @@
     // filter: light x as a share of the box width (from .5 - reach to .5 + reach), y at half height, z as a
     // share of sqrt((w² + h²) / 2); blur as a share of each side; surfaceScale and kernels per device pixel.
     // green: on the green faces and gems only (green bias g - max(r, b) from .05 to .11; grey metal stays
-    // under ~.02), the filter's white light is cut by `white` and the colour is blended toward the pixel's
-    // own hue at full brightness, saturated by `sat` (its smallest channel scaled by sat is taken out), by
-    // gain * (N·H)^exp, at most fully. Blending can't overshoot the hue, so the green lights up toward a
-    // vivid emerald (a typical face, 29,138,92, peaks at about 42,255,176) instead of washing out to white
-    // or cyan. N·H only spans ~.79 (far from the light) to 1 (under it), so exp sets how local the glow is:
-    // 14 gives half strength about a quarter of the width out and ~4% far away.
+    // under ~.02), the filter's white light is cut by `white` and the colour is blended, by
+    // gain * (N·H)^exp at most fully, toward a deep emerald: `color` times the pixel's own brightness
+    // (relief * shade, capped at `cap`), so the facets keep their shading and the letters darken and
+    // saturate against the lit silver instead of washing out to mint. N·H only spans ~.79 (far from the
+    // light) to 1 (under it), so exp sets how local the glow is: 14 gives half strength about a quarter
+    // of the width out and ~4% far away.
+    // bloom (card only): a beam of light aimed at the lettering, a Gaussian `x` of the box width wide that
+    // fills the plate from `top` to `bottom` (shares of the height in from each edge) and `side` in from
+    // the left and right, fading out over `feather` past each, so it stays off the outer ring even when
+    // the light turns around past the sides. `strength` at its centre, mostly kept off the
+    // green (so the emeralds don't wash out to mint).
+    // metal (card only): makes the light shine the metal instead of covering it. The highlight and the
+    // bloom multiply the art's own colour by 1 + gain * (highlight + bloom), only `white` of the plain
+    // white highlight is still added, and values above `knee` ease toward full (metalShoulder) rather
+    // than clipping, so the brushed grain and colour stay visible under the light. The bloom's strength
+    // is then a brightness gain, not added white.
+    // ring (card only): the polished band around the shield, everything within `width` of the art's edge
+    // (a share of the box width), fading out over `fade`, gets a second, sharper highlight in the lighting
+    // colour, ks * (N·H)^exp scaled by the metal's own brightness, so it glints as the light goes by. Its
+    // normals use the relief `steep` times steeper: at the shared surfaceScale nearly every pixel faces
+    // straight up, so the highlight would only be a round spot following the light, not streaks along
+    // the bevel. The ring is lit as if the light sat level with each pixel and its normals' vertical
+    // tilt is dropped, so the glint depends only on sideways distance and sweeps the bottom of the
+    // ring as brightly as the top.
+    // sparkle: the brightest local peaks of the green facets (above the `quantile` of green brightness,
+    // thinned to about one per `every` green pixels) each flash as a small white star when the light
+    // passes them, a Gaussian in sideways distance of `width` (share of the box width; it has to be at
+    // least the light's step between snapshots, ~.09 on the card, or most sparkles fall between them) with a random
+    // offset of up to `jitter` and strength between amp/2 and amp, so they twinkle out of step. Star
+    // size is `size` of the box width, at least 1px. twinkle (optional): while lit, each sparkle also pulses
+    // by up to `depth` of its strength, `rate` radians per snapshot from a random phase, so it flickers
+    // two or three times as the light passes instead of rising and falling once. A peak is the brightest pixel within `peak` px. A
+    // kind's own `sparkle` overrides these: the bar name is baked at ~50px wide, where the card's peak
+    // radius finds almost nothing and its window is narrower than the light's step (~.11 there).
     const SHINE = {
-        dur: 6.8, exp: 10, surfaceScale: .055, blur: .003, color: [229 / 255, 1, 242 / 255],
-        green: { gain: .85, exp: 14, white: .8, sat: .6 },
-        card: { frames: 20, reach: .85, z: .4, ks: .7 },
+        dur: 9.5, exp: 10, surfaceScale: .055, blur: .003, color: [229 / 255, 1, 242 / 255],
+        green: { gain: .9, exp: 14, white: .8, color: [10 / 255, 170 / 255, 90 / 255], shade: 1.9, cap: 1.25,
+            sparkle: { quantile: .66, every: 85, width: .09, jitter: .05, amp: 1.4, size: .01, peak: 2 } },
+        card: { frames: 20, reach: .6, z: .4, ks: .7, exp: 8, greenExp: 12, bloom: { strength: .12, x: .085, top: .2, bottom: .17, side: .13, feather: .05 }, metal: { gain: 1, white: .15, knee: .78 }, ring: { width: .036, fade: .016, ks: .8, exp: 48, steep: 8 } },
         // oversample 1: the bar name is baked at its exact device size. At 2x, Chrome had to halve it on every
         // draw and switches between rough and smooth scaling as layers animate, which shimmered on the thin
         // lettering at each crossfade (the plaque's strokes are thick enough to hide it).
-        text: { frames: 20, oversample: 1, reach: 1.0625, z: .5, ks: .95 }
+        // exp/greenExp: a tighter spot on the bar name than the shared exp and green.exp. The broad falloff
+        // lit the small letters unevenly from one snapshot to the next, which read as random flicker.
+        text: { frames: 20, oversample: 1, reach: .76, z: .5, ks: 2, exp: 19, greenExp: 26, sparkle: { every: 25, width: .13, peak: 1, amp: 1.7, size: .03, twinkle: { depth: .7, rate: 2.4 } } }
     };
 
     const RANK_EMBLEM_CSS = `
@@ -301,6 +332,13 @@
     background-size: 100% 100%;
     background-repeat: no-repeat;
     opacity: 0;
+}
+
+/* The bar name's box lands on fractional pixels, so its snapshots are always resampled a little. Kept
+   composited for good, the layers keep one resampling quality instead of Chrome switching between rough
+   and smooth as each starts and stops animating. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="text:"] > i {
+    will-change: opacity;
 }
 
 #bbgl-panel.bbgl-no-animations .bbgl-shine {
@@ -595,25 +633,86 @@
     // terms are kept at display scale: surfaceScale is multiplied by the oversampling (slopes per display
     // pixel stay the same) and the blur and light positions are already shares of the box.
     const SHINE_OVERSAMPLE = 2;
-    const shineState = new Map();
+    const SHINE_PACE = { slice: 4, rest: 8 };
+    // Per key: { kind, name, img, busy, deviceW (the box width the snapshots were baked for, in device
+    // px) }. Rules per key are kept apart so a rebake replaces its own.
+    const shineState = new Map(), shineRules = new Map();
+    let shineResize = null;
     function shineHTML(kind, name) {
         const key = `${kind}:${name}`;
         ensureShine(key, kind, name);
         return `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${plaqueArtSrc(name)}')">${'<i></i>'.repeat(SHINE[kind].frames)}</span>`;
     }
+    const shineBox = key => [...document.querySelectorAll(`.bbgl-shine[data-shine="${key}"]`)]
+        .map(el => ({ el, r: el.getBoundingClientRect() })).find(b => b.r.width > 0 && b.r.height > 0);
+    // The box can change size after the bake (expanded/compact/page, window size), and snapshots that
+    // no longer match it are rescaled on every draw, which shimmers on the lettering. Each baked box is
+    // watched, and a size change of more than a device pixel rebakes it.
+    function watchShine(key) {
+        const b = shineBox(key);
+        if (!b || typeof ResizeObserver !== 'function') return;
+        shineResize = shineResize || new ResizeObserver(entries => {
+            const keys = new Set(entries.map(e => e.target.dataset.shine));
+            requestAnimationFrame(() => keys.forEach(recheckShine));
+        });
+        shineResize.observe(b.el);
+    }
+    function recheckShine(key) {
+        const st = shineState.get(key), b = shineBox(key);
+        if (!st || st.busy || !b) return;
+        if (Math.abs(b.r.width * (window.devicePixelRatio || 1) - st.deviceW) > 1) bakeShine(key);
+        else watchShine(key);
+    }
     function ensureShine(key, kind, name) {
-        if (shineState.has(key)) return;
-        shineState.set(key, 'pending');
+        if (shineState.has(key)) {
+            // A re-render made new nodes: watch them once they're laid out.
+            requestAnimationFrame(() => recheckShine(key));
+            return;
+        }
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.src = plaqueArtSrc(name);
-        const giveUp = () => shineState.delete(key);
+        shineState.set(key, { kind, name, img, busy: true, deviceW: 0 });
+        img.decode().then(() => bakeShine(key), () => shineState.delete(key));
+    }
+    // Blob URLs, unless the page's content security policy blocks blob: images (checked once by loading
+    // one); then data URLs, as before.
+    let shineBlobOK = null;
+    async function shineURLs(blobs) {
+        if (shineBlobOK === null) {
+            const u = URL.createObjectURL(blobs[0]);
+            shineBlobOK = await new Promise(res => {
+                const im = new Image();
+                im.onload = () => res(true);
+                im.onerror = () => res(false);
+                im.src = u;
+            });
+            URL.revokeObjectURL(u);
+        }
+        if (shineBlobOK) return blobs.map(b => URL.createObjectURL(b));
+        return Promise.all(blobs.map(b => new Promise(res => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result);
+            fr.onerror = () => res(null);
+            fr.readAsDataURL(b);
+        })));
+    }
+    function bakeShine(key) {
+        const st = shineState.get(key), { kind, img } = st;
+        st.busy = true;
+        const done = () => { st.busy = false; watchShine(key); };
+        // Bakes only once the box has kept its size for two frames: the bar name is resized by
+        // fitRankNames over several layout passes (most for tier 3, whose long names fit tightest), and a
+        // bake taken mid-fit would be rescaled on every draw.
+        let last = null;
         const sized = (attempts = 60) => {
-            const box = [...document.querySelectorAll(`.bbgl-shine[data-shine="${key}"]`)]
-                .map(el => el.getBoundingClientRect()).find(r => r.width > 0 && r.height > 0);
-            if (box) return bake(box);
+            const b = shineBox(key), box = b && b.r;
+            const dpr = window.devicePixelRatio || 1;
+            if (box && last && Math.abs(box.width - last.width) * dpr < .5 && Math.abs(box.height - last.height) * dpr < .5) return bake(box);
+            if (box) last = box;
             if (attempts > 0) requestAnimationFrame(() => sized(attempts - 1));
-            else giveUp();
+            else if (box) bake(box);
+            else st.busy = false;
         };
         const bake = box => {
             const device = box.width * (window.devicePixelRatio || 1);
@@ -621,30 +720,58 @@
             const w = Math.max(2, Math.round(Math.min(640, Math.max(device, Math.min(img.naturalWidth, device * os)))));
             const h = Math.max(2, Math.round(w * box.height / box.width));
             const frames = shineFrames(img, w, h, SHINE[kind], w / Math.max(1, device));
-            // The generator stops after every band of rows; each task runs it for ~6ms, so the bake never
-            // holds the page long enough to drop a frame. The snapshots are then encoded as lossless PNG
-            // (lossy webp smeared the colour edges) with toBlob, which the browser does off the main
-            // thread, and read back as data URLs.
-            const next = () => {
-                const end = performance.now() + 6;
+            const tm = { start: performance.now(), compute: 0, slices: 0, n: (st.bakes = (st.bakes || 0) + 1) };
+            // Paced (SHINE_PACE): each slice runs the generator for at most `slice` ms of browser idle time,
+            // then rests `rest` ms, so the bake uses about a third of one core instead of all of it. The
+            // plain art shows meanwhile, so a slower bake costs nothing visible; it keeps the CPU from
+            // spiking. The snapshots are then encoded as lossless PNG (lossy webp smeared the colour edges)
+            // with toBlob, which the browser does off the main thread, and referenced as blob URLs (no
+            // base64 copy in the stylesheet). A rebake revokes the set it replaces once the new rules are in.
+            const later = () => setTimeout(() => typeof requestIdleCallback === 'function'
+                ? requestIdleCallback(next, { timeout: 250 }) : next(), SHINE_PACE.rest);
+            const next = deadline => {
+                const t = performance.now();
+                const budget = deadline && !deadline.didTimeout ? Math.min(SHINE_PACE.slice, Math.max(1, deadline.timeRemaining())) : SHINE_PACE.slice;
+                const end = t + budget;
                 let r;
+                tm.slices++;
+                // Longest single step (between two yields), named by the yields around it.
+                let ps = performance.now();
+                const step = to => {
+                    const now = performance.now();
+                    if (now - ps > (tm.max || 0)) { tm.max = now - ps; tm.maxStep = `${tm.at || 'start'} → ${to}`; }
+                    ps = now;
+                    tm.at = to;
+                };
                 while (!(r = frames.next()).done) {
-                    if (performance.now() > end) { setTimeout(next, 0); return; }
+                    step(r.value);
+                    if (performance.now() > end) { tm.compute += performance.now() - t; later(); return; }
                 }
+                step('end');
+                tm.compute += performance.now() - t;
+                const encodeStart = performance.now();
                 const c = document.createElement('canvas');
                 c.width = w;
                 c.height = h;
                 const ctx = c.getContext('2d');
                 Promise.all(r.value.map(data => {
                     ctx.putImageData(data, 0, 0);
-                    return new Promise(res => c.toBlob(blob => {
-                        if (!blob) return res(null);
-                        const fr = new FileReader();
-                        fr.onload = () => res(fr.result);
-                        fr.onerror = () => res(null);
-                        fr.readAsDataURL(blob);
-                    }, 'image/png'));
-                })).then(urls => urls.every(Boolean) ? publish(urls) : giveUp());
+                    return new Promise(res => c.toBlob(res, 'image/png'));
+                })).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : blobs.map(() => null)).then(urls => {
+                    const now = performance.now();
+                    Log.debug(`shine bake ${key} #${tm.n}: ${w}x${h}, compute ${tm.compute.toFixed(0)}ms in ${tm.slices} slices (longest step ${tm.max.toFixed(1)}ms: ${tm.maxStep}), ` +
+                        `encode ${(now - encodeStart).toFixed(0)}ms, total ${(now - tm.start).toFixed(0)}ms, ${(now / 1000).toFixed(1)}s after load`);
+                    if (urls.every(Boolean)) {
+                        const old = st.urls;
+                        st.deviceW = device;
+                        st.urls = urls;
+                        publish(urls);
+                        if (old) requestAnimationFrame(() => requestAnimationFrame(() => old.forEach(u => u.startsWith('blob:') && URL.revokeObjectURL(u))));
+                    } else {
+                        urls.forEach(u => u && u.startsWith('blob:') && URL.revokeObjectURL(u));
+                    }
+                    done();
+                });
             };
             next();
         };
@@ -657,13 +784,13 @@
             }
             // Scoped like the base rules (an ID in the selector), or they'd lose to them.
             const scope = ':is(#bbgl-panel:not(.bbgl-no-animations), .bbgl-level-title-tooltip)';
-            style.textContent += `@media (prefers-reduced-motion: no-preference) {\n` +
+            shineRules.set(key, `@media (prefers-reduced-motion: no-preference) {\n` +
                 `${scope} .bbgl-shine[data-shine="${key}"] { opacity: 1; }\n` +
                 `${scope} [data-shine-host="${key}"] :is(.bbgl-rank-emblem, .bbgl-rank-name-img) { visibility: hidden; }\n}\n` +
-                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n';
-            shineState.set(key, 'ready');
+                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n');
+            style.textContent = [...shineRules.values()].join('');
         };
-        img.decode().then(() => sized(), giveUp);
+        sized();
     }
     // The filter, pixel by pixel (Filter Effects feSpecularLighting / feComposite), for each light position:
     // relief = the art's luminance; surface = relief blurred; normals from a Sobel of the surface times
@@ -674,6 +801,28 @@
     // under .06 px against a light ~100 px up, is left out). Yields null after every band of rows, so the
     // caller can slice the work, and returns the snapshots as ImageData. `oversample` is bake pixels per
     // display device pixel.
+    const bloomBand = (t, b) => {
+        const e = Math.min((t - b.top) / b.feather, (1 - b.bottom - t) / b.feather) + .5;
+        const c = Math.min(1, Math.max(0, e));
+        return c * c * (3 - 2 * c);
+    };
+    // Above `knee`, values ease toward 1 instead of clipping, so bright metal keeps its grain under the
+    // light. A rational curve (slope 1 at the knee, approaching 1) instead of an exp(): it runs three times
+    // per pixel per snapshot, and exp() there was a large share of the bake.
+    const metalShoulder = (v, knee) => {
+        if (v <= knee) return v;
+        const u = (v - knee) / (1 - knee);
+        return knee + (1 - knee) * u / (1 + u);
+    };
+    // pow(x, e) for x in [0, 1] as a lookup table: the highlight, glow and ring terms are each a power of
+    // a dot product, and Math.pow per pixel per snapshot dominated the bake. 8192 steps keep the steepest
+    // (exp 48 near 1) within ~.6% per step, under one 8-bit level.
+    const POW_STEPS = 8191;
+    const powTable = e => Float32Array.from({ length: POW_STEPS + 1 }, (_, k) => Math.pow(k / POW_STEPS, e));
+    // Runs fn once per row. Chrome only optimises a loop that runs once by switching mid-loop, which it
+    // didn't do here: one-pass loops over every pixel ran at unoptimised speed (~.5µs a pixel, a 2ms
+    // pass taking 110ms). Called per row, fn is hot after a few rows and runs optimised.
+    const eachRow = (h, fn) => { for (let y = 0; y < h; y++) fn(y); };
     function* shineFrames(img, w, h, o, oversample = 1) {
         const c = document.createElement('canvas');
         c.width = w;
@@ -686,7 +835,7 @@
         const n = w * h, relief = new Float32Array(n), alpha = new Float32Array(n), green = new Float32Array(n);
         const R = new Float32Array(n), Gn = new Float32Array(n), B = new Float32Array(n);
         const gR = new Float32Array(n), gG = new Float32Array(n), gB = new Float32Array(n);
-        for (let i = 0, j = 0; i < n; i++, j += 4) {
+        eachRow(h, y => { for (let i = y * w, j = i * 4, e = i + w; i < e; i++, j += 4) {
             const r = src[j] / 255, g = src[j + 1] / 255, b = src[j + 2] / 255;
             R[i] = r; Gn[i] = g; B[i] = b;
             relief[i] = .2126 * r + .7152 * g + .0722 * b;
@@ -694,16 +843,57 @@
             const t = Math.min(1, Math.max(0, (g - Math.max(r, b) - .05) / .06));
             green[i] = t * t * (3 - 2 * t);
             if (green[i] > 0) {
-                // The glow's colour: this pixel's own hue at full brightness, more saturated.
-                const mx = Math.max(r, g, b), mn = Math.min(r, g, b) * G.sat, k = 1 / Math.max(1e-3, mx - mn);
-                gR[i] = (r - mn) * k; gG[i] = (g - mn) * k; gB[i] = (b - mn) * k;
+                const sh = Math.min(G.cap, relief[i] * G.shade);
+                gR[i] = G.color[0] * sh; gG[i] = G.color[1] * sh; gB[i] = G.color[2] * sh;
             }
-        }
+        } });
         const surf = blurSeparable(relief, w, h, SHINE.blur * w, SHINE.blur * h);
-        yield null;
+        yield 'setup + blur';
+        // Ring weight from each pixel's distance to the art's edge (two-pass 3-4 chamfer, in px).
+        const RG = o.ring, ring = RG ? new Float32Array(n) : null;
+        if (RG) {
+            const dist = new Float32Array(n);
+            eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) dist[i] = alpha[i] < .5 ? 0 : 1e9; });
+            eachRow(h, y => {
+                for (let x = 0, i = y * w; x < w; x++, i++) {
+                    if (!dist[i]) continue;
+                    let d = dist[i];
+                    if (x > 0) d = Math.min(d, dist[i - 1] + 3);
+                    if (y > 0) {
+                        d = Math.min(d, dist[i - w] + 3);
+                        if (x > 0) d = Math.min(d, dist[i - w - 1] + 4);
+                        if (x < w - 1) d = Math.min(d, dist[i - w + 1] + 4);
+                    }
+                    dist[i] = d;
+                }
+            });
+            yield 'ring pass 1';
+            const inner = RG.width * w, fade = Math.max(1, RG.fade * w);
+            eachRow(h, yy => {
+                const y = h - 1 - yy;
+                for (let x = w - 1, i = y * w + w - 1; x >= 0; x--, i--) {
+                    if (!dist[i]) {
+                        if (alpha[i] > 0) ring[i] = 1;
+                        continue;
+                    }
+                    let d = dist[i];
+                    if (x < w - 1) d = Math.min(d, dist[i + 1] + 3);
+                    if (y < h - 1) {
+                        d = Math.min(d, dist[i + w] + 3);
+                        if (x < w - 1) d = Math.min(d, dist[i + w + 1] + 4);
+                        if (x > 0) d = Math.min(d, dist[i + w - 1] + 4);
+                    }
+                    dist[i] = d;
+                    // This row is final once swept (rows below are done), so its weights are set here.
+                    const t = Math.min(1, Math.max(0, (d / 3 - inner) / fade));
+                    ring[i] = 1 - t * t * (3 - 2 * t);
+                }
+            });
+        }
+        yield 'ring';
         const nx = new Float32Array(n), ny = new Float32Array(n), nz = new Float32Array(n);
         const ss = SHINE.surfaceScale * oversample;
-        for (let y = 0; y < h; y++) {
+        eachRow(h, y => {
             const ym = (y > 0 ? y - 1 : 0) * w, y0 = y * w, yp = (y < h - 1 ? y + 1 : y) * w;
             for (let x = 0; x < w; x++) {
                 const xm = x > 0 ? x - 1 : 0, xp = x < w - 1 ? x + 1 : x;
@@ -712,80 +902,175 @@
                 const ax = -ss * .25 * gx, ay = -ss * .25 * gy, il = 1 / Math.sqrt(ax * ax + ay * ay + 1), i = y0 + x;
                 nx[i] = ax * il; ny[i] = ay * il; nz[i] = il;
             }
+        });
+        yield 'normals';
+        let rnx = null, rnz = null;
+        if (RG) {
+            rnx = new Float32Array(n); rnz = new Float32Array(n);
+            eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) {
+                if (!ring[i]) continue;
+                const ax = nx[i] / nz[i] * RG.steep, il = 1 / Math.sqrt(ax * ax + 1);
+                rnx[i] = ax * il; rnz[i] = il;
+            } });
         }
-        yield null;
+        const ex = o.exp ?? SHINE.exp, gex = o.greenExp ?? G.exp;
+        yield 'ring normals';
+        const PS = powTable(ex), PG = powTable(gex), PR = RG ? powTable(RG.exp) : null;
         const K = o.frames, [cr, cg, cb] = SHINE.color, ks = o.ks, lz = o.z * Math.sqrt((w * w + h * h) / 2), ly = h / 2;
         const lxs = [];
         for (let k = 0; k < K; k++) lxs.push(Math.round((.5 - o.reach + 2 * o.reach * k / (K - 1)) * w));
         const dxMin = lxs[0] - (w - 1), span = lxs[K - 1] - dxMin + 1;
         const HX = new Float32Array(span), HY = new Float32Array(span), HZ = new Float32Array(span);
+        const BL = o.bloom, BX = BL ? new Float32Array(span) : null, MT = o.metal;
+        if (BL) for (let d = 0; d < span; d++) { const t = (dxMin + d) / (BL.x * w); BX[d] = BL.strength * Math.exp(-.5 * t * t); }
+        const BS = BL ? Float32Array.from({ length: w }, (_, x) => bloomBand(x / w, { top: BL.side, bottom: BL.side, feather: BL.feather })) : null;
+        const LX = new Float32Array(span), LZ = new Float32Array(span);
+        for (let d = 0; d < span; d++) {
+            const dx = dxMin + d, il = 1 / Math.sqrt(dx * dx + lz * lz);
+            const hx = dx * il, hz = lz * il + 1, ih = 1 / Math.sqrt(hx * hx + hz * hz);
+            LX[d] = hx * ih; LZ[d] = hz * ih;
+        }
         const outs = lxs.map(() => new Uint8ClampedArray(n * 4));
-        const band = Math.max(1, Math.floor(120000 / (w * K)));
+        // Yields after about every 3000 pixel-snapshots (~1ms), mid-row if needed, so the caller's slices
+        // can stop close to their budget. The per-pixel loops here run in plain functions (shadeRow and
+        // the arrow wrappers above), not in the generator body: Chrome optimised long loops inside the
+        // generator poorly (a ~2ms chamfer pass measured 160ms there).
+        let work = 0;
         for (let y = 0; y < h; y++) {
-            const dy = ly - y, dyz = dy * dy + lz * lz;
+            const dy = ly - y, dyz = dy * dy + lz * lz, by = BL ? bloomBand(y / h, BL) : 0;
             for (let d = 0; d < span; d++) {
                 const dx = dxMin + d, il = 1 / Math.sqrt(dx * dx + dyz);
                 const hx = dx * il, hy = dy * il, hz = lz * il + 1, ih = 1 / Math.sqrt(hx * hx + hy * hy + hz * hz);
                 HX[d] = hx * ih; HY[d] = hy * ih; HZ[d] = hz * ih;
             }
             for (let k = 0; k < K; k++) {
+                shadeRow(y, k, by);
+                if ((work += w) >= 3000) { work = 0; yield 'rows'; }
+            }
+        }
+        function shadeRow(y, k, by) {
                 const px = outs[k], off = lxs[k] - dxMin;
                 for (let x = 0, i = y * w; x < w; x++, i++) {
                     const sa = alpha[i];
                     if (sa === 0) continue;
                     const d = off - x;
                     const nh = nx[i] * HX[d] + ny[i] * HY[d] + nz[i] * HZ[d];
-                    const gw = green[i];
-                    let spec = 0, glow = 0;
+                    const gw = green[i], rw = ring ? ring[i] : 0;
+                    let spec = 0, glow = 0, sharp = 0;
                     if (nh > 0) {
-                        const d2 = nh * nh, d4 = d2 * d2;
-                        spec = ks * d4 * d4 * d2;
-                        if (gw > 0) glow = Math.min(1, G.gain * gw * Math.pow(nh, G.exp));
+                        const t = nh >= 1 ? POW_STEPS : nh * POW_STEPS + .5 | 0;
+                        spec = ks * PS[t];
+                        if (gw > 0) glow = Math.min(1, G.gain * gw * PG[t]);
+                    }
+                    const bloom = BL ? BX[d] * by * BS[x] * (1 - .7 * gw) : 0;
+                    if (BL && !MT) sharp += bloom * (.5 + relief[i]);
+                    if (rw > 0) {
+                        const rh = rnx[i] * LX[d] + rnz[i] * LZ[d];
+                        if (rh > 0) sharp += RG.ks * rw * PR[rh >= 1 ? POW_STEPS : rh * POW_STEPS + .5 | 0] * (.4 + relief[i]);
                     }
                     const keep = sa * (1 - glow), hue = sa * glow;
                     const rel = relief[i], white = rel * (1 - G.white * gw), j = i * 4;
                     let sr = spec * cr, sg = spec * cg, sb = spec * cb;
+                    const hr = sharp * cr * sa, hg = sharp * cg * sa, hb = sharp * cb * sa;
                     if (sr > 1) sr = 1;
                     if (sg > 1) sg = 1;
                     if (sb > 1) sb = 1;
                     let la = sa + sg * white;
                     if (la > 1) la = 1;
                     const inv = 255 / la;
-                    let v = R[i] * keep + gR[i] * hue + sr * white;
+                    // metal: the highlight and bloom scale the art's own colour (mul) and only a little
+                    // white is added, then a soft shoulder eases values toward full instead of clipping.
+                    const mul = MT ? 1 + MT.gain * (spec * (1 - G.white * gw) + bloom) : 1, wk = MT ? MT.white : 1;
+                    let v = R[i] * keep * mul + gR[i] * hue + sr * white * wk + hr;
+                    if (MT) v = metalShoulder(v / la, MT.knee) * la;
                     if (v > la) v = la;
                     px[j] = v * inv + .5 | 0;
-                    v = Gn[i] * keep + gG[i] * hue + sg * white;
+                    v = Gn[i] * keep * mul + gG[i] * hue + sg * white * wk + hg;
+                    if (MT) v = metalShoulder(v / la, MT.knee) * la;
                     if (v > la) v = la;
                     px[j + 1] = v * inv + .5 | 0;
-                    v = B[i] * keep + gB[i] * hue + sb * white;
+                    v = B[i] * keep * mul + gB[i] * hue + sb * white * wk + hb;
+                    if (MT) v = metalShoulder(v / la, MT.knee) * la;
                     if (v > la) v = la;
                     px[j + 2] = v * inv + .5 | 0;
                     px[j + 3] = 255;
                 }
+        }
+        const SP = { ...G.sparkle, ...o.sparkle }, seeds = [], pr = SP.peak;
+        {
+            const vals = [];
+            eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) if (green[i] > .5) vals.push(relief[i]); });
+            vals.sort((a, b) => a - b);
+            const floor = vals.length ? vals[Math.floor(vals.length * SP.quantile)] : 1;
+            const keep = Math.max(1, Math.round(vals.length / SP.every));
+            const cand = [];
+            eachRow(h, y => { if (y < pr || y >= h - pr) return; for (let x = pr; x < w - pr; x++) {
+                const i = y * w + x, r = relief[i];
+                if (green[i] <= .5 || r < floor) continue;
+                let peak = true;
+                for (let v = -pr; v <= pr && peak; v++) for (let u = -pr; u <= pr; u++) {
+                    if ((u || v) && relief[i + v * w + u] > r) { peak = false; break; }
+                }
+                if (peak) cand.push(i);
+            } });
+            // Deterministic shuffle (fixed-seed LCG), so a rebake picks the same sparkles.
+            let st = 0x9e3779b9;
+            const rnd = () => (st = (Math.imul(st, 1664525) + 1013904223) >>> 0) / 4294967296;
+            for (let j = cand.length - 1; j > 0; j--) {
+                const t = Math.floor(rnd() * (j + 1));
+                [cand[j], cand[t]] = [cand[t], cand[j]];
             }
-            if (y % band === band - 1) yield null;
+            for (const i of cand.slice(0, keep)) seeds.push({ x: i % w, y: (i / w) | 0, off: (rnd() * 2 - 1) * SP.jitter * w, amp: SP.amp * (.5 + .5 * rnd()), ph: SP.twinkle ? rnd() * 6.2832 : 0 });
+        }
+        yield 'sparkle seeds';
+        const sr2 = Math.max(1, SP.size * w), sw = SP.width * w, reachPx = Math.ceil(sr2 * 3);
+        for (let k = 0; k < K; k++) {
+            if (k) yield 'sparkle';
+            const px = outs[k];
+            for (const sd of seeds) {
+                const g = (lxs[k] - sd.x - sd.off) / sw, tw = SP.twinkle;
+                const a = sd.amp * Math.exp(-g * g) * (tw ? 1 - tw.depth + tw.depth * (.5 + .5 * Math.cos(sd.ph + k * tw.rate)) : 1);
+                if (a < .03) continue;
+                // A soft dot with a thinner four-point cross.
+                for (let v = -reachPx; v <= reachPx; v++) for (let u = -reachPx; u <= reachPx; u++) {
+                    const x = sd.x + u, y = sd.y + v;
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    const i = y * w + x;
+                    if (alpha[i] === 0) continue;
+                    const rr = (u * u + v * v) / (sr2 * sr2);
+                    let f = Math.exp(-rr * 2);
+                    if (!u || !v) f = Math.max(f, Math.exp(-Math.abs(u + v) / sr2) * .7);
+                    f *= a;
+                    if (f < .004) continue;
+                    const j = i * 4;
+                    px[j] += (255 - px[j]) * Math.min(1, f);
+                    px[j + 1] += (255 - px[j + 1]) * Math.min(1, f);
+                    px[j + 2] += (255 - px[j + 2]) * Math.min(1, f);
+                }
+            }
         }
         // The shape comes from the mask (--shine-mask), so each snapshot is opaque colour: just past the
         // art's edge it takes the colour of the nearest art pixel (a few px out), so scaling and the
         // mask's soft edge never blend in a dark rim.
         const near = new Int32Array(n).fill(-1);
-        for (let i = 0; i < n; i++) if (alpha[i] > 0) near[i] = i;
+        eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) if (alpha[i] > 0) near[i] = i; });
         for (let pass = 0; pass < 3; pass++) {
             const prev = near.slice();
-            for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+            eachRow(h, y => { for (let x = 0, i = y * w; x < w; x++, i++) {
                 if (prev[i] >= 0) continue;
                 const s = (x > 0 && prev[i - 1] >= 0) ? prev[i - 1] : (x < w - 1 && prev[i + 1] >= 0) ? prev[i + 1]
                     : (y > 0 && prev[i - w] >= 0) ? prev[i - w] : (y < h - 1 && prev[i + w] >= 0) ? prev[i + w] : -1;
                 if (s >= 0) near[i] = s;
-            }
+            } });
+            yield 'edge fill';
         }
-        for (let i = 0; i < n; i++) {
+        eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) {
             const s = near[i];
             if (s < 0 || s === i) continue;
             for (const px of outs) {
                 px[i * 4] = px[s * 4]; px[i * 4 + 1] = px[s * 4 + 1]; px[i * 4 + 2] = px[s * 4 + 2]; px[i * 4 + 3] = 255;
             }
-        }
+        } });
         return outs.map(px => new ImageData(px, w, h));
     }
     function blurSeparable(a, w, h, sx, sy) {
@@ -799,20 +1084,20 @@
         if (sx < .3) tmp.set(a);
         else {
             const [k, r] = kernel(sx);
-            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            eachRow(h, y => { for (let x = 0; x < w; x++) {
                 let acc = 0;
                 for (let d = -r; d <= r; d++) { const xx = x + d; acc += k[d + r] * a[y * w + (xx < 0 ? 0 : xx >= w ? w - 1 : xx)]; }
                 tmp[y * w + x] = acc;
-            }
+            } });
         }
         if (sy < .3) out.set(tmp);
         else {
             const [k, r] = kernel(sy);
-            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            eachRow(h, y => { for (let x = 0; x < w; x++) {
                 let acc = 0;
                 for (let d = -r; d <= r; d++) { const yy = y + d; acc += k[d + r] * tmp[(yy < 0 ? 0 : yy >= h ? h - 1 : yy) * w + x]; }
                 out[y * w + x] = acc;
-            }
+            } });
         }
         return out;
     }
