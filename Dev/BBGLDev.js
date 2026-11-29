@@ -153,7 +153,11 @@
     const CDN_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': '986ffb53e6cf99845af16a20cee5bf44ed5d1f0d'
     };
-    const ASSET_PINS = {};
+    const ASSET_PINS = {
+        'BigBlackHawk42069/BigBlackGymLog': {
+            'Assets/Achievements/web/R5T2-MoBr.webp': '2dbeaa131a86b278d58fb1ab1b2599d8b1c0627f'
+        }
+    };
     const pinAsset = u => u.replace(
         /^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/,
         (m, head, repo, path) => ASSET_PINS[repo]?.[path] ? `${head}${ASSET_PINS[repo][path]}/${path}` : m
@@ -1220,12 +1224,10 @@
     // Two straight-line ramps (0-25% of levels to 126 EXP, 25-80% to 250 EXP), then a power-3.5
     // curve from 80% to the level-99→100 step (400 EXP). Floor: 25 EXP | P0 Peak: 400 EXP.
     // Atrophy multipliers: ×1.75 (P1) and ×2.50 (P2).
-    // Every atrophy tier caps at the same literal level 100, but starts somewhere different —
-    // later tiers are genuinely longer climbs (more paid level-ups), not just costlier per level.
+    // Every atrophy tier runs level 0 to 100; later tiers cost more per level.
     const LEVEL_FLOOR = 25;
     const LEVEL_P0_MAX = 400;
     const LEVEL_ATRO_MULT = [1, 1.75, 2.50];
-    const LEVEL_ATRO_START = [0, -1, -10];
     const LEVEL_CAP = 100;
     const LEVEL_STEP1_END = 0.25;
     const LEVEL_STEP1_VAL = 126;
@@ -1235,8 +1237,7 @@
 
     // level here is the level being left (cost to advance level -> level+1).
     function computeLevelExpCost(level, atrophy) {
-        const start = LEVEL_ATRO_START[atrophy];
-        const t = (level - start) / (LEVEL_CAP - 1 - start);
+        const t = level / (LEVEL_CAP - 1);
         const val1 = (LEVEL_STEP1_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
         const val2 = (LEVEL_STEP2_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
         let frac;
@@ -1255,7 +1256,7 @@
     // Pre-compute the total EXP required to finish each atrophy stage.
     const LEVEL_ATRO_BUDGETS = [0, 1, 2].map(a => {
         let s = 0;
-        for (let lv = LEVEL_ATRO_START[a]; lv < LEVEL_CAP; lv++) s += computeLevelExpCost(lv, a);
+        for (let lv = 0; lv < LEVEL_CAP; lv++) s += computeLevelExpCost(lv, a);
         return s;
     });
 
@@ -1273,8 +1274,8 @@
             atrophy = a + 1;
         }
         if (atrophy >= 3) return { atrophy: 2, level: LEVEL_CAP, expInLevel: 0, expToNext: 0 };
-        let level = LEVEL_ATRO_START[atrophy];
-        for (let lv = LEVEL_ATRO_START[atrophy]; lv < LEVEL_CAP; lv++) {
+        let level = 0;
+        for (let lv = 0; lv < LEVEL_CAP; lv++) {
             const cost = computeLevelExpCost(lv, atrophy);
             if (remaining < cost) { level = lv; break; }
             remaining -= cost;
@@ -1287,8 +1288,7 @@
 
     // Level-band flavor titles: five bands per atrophy tier, walking a raw-clay-to-fired-brick
     // metaphor. Columns are [atrophy0, atrophy1, atrophy2] — same band, escalating intensity per
-    // tier. Bands key off the raw level number, so atrophy 1/2's earlier negative pre-zero levels
-    // just fall into band 1. Level 100 is the universal finish line, but only atrophy 2 gets "Fully
+    // tier. Level 100 is the universal finish line, but only atrophy 2 gets "Fully
     // Bricked" — atrophy 0/1 auto-roll into the next tier instead, keeping band 5's capstone title.
     //
     // `max` is inclusive and doubles as the bracket axis on the titles page (levelRankBrackets()
@@ -1330,9 +1330,7 @@
         let start = 0;
         LEVEL_TITLE_BANDS.forEach((band, i) => {
             const span = band.max - start + 1;
-            // The first band holds from each tier's start level, which is negative on atrophy 1/2
-            // (-1, -10), so it can't be gated on level >= 0.
-            const unlocked = i === 0 || level >= start;
+            const unlocked = level >= start;
             out.push({
                 start,
                 end: band.max,
@@ -4465,7 +4463,6 @@
                         color: #c8c4ce;
                         text-align: center;
                     }
-                    .bbgl-tooltip-level-readout { color: #eee9f2; font-size: 12px; }
                     .bbgl-tooltip-rank-track {
                         position: relative;
                         height: 1px;
@@ -4497,6 +4494,142 @@
                     /* Lv start | level readout | Lv end on one row under the rank track. Baseline
                        aligned so the larger readout lines up with the smaller endpoint labels. */
                     .bbgl-tooltip-rank-endpoints { display: flex; justify-content: space-between; align-items: baseline; }
+
+                    /* Level card's rank track (achRankTrackHTML()). --rank-slot fits one
+                       level's number; the current level's cell takes the rest of the width. */
+                    .bbgl-tooltip-rank-progress.is-ticked {
+                        --rank-slot: 10px;
+                        margin: 9px 12px 0;
+                    }
+                    .is-ticked .bbgl-tooltip-rank-track {
+                        margin: 11px 0 7px;
+                        background: #5d5268;
+                    }
+                    /* The rank's two ends: the biggest ticks. */
+                    .is-ticked .bbgl-tooltip-rank-track::before,
+                    .is-ticked .bbgl-tooltip-rank-track::after {
+                        top: -6px;
+                        width: 2px;
+                        height: 13px;
+                        border-radius: 1px;
+                        background: #eee9f2;
+                    }
+                    .is-ticked .bbgl-tooltip-rank-track::before { left: -1px; }
+                    .is-ticked .bbgl-tooltip-rank-track::after { right: -1px; }
+                    .bbgl-rank-cell {
+                        position: relative;
+                        min-width: 0;
+                    }
+                    .bbgl-rank-tick {
+                        position: absolute;
+                        left: 0;
+                        top: -2px;
+                        width: 1px;
+                        height: 5px;
+                        background: #6f6380;
+                        transform: translateX(-50%);
+                    }
+                    .bbgl-rank-tick.is-passed { background: #b7a6ca; }
+                    /* The current level's start and end. */
+                    .bbgl-rank-tick.is-edge {
+                        top: -4px;
+                        height: 9px;
+                        background: #c9b8dc;
+                    }
+                    /* Where the EXP is inside the current level. */
+                    .bbgl-rank-tick.is-now {
+                        z-index: 2;
+                        top: -5px;
+                        width: 2px;
+                        height: 11px;
+                        border-radius: 1px;
+                        background: #fff;
+                        box-shadow: 0 0 3px rgba(255, 255, 255, .6);
+                    }
+                    /* The current level: a thicker groove, lit up to the white tick. */
+                    .bbgl-rank-mag {
+                        position: absolute;
+                        left: 0;
+                        right: 0;
+                        top: -1px;
+                        height: 3px;
+                        border-radius: 2px;
+                        background: linear-gradient(90deg, #a87fd4 var(--fill), rgba(213, 180, 245, .22) var(--fill));
+                    }
+                    .bbgl-rank-tick-labels {
+                        height: 12px;
+                        line-height: 12px;
+                    }
+                    .bbgl-rank-tick-labels span {
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                        transform: translateX(-50%);
+                    }
+                    .bbgl-rank-tick-labels span.is-end {
+                        left: auto;
+                        right: 0;
+                        transform: translateX(50%);
+                    }
+                    /* Lv start · caption · Lv end, the end labels matching the level numbers below. */
+                    .bbgl-rank-track-head {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: baseline;
+                    }
+                    /* Centred over the end ticks; the side margin above leaves them the room. */
+                    .bbgl-rank-track-head > span:first-child { transform: translateX(-50%); }
+                    .bbgl-rank-track-head > span:last-child { transform: translateX(50%); }
+                    .bbgl-rank-track-head > span:not(.bbgl-tooltip-rank-caption),
+                    .bbgl-rank-tick-labels span {
+                        color: #eee9f2;
+                        font-size: 10px;
+                    }
+                    .bbgl-tooltip-rank-progress.is-max .bbgl-rank-infinity {
+                        margin-top: 1px;
+                        color: #eee9f2;
+                        font: 300 30px/1 Arial, sans-serif;
+                        text-shadow: 0 0 6px rgba(168, 85, 247, .7);
+                    }
+
+                    /* Rank tooltip (achRankTipHTML()): numeral over name, a hairline, then the
+                       state: progress to the next rank, Earned, Locked or Maximum. */
+                    .bbgl-rank-tip {
+                        min-width: 150px;
+                        text-align: center;
+                    }
+                    .bbgl-rank-tip-num {
+                        display: block;
+                        color: #aaa;
+                        font-size: 12px;
+                        font-weight: 700;
+                        letter-spacing: 1px;
+                        text-transform: uppercase;
+                        line-height: 1.2;
+                    }
+                    #bbgl-tooltip .bbgl-rank-tip-name {
+                        display: block;
+                        margin-top: 1px;
+                        font-size: 17px;
+                        line-height: 1.25;
+                    }
+                    .bbgl-rank-tip-body {
+                        margin-top: 5px;
+                        padding-top: 5px;
+                        border-top: 1px solid rgba(255, 255, 255, .14);
+                        color: #bbb;
+                        font-size: 10px;
+                    }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-caption { line-height: 1.2; }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-track { margin: 7px 3px 4px; background: #fff; }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-track::before,
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-track::after { background: #fff; }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-endpoints {
+                        font-size: 9px;
+                        color: #999;
+                        line-height: 1.2;
+                    }
+                    .bbgl-rank-tip-note { font-style: italic; }
 
                     .bbgl-level-title-tooltip .bbgl-titles-center {
                         flex: 1 1 auto;
@@ -12134,6 +12267,8 @@
                             --bbgl-t-win-radius: 5.625px;
 
                             --bbgl-t-rank-h: 53.5px;
+                            --bbgl-t-rank-floor: 3px;
+                            --bbgl-t-rank-name-max: 46px;
                             --bbgl-t-rank-tag-pad-x: 2.5px;
                             --bbgl-t-rank-tag-cut: 1.1146px;
                             --bbgl-t-display-w: 23.5px;
@@ -12202,6 +12337,8 @@
                             --bbgl-t-win-radius: 5.875px;
 
                             --bbgl-t-rank-h: 56.4px;
+                            --bbgl-t-rank-floor: 4px;
+                            --bbgl-t-rank-name-max: 50px;
                             --bbgl-t-rank-tag-pad-x: 2.69117px;
                             --bbgl-t-rank-tag-cut: 1.3456px;
                             --bbgl-t-display-w: 23.5px;
@@ -12249,6 +12386,7 @@
                             --bbgl-t-win-radius: 8.5px;
 
                             --bbgl-t-rank-h: 109.128px;
+                            --bbgl-t-rank-name-max: clamp(48px, 7.5cqi, 92px);
                             --bbgl-t-rank-tag-pad-x: 5.47717px;
                             --bbgl-t-rank-tag-cut: 2.7386px;
                             --bbgl-t-display-w: 34px;
@@ -12387,6 +12525,9 @@
                            plain clamp would have dropped it straight to the new floor at every width
                            instead of easing down. */
                         --bbgl-t-rank-h: clamp(42px, calc(max(50px, 8cqb) - 8px * var(--bbgl-t-narrow)), 62px);
+                        /* Rank name canvas height cap (layoutRankBarCenter()); width-based so a
+                           narrowing panel shrinks the names instead of growing them. */
+                        --bbgl-t-rank-name-max: clamp(36px, 7cqi, 54px);
                         --bbgl-t-rank-tag-pad-x: clamp(3px, .6cqi, 5px);
                         --bbgl-t-display-w: clamp(24px, 4.8cqi, 30px);
                         --bbgl-t-display-fs: clamp(9px, 1.8cqi, 11px);
@@ -12440,6 +12581,10 @@
                         --bbgl-t-rank-nudge-y: 4px;
                         --bbgl-t-rank-label-drop: 2px;
                         --bbgl-t-rank-floor: 2px;
+                        /* Rests the bar lower than the 0.5 midpoint, and spends the room on the names. */
+                        --bbgl-t-rank-bias: .75;
+                        --bbgl-t-rank-name-max: 52px;
+                        --bbgl-t-rank-name-ceil: 5px;
 
                         --bbgl-t-star: 13px;
                         --bbgl-t-star-cgap: 1px;
@@ -13866,10 +14011,14 @@
                         width: max(var(--bbgl-t-center-min), min(calc(100% / 1.16505), var(--bbgl-title-max-width, 132px)));
                     }
 
+                    /* The plaque's column is 30% of the row plus a fixed 26px: about the old even third at
+                       full width, and a slowly growing share as the panel narrows (about 36% at 420px),
+                       so the stat clusters shrink a little faster than the plaque. */
                     #bbgl-panel.bbgl-expanded .bbgl-titles-board .bbgl-titles-main {
                         --bbgl-t-center-min: 88px;
                         padding-inline: calc(var(--bbgl-t-min-card-gap) + 1px);
                         column-gap: calc(var(--bbgl-t-min-card-gap) + 3px);
+                        grid-template-columns: minmax(0, 1fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), calc(30% + 26px)) minmax(0, 1fr);
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-titles-board .bbgl-titles-main {
@@ -14056,10 +14205,6 @@
                         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M4 16H23C27 16 27 2 34 2H66C73 2 73 16 77 16H96Q100 16 100 22V94Q100 100 96 100H4Q0 100 0 94V22Q0 16 4 16Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
                         background:
                             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q0 16 4 16H23C27 16 27 2 34 2H66C73 2 73 16 77 16H96Q100 16 100 22' fill='none' stroke='%23c4cdd1' stroke-opacity='.42' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
-                            radial-gradient(circle at 4px calc(16% + 4px), #d5dde2 0 .7px, #68747d .9px 1.7px, #202930 1.9px 2.5px, transparent 2.8px),
-                            radial-gradient(circle at calc(100% - 4px) calc(16% + 4px), #d5dde2 0 .7px, #68747d .9px 1.7px, #202930 1.9px 2.5px, transparent 2.8px),
-                            radial-gradient(circle at 4px calc(100% - 4px), #a3abb0 0 .7px, #50595f .9px 1.7px, #11171b 1.9px 2.5px, transparent 2.8px),
-                            radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), #a3abb0 0 .7px, #50595f .9px 1.7px, #11171b 1.9px 2.5px, transparent 2.8px),
                             radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--bbgl-t-win-color) 16%, transparent), transparent 75%),
                             linear-gradient(115deg, #121619 0%, #1c2226 18%, #2b3339 24%, #1c2227 32%, #14181b 49%, #20272b 72%, #2e353b 78%, #151b1f 100%);
                         box-shadow:
@@ -14136,6 +14281,87 @@
 
                     .bbgl-title-stars {
                         row-gap: calc(2px + var(--bbgl-stat-row-extra, 0px));
+                    }
+
+                    /* Narrow expanded panel: each stat's 10 stars reflow from 5+5 to 4+4+2 (last row
+                       centred), so the corner columns can narrow without shrinking the emblems and the
+                       middle column takes the width for the plaque. The two row wrappers drop out of
+                       layout and the stars sit on a fixed four-column grid, the last two in the middle
+                       columns. Not a wrapping flex row: that fits however many the box allows, and the
+                       frame's padding left room for only three. The star size reads
+                       --bbgl-t-star-cols/-rows (layoutTitleBlockFrames(), 07-section-vi-ui.js). */
+                    @container bbgl-panel (max-width:440px) {
+                        /* Full board height and no edge spacers: the two clusters move out to the
+                           top and bottom, into the room the narrower layout leaves above and below. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-corner-col {
+                            --bbgl-t-star-cols: 4;
+                            --bbgl-t-star-rows: 3;
+                            /* The boards get side padding of -star-pad-k x the star size (they had
+                               none, so the frame hugged the emblems, whose art is drawn 5% over its
+                               cell), and the star size takes it into account. The emblem scale's
+                               extra side clearance isn't needed on top of it. */
+                            --bbgl-t-emblem-scale: 1;
+                            --bbgl-t-star-pad-k: .2;
+                            /* Same idea top and bottom (-pad-top-k, -pad-bottom-k) and for the gap
+                               between the two boards (-mid-k), all x the star size and all counted in
+                               its vertical budget, so the stars shrink to keep that room. */
+                            --bbgl-t-star-pad-top-k: .3;
+                            --bbgl-t-star-pad-bottom-k: .14;
+                            --bbgl-t-star-mid-k: .4;
+                            --bbgl-t-corner-edge: 0fr;
+                            height: 100%;
+                            /* Spare height goes to the middle gap and, at .7 of its share, under the
+                               lower cluster, so a taller board pulls the clusters together and keeps
+                               the lower one off the rank names. */
+                            grid-template-rows: 0fr auto minmax(calc(var(--bbgl-t-star) * var(--bbgl-t-star-mid-k)), 1fr) auto .7fr;
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-corner-col > .bbgl-title-block {
+                            padding-inline: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-k));
+                            padding-top: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-top-k));
+                            padding-bottom: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-bottom-k));
+                        }
+
+                        /* Row gap scales with the stars, so it tightens a little as they shrink. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-title-stars {
+                            row-gap: calc(var(--bbgl-t-star) * .09);
+                        }
+
+                        /* The lowered clusters' neon frames and glow reach past the board's bottom
+                           edge, which its overflow:hidden would cut off. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-board {
+                            overflow: visible;
+                        }
+
+                        /* One fixed name size. Sized off the room under the lower clusters, the names
+                           moved 2-4px with every step in emblem size. The clusters leave room for it
+                           across the whole range; the 2px gap is only the clamp's floor. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-page {
+                            --bbgl-t-rank-name-ceil: 2px;
+                            --bbgl-t-rank-name-max: 35px;
+                        }
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-board .bbgl-titles-main {
+                            grid-template-columns: minmax(0, .8fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), 1.4fr) minmax(0, .8fr);
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-stars {
+                            display: grid;
+                            grid-template-columns: repeat(4, var(--bbgl-t-star));
+                            justify-content: center;
+                            column-gap: calc(var(--bbgl-t-star-cgap) * .65);
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row {
+                            display: contents;
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row + .bbgl-title-star-row > .bbgl-title-star:nth-child(4) {
+                            grid-area: 3 / 2;
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row + .bbgl-title-star-row > .bbgl-title-star:nth-child(5) {
+                            grid-area: 3 / 3;
+                        }
                     }
 
                     .bbgl-stat-emblem {
@@ -19082,22 +19308,25 @@ const RANK_EMBLEM_SIZE = {
     'R2T1-MoCl': [500, 267], 'R2T2-SaCl': [500, 267], 'R2T3-DrWeCl': [500, 267],
     'R3T1-HaStCl': [500, 222], 'R3T2-FoPuCl': [500, 221], 'R3T3-VaSuCl': [500, 215],
     'R4T1-PiFiCl': [500, 306], 'R4T2-ScFiCl': [500, 305], 'R4T3-KiFiCl': [500, 305],
-    'R5T1-HaBr': [500, 294], 'R5T2-MoBr': [500, 297], 'R5T3-CoBr': [500, 301],
+    'R5T1-HaBr': [500, 294], 'R5T2-MoBr': [500, 288], 'R5T3-CoBr': [500, 301],
     'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
-    'R1T1-DrCl': [195, 125, 99], 'R1T2-PaCl': [189, 125, 99], 'R1T3-CrCl': [194, 125, 99],
-    'R2T1-MoCl': [208, 125, 99], 'R2T2-SaCl': [202, 125, 99], 'R2T3-DrWeCl': [188, 125, 99],
-    'R3T1-HaStCl': [312, 125, 99], 'R3T2-FoPuCl': [311, 125, 99], 'R3T3-VaSuCl': [340, 125, 99],
-    'R4T1-PiFiCl': [199, 125, 99], 'R4T2-ScFiCl': [212, 125, 99], 'R4T3-KiFiCl': [215, 125, 99],
-    'R5T1-HaBr': [188, 125, 99], 'R5T2-MoBr': [187, 125, 99], 'R5T3-CoBr': [277, 125, 99],
-    'R6T3-FuBr': [240, 125, 99]
+    'R1T1-DrCl': [195, 125, 99, 121], 'R1T2-PaCl': [189, 125, 99, 117], 'R1T3-CrCl': [194, 125, 99, 114],
+    'R2T1-MoCl': [208, 125, 99, 100], 'R2T2-SaCl': [202, 125, 99, 100], 'R2T3-DrWeCl': [188, 125, 99, 99],
+    'R3T1-HaStCl': [312, 125, 99, 112], 'R3T2-FoPuCl': [311, 125, 99, 111], 'R3T3-VaSuCl': [340, 125, 99, 112],
+    'R4T1-PiFiCl': [199, 125, 99, 109], 'R4T2-ScFiCl': [212, 125, 99, 109], 'R4T3-KiFiCl': [215, 125, 99, 109],
+    'R5T1-HaBr': [188, 125, 99, 99], 'R5T2-MoBr': [187, 125, 99, 99], 'R5T3-CoBr': [277, 125, 99, 100],
+    'R6T3-FuBr': [240, 125, 99, 100]
 };
-// [w, h, baseline] above. Every lettering image is normalized to one canvas: the same height, with its
-// last line's baseline on the same row (one-line R1 names sit on it too, empty above), and its own
-// width. So one height sizes every name alike and their baselines line up; layoutRankBarCenter()
-// (07-section-vi-ui.js) sets it (--rank-name-fit-h) from the band above the bar and each name's width
-// (data-fit = w / h) against its neighbours, and puts the baselines (data-base = baseline / h) on one line.
+// [w, h, baseline, ink bottom] above. Every lettering image is normalized to one canvas: the same
+// height, with its last line's baseline on the same row (one-line R1 names sit on it too, empty above),
+// and its own width. So one height sizes every name alike and their baselines line up;
+// layoutRankBarCenter() (07-section-vi-ui.js) sets it (--rank-name-fit-h), rests the lowest descender
+// (data-low = ink bottom / h) just above the ticks, and puts the baselines (data-base = baseline / h) on
+// one line. The two-line names' line gap centres near row 56; a one-line name is raised (data-lift, a
+// share of its height) so its capitals centre there instead of sitting on the baseline.
+const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
 const RANK_CAP_ART = 'R6T3-FuBr';
 
 function rankArtName(atrophy, band) {
@@ -19108,12 +19337,21 @@ function rankArtName(atrophy, band) {
 
 const rankArtSrc = plaqueArtSrc;
 
+// A name's layout metrics (see RANK_TEXT_SIZE). Also on every bar slot, locked ones included, so the
+// bar is sized as if the whole tier were unlocked and names keep one size as ranks unlock.
+function rankNameMetricsAttrs(name) {
+    const m = RANK_TEXT_SIZE[name];
+    if (!m) return '';
+    const [w, h, base, low] = m;
+    return ` data-fit="${(w / h).toFixed(4)}" data-base="${(base / h).toFixed(4)}" data-low="${(low / h).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"`;
+}
+
 // The bar's lettering image. The wrapper carries the image as a CSS mask (--rank-name) for the effects
 // painted over the letters.
 function achRankNameArtHTML(name, under = '') {
-    const [w, h, base] = RANK_TEXT_SIZE[name];
+    const [w, h] = RANK_TEXT_SIZE[name];
     const src = rankArtSrc(name + '-txt');
-    return `<span class="bbgl-rank-name-art" data-fit="${(w / h).toFixed(4)}" data-base="${(base / h).toFixed(4)}" style="--rank-name:url('${src}')">${under}` +
+    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}')">${under}` +
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
 
@@ -19230,10 +19468,30 @@ function achRankPlaqueHTML(cls, tip, finish, label, name) {
 
 // Shared rank tooltip for the identity-card plaque, the rank scale labels, the capstone and the
 // level knob. Returns tooltip HTML; callers escape it for the attribute.
-function achRankTipHTML(label, start, end, unlocked) {
-    if (!unlocked) return `<strong><em>Locked</em></strong><i>Reach level ${start} to unlock</i>`;
-    const range = start === end ? `Level ${start}` : `Levels ${start}-${end}`;
-    return `<strong>${achEsc(label)}</strong><i>${range}</i>`;
+// state: 'current' (progress from start to next, the level that unlocks the following rank),
+// 'earned', 'locked' or 'max'. rank is the I–XVI number; null leaves the numeral off. The next
+// rank is never named, and on band V `next` is level 100, so nothing past the tier shows.
+const RANK_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
+
+function achRankTipHTML({ rank, label, state, start, next, level }) {
+    const head = (rank ? `<span class="bbgl-rank-tip-num">Rank ${RANK_NUMERALS[rank - 1]}</span>` : '') +
+        `<strong class="bbgl-rank-tip-name">${state === 'locked' ? 'Locked' : achEsc(label)}</strong>`;
+    let body;
+    if (state === 'current') {
+        const span = Math.max(1, next - start);
+        const pct = Math.max(0, Math.min(100, ((level - start) / span) * 100));
+        body = `<div class="bbgl-tooltip-rank-caption">Progress to next rank</div>` +
+            `<div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="${start}" aria-valuemax="${next}" aria-valuenow="${level}" style="--rank-progress:${pct.toFixed(2)}%"><span></span></div>` +
+            `<div class="bbgl-tooltip-rank-endpoints"><span>Lv ${start}</span><span>Lv ${next}</span></div>`;
+    } else if (state === 'earned') body = '<div class="bbgl-rank-tip-note">✓ Earned</div>';
+    else if (state === 'max') body = '<div class="bbgl-rank-tip-note">Maximum rank</div>';
+    else body = `<div class="bbgl-rank-tip-note">Unlocks at level ${start}</div>`;
+    return `<div class="bbgl-rank-tip">${head}<div class="bbgl-rank-tip-body">${body}</div></div>`;
+}
+
+// The I–XVI number for a band in a tier (atrophy-major), or XVI for Fully Bricked.
+function rankNumber(atrophy, band) {
+    return band === null ? RANK_NUMERALS.length : atrophy * LEVEL_TITLE_BANDS.length + band + 1;
 }
 
 // Resolves the stationary card plaque shown on the identity card.
@@ -19250,9 +19508,10 @@ function achCurrentRankPlaqueData(atrophy, level) {
     const current = brackets[Math.max(0, currentIdx)] || brackets[0];
     const name = isCap ? RANK_CAP_ART : rankArtName(atrophy, Math.max(0, currentIdx));
     const label = isCap ? 'Fully Bricked' : atrophyBandTitle(atrophy, level);
+    const band = Math.max(0, currentIdx);
     const tip = isCap
-        ? achRankTipHTML(label, LEVEL_CAP, LEVEL_CAP, true)
-        : achRankTipHTML(label, current.start, current.end, true);
+        ? achRankTipHTML({ rank: rankNumber(atrophy, null), label, state: 'max' })
+        : achRankTipHTML({ rank: rankNumber(atrophy, band), label, state: 'current', start: current.start, next: current.end + 1, level });
     const cls = [
         'bbgl-rank-notch',
         'bbgl-title-card-rank-plaque',
@@ -19291,15 +19550,7 @@ function achLevelBarTooltipHTML(atrophy, level, levelPct = 0) {
     const titleValue = titleHtml
         ? `<i class="bbgl-lvl-title bbgl-titles-title">${titleHtml}</i>`
         : `<span class="bbgl-title-card-empty">Unequipped</span>`;
-    const pct = Math.max(0, Math.min(100, levelPct));
-    // Clamped at 0: atrophy 1/2 start below it (-1, -10), still inside the first 0-20 band.
-    const start = Math.max(0, Math.min(LEVEL_CAP - 20, Math.floor(level / 20) * 20));
-    const end = start + 20;
-    const progress = Math.max(0, Math.min(100, ((level + pct / 100 - start) / 20) * 100));
-    const caption = level >= LEVEL_CAP
-        ? (isFullyBricked(atrophy, level) ? 'Maximum rank' : 'Rank cycle complete')
-        : 'Next rank';
-    const progressHTML = `<div class="bbgl-tooltip-rank-progress"><div class="bbgl-tooltip-rank-caption">${caption}</div><div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="${caption}" aria-valuemin="${start}" aria-valuemax="${end}" aria-valuenow="${Math.min(end, level + pct / 100).toFixed(2)}" style="--rank-progress:${progress.toFixed(2)}%"><span></span></div><div class="bbgl-tooltip-rank-endpoints"><span>Lv ${start}</span><span class="bbgl-tooltip-level-readout">Level ${level} &bull; ${pct.toFixed(1)}%</span><span>Lv ${end}</span></div></div>`;
+    const progressHTML = achRankTrackHTML(level, Math.max(0, Math.min(100, levelPct)));
     // Same corner grouping as the titles page: str+spd left, def+dex right.
     const eByStat = getLiveStatTitleE();
     const phases = getLiveStatTitleSelection().phases;
@@ -19309,6 +19560,40 @@ function achLevelBarTooltipHTML(atrophy, level, levelPct = 0) {
         achTitleIdentityHTML(achCurrentRankPlaqueData(atrophy, level), titleValue) +
         `<div class="bbgl-tooltip-emblem-col">${emblem('def')}${emblem('dex')}</div></div>`;
     return `<div class="bbgl-level-title-tooltip"><div class="bbgl-titles-name bbgl-tooltip-player-name">${achEsc(achTitlePlayerName())}</div>${identity}${progressHTML}</div>`;
+}
+
+// The level-bar tooltip's rank track: the whole 20-level rank on a grid. Every other level gets a
+// fixed slot wide enough for its number (--rank-slot); the current level takes the rest, and its EXP
+// reads as the white tick's place in it. The rank's ends are named above the track, the current
+// level's two edges below it.
+// Ticks: tall at the rank's two ends, medium at the current level's two edges, small elsewhere
+// (bright once passed). At level 100 (only reachable Fully Bricked) the track becomes an infinity sign.
+const RANK_LEVELS = 20;
+
+function achRankTrackHTML(level, pct) {
+    if (level >= LEVEL_CAP) {
+        return `<div class="bbgl-tooltip-rank-progress is-max"><div class="bbgl-tooltip-rank-caption">Maximum rank</div><div class="bbgl-rank-infinity" aria-hidden="true">∞</div></div>`;
+    }
+    const start = Math.min(LEVEL_CAP - RANK_LEVELS, Math.floor(level / RANK_LEVELS) * RANK_LEVELS);
+    const end = start + RANK_LEVELS;
+    const c = level - start;
+    const cols = [c ? `repeat(${c}, var(--rank-slot))` : '', 'minmax(34px, 1fr)', c < RANK_LEVELS - 1 ? `repeat(${RANK_LEVELS - 1 - c}, var(--rank-slot))` : '']
+        .filter(Boolean).join(' ');
+    let cells = '',
+        labels = '';
+    for (let i = 0; i < RANK_LEVELS; i++) {
+        const edge = i === c || i === c + 1;
+        const tick = i === 0 ? '' : `<div class="bbgl-rank-tick${edge ? ' is-edge' : i <= c ? ' is-passed' : ''}"></div>`;
+        const mag = i === c ? `<div class="bbgl-rank-mag" style="--fill:${pct.toFixed(2)}%"></div><div class="bbgl-rank-tick is-now" style="left:${pct.toFixed(2)}%"></div>` : '';
+        cells += `<div class="bbgl-rank-cell">${tick}${mag}</div>`;
+        let text = edge ? `<span>${start + i}</span>` : '';
+        if (i === c && c === RANK_LEVELS - 1) text += `<span class="is-end">${end}</span>`;
+        labels += `<div class="bbgl-rank-cell">${text}</div>`;
+    }
+    const grid = `display:grid;grid-template-columns:${cols}`;
+    return `<div class="bbgl-tooltip-rank-progress is-ticked"><div class="bbgl-rank-track-head"><span>Lv ${start}</span><span class="bbgl-tooltip-rank-caption">Progress to next rank</span><span>Lv ${end}</span></div>` +
+        `<div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="${start}" aria-valuemax="${end}" aria-valuenow="${(level + pct / 100).toFixed(2)}" style="${grid}">${cells}</div>` +
+        `<div class="bbgl-rank-tick-labels" style="${grid}">${labels}</div></div>`;
 }
 
 // The level-bar tooltip's per-stat emblem: the in-progress tier (the one right after the highest
@@ -19357,7 +19642,8 @@ function achTitleLabelsHTML(atrophy, level) {
     // Rank-name bands own a fixed material ladder on the visible scale — atrophy changes the
     // words, the material order stays stable.
     const materials = ['iron', 'steel', 'silver', 'bright-silver', 'gold'];
-    const bands = levelRankBrackets(atrophy, level).map((b, i) => {
+    const brackets = levelRankBrackets(atrophy, level);
+    const bands = brackets.map((b, i, all) => {
         const cls = [
             'bbgl-rank-title',
             'is-milestone',
@@ -19365,7 +19651,15 @@ function achTitleLabelsHTML(atrophy, level) {
             i === 0 ? 'is-endpoint' : '',
             b.unlocked ? 'is-revealed' : 'is-locked'
         ].filter(Boolean).join(' ');
-        const tip = achRankTipHTML(b.label, b.start, b.end, b.unlocked);
+        const isCurrent = b.unlocked && !bricked && !(all[i + 1] && all[i + 1].unlocked);
+        const tip = achRankTipHTML({
+            rank: rankNumber(atrophy, i),
+            label: b.label,
+            state: !b.unlocked ? 'locked' : isCurrent ? 'current' : 'earned',
+            start: b.start,
+            next: b.end + 1,
+            level
+        });
         const art = rankArtName(atrophy, i);
         const textArt = art + '-txt';
         const shine = b.unlocked && i === 3 ? shineHTML('text', textArt) : '';
@@ -19375,9 +19669,12 @@ function achTitleLabelsHTML(atrophy, level) {
         // so a hardcoded percentage here would be a second, silently divergent source for it.
         const lighting = b.unlocked && i === 4 ? achGoldZingLighting(true) : null;
         const label = (b.unlocked ? ` role="img" aria-label="${achEsc(b.label)}"` : '') + (shine ? ` data-shine-host="text:${textArt}"` : '');
-        return `<div class="bbgl-rank-title-slot"><div class="${cls}"${lighting ? ` style="${lighting.style}"` : ''} data-tooltip="${achEsc(tip)}">${lighting?.html || ''}<span class="bbgl-rank-title-text"${label}>${inner}</span></div></div>`;
+        return `<div class="bbgl-rank-title-slot"><div class="${cls}"${lighting ? ` style="${lighting.style}"` : ''}${rankNameMetricsAttrs(art)} data-tooltip="${achEsc(tip)}">${lighting?.html || ''}<span class="bbgl-rank-title-text"${label}>${inner}</span></div></div>`;
     }).join('');
-    const capTip = achRankTipHTML('Fully Bricked', LEVEL_CAP, LEVEL_CAP, bricked);
+    // Locked, the capstone carries no numeral: XVI on a tier-0 bar would give away the ranks past V.
+    const capTip = bricked
+        ? achRankTipHTML({ rank: rankNumber(atrophy, null), label: 'Fully Bricked', state: 'max' })
+        : achRankTipHTML({ rank: null, label: 'Fully Bricked', state: 'locked', start: LEVEL_CAP });
     // The destination is always named, in its own lettering: greyed out while locked (a lock glyph
     // would hide what the player is working toward), and with the iridescent sheen and the glows
     // behind it once earned.
@@ -19385,7 +19682,7 @@ function achTitleLabelsHTML(atrophy, level) {
         ? '<span class="bbgl-rank-cap-glow is-white"><i></i></span><span class="bbgl-rank-cap-glow is-color"><i></i></span>'
         : '');
     const capLabel = ' role="img" aria-label="Fully Bricked"';
-    const cap = `<div class="bbgl-rank-title-slot"><div class="bbgl-rank-title is-milestone is-endpoint is-capstone material-diamond ${bricked ? 'is-revealed' : 'is-locked'}" data-tooltip="${achEsc(capTip)}"><span class="bbgl-rank-title-text"${capLabel}>${capInner}</span></div></div>`;
+    const cap = `<div class="bbgl-rank-title-slot"><div class="bbgl-rank-title is-milestone is-endpoint is-capstone material-diamond ${bricked ? 'is-revealed' : 'is-locked'}"${rankNameMetricsAttrs(RANK_CAP_ART)} data-tooltip="${achEsc(capTip)}"><span class="bbgl-rank-title-text"${capLabel}>${capInner}</span></div></div>`;
     return bands + cap;
 }
 
@@ -23271,10 +23568,21 @@ const BestGymController = {
                 const colStyle = getComputedStyle(col);
                 const padY = paddingY !== null ? paddingY : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-padding-y')) || 0);
                 const extra = rowExtra !== null ? rowExtra : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-row-extra')) || 0);
-                const vertical = (cardHeight - labelHeight * 2 - 7 - padY * 4 - extra * 2) / (expanded ? 3.8 : 4);
+                // Stars per row and rows per block: 5 x 2, or 4 + 4 + 2 in a narrow expanded panel
+                // (--bbgl-t-star-cols/-rows, 04-section-iii-styles.js).
+                const cols = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-cols')) || 5;
+                const rows = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-rows')) || 2;
+                // Board padding top and bottom and the gap between the two boards, as star fractions
+                // (--bbgl-t-star-pad-top-k/-bottom-k/-mid-k; only the narrow layout sets them).
+                const kOf = name => parseFloat(colStyle.getPropertyValue(name)) || 0;
+                const padYK = kOf('--bbgl-t-star-pad-top-k') + kOf('--bbgl-t-star-pad-bottom-k');
+                const vertical = (cardHeight - labelHeight * 2 - 7 - padY * 4 - extra * 2 * (rows - 1)) /
+                    ((expanded ? 3.8 : 4) * rows / 2 + 2 * padYK + kOf('--bbgl-t-star-mid-k'));
                 const emblemScale = parseFloat(colStyle.getPropertyValue('--bbgl-t-emblem-scale')) || 1.12;
                 // The grid reserves clearance outside the plate's 3px overhang.
-                const horizontal = (col.clientWidth - gap * 4) / (5 * emblemScale);
+                // Board side padding of padK x the star on each side (--bbgl-t-star-pad-k).
+                const padK = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-pad-k')) || 0;
+                const horizontal = (col.clientWidth - gap * (cols - 1)) / (cols * emblemScale + 2 * padK);
                 starSizes.push([col, `${Math.max(1, Math.min(vertical, horizontal))}px`]);
             });
             starSizes.forEach(([col, size]) => setStyleVarIfChanged(col, '--bbgl-t-star', size));
@@ -23342,14 +23650,17 @@ const BestGymController = {
     const TITLE_LABEL_BIAS = 0.42;
 
     // Rank names on the bar: neighbours' edges keep RANK_NAME_GAP between them, end titles keep
-    // RANK_NAME_EDGE off the page's sides, and every name's canvas fills the band from RANK_NAME_CEIL
-    // below the cards above to RANK_NAME_FLOOR above the tick marks. A long name spreads into its
-    // neighbours' spare room, drifting off its milestone by up to RANK_NAME_NUDGE of a slot (end titles
-    // as far as the edge needs), and only shrinks if that still isn't enough.
+    // RANK_NAME_EDGE off the page's sides. Names are sized from the ticks up: the lowest descender rests
+    // --bbgl-t-rank-name-floor above the ticks, and the height is the per-mode --bbgl-t-rank-name-max,
+    // clamped so the tops stay --bbgl-t-rank-name-ceil below the cards above. The cards only clamp: as a
+    // panel narrows they hand height back, and sizing off them made the names grow while it shrank.
+    // A long name spreads into its neighbours' spare room, drifting off its milestone by up to
+    // RANK_NAME_NUDGE of a slot (end titles as far as the edge needs), and only shrinks if that still
+    // isn't enough.
     const RANK_NAME_GAP = 6;
     const RANK_NAME_EDGE = 2;
-    const RANK_NAME_CEIL = 4;
-    const RANK_NAME_FLOOR = 5;
+    const RANK_NAME_CEIL = 7;
+    const RANK_NAME_FLOOR = 2;
     const RANK_NAME_NUDGE = .45;
 
     // Transform offset of el within ancestor, from both `transform` and the separate `translate`
@@ -23585,8 +23896,9 @@ const BestGymController = {
         // first pass. Everything on the groove moves by lineMove when it's placed below, and the
         // titles also by the change in --bbgl-t-titles-y. Each name's text box is anchored by its
         // bottom inside its title, so at height H its baseline is that bottom less H * (1 - base);
-        // --rank-name-shift moves every baseline to the one a full-band canvas would have
-        // (bandTop + band * base), so names that had to shrink still sit on the shared line.
+        // --rank-name-shift moves every baseline to the shared one (the one that rests the deepest
+        // descender, at full height, just above the ticks), so names that had to shrink still sit on
+        // that line. A lifted name sits lift * H above it.
         const lineMove = drop;
         const titlesYNow = parseFloat(scale.style.getPropertyValue('--bbgl-t-titles-y'));
         const titlesMove = (line.offsetHeight / 2 - labelGap + labelDrop) - (Number.isFinite(titlesYNow) ? titlesYNow : -20);
@@ -23598,25 +23910,47 @@ const BestGymController = {
         ].filter(Boolean).map(layoutTop).filter(v => v !== null);
         const floorAt = Math.min(lineTopNow, ...tickTops) + lineMove;
         const cardsAbove = cardBottoms.filter(v => v < floorAt);
-        const bandTop = (cardsAbove.length ? Math.max(...cardsAbove) : availableTop) + RANK_NAME_CEIL;
-        const bandBottom = floorAt - RANK_NAME_FLOOR;
+        const scaleCS = getComputedStyle(scale);
+        const cssPx = (name, fallback) => { const v = parseFloat(scaleCS.getPropertyValue(name)); return Number.isFinite(v) ? v : fallback; };
+        const nameCeil = cssPx('--bbgl-t-rank-name-ceil', RANK_NAME_CEIL);
+        const nameFloor = cssPx('--bbgl-t-rank-name-floor', RANK_NAME_FLOOR);
+        const nameMax = cssPx('--bbgl-t-rank-name-max', Infinity);
+        const ceilAt = (cardsAbove.length ? Math.max(...cardsAbove) : availableTop) + nameCeil;
+        const restAt = floorAt - nameFloor;
         const lineLeft = rankLayoutBox(line, page)?.left ?? null;
         const names = titleEls.map(el => {
             const text = el.querySelector('.bbgl-rank-title-text');
             const art = el.querySelector('.bbgl-rank-name-art');
             const img = art && art.querySelector('.bbgl-rank-name-img');
             const textTop = text && layoutTop(text);
+            // Metrics live on the slot (locked ones too) and on the art; locked slots have no art.
+            const d = el.dataset.fit ? el.dataset : (art ? art.dataset : {});
             return {
                 el, art, img,
-                ratio: art && art.dataset.fit ? parseFloat(art.dataset.fit) || 0 : 0,
-                base: art && art.dataset.base ? parseFloat(art.dataset.base) || 1 : 1,
+                ratio: art ? parseFloat(d.fit) || 0 : 0,
+                tierRatio: parseFloat(d.fit) || 0,
+                base: parseFloat(d.base) || 1,
+                low: parseFloat(d.low) || 1,
+                lift: parseFloat(d.lift) || 0,
                 fixed: text ? text.offsetWidth : 0,
                 bottom: textTop === null || !text ? null : textTop + text.offsetHeight + lineMove + titlesMove,
                 h: 0, x: 0
             };
         });
-        if (lineLeft !== null && bandBottom > bandTop) {
-            fitRankNames(names, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, bandBottom - bandTop);
+        // Sized as if the whole tier were unlocked (tierRatio, every slot's metrics), so names keep one
+        // size and one baseline as ranks unlock: a lock glyph is far narrower than the name it hides,
+        // and fitting the real row let the first names grow into that room.
+        // Full height H: the deepest descender (low - lift, as a share of H) rests at restAt, and the
+        // canvas tops stay at or below ceilAt. A lift is smaller than its one-line name's empty top,
+        // so a lifted name never reaches past the two-line names' tops.
+        const tierNames = names.filter(it => it.tierRatio);
+        const deepest = tierNames.length ? Math.max(...tierNames.map(it => it.low - it.lift)) : 1;
+        const fullH = Math.min(nameMax, (restAt - ceilAt) / Math.max(.01, deepest));
+        const sharedBase = restAt - fullH * (deepest - (tierNames[0]?.base ?? 1));
+        if (lineLeft !== null && fullH > 0) {
+            const ghost = names.map(it => ({ ratio: it.tierRatio, fixed: it.fixed, h: 0, x: 0 }));
+            fitRankNames(ghost, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, fullH);
+            names.forEach((it, i) => { it.x = ghost[i].x; it.h = it.ratio ? ghost[i].h : 0; });
         }
 
         Perf.mark('titles:rank:readsDone');
@@ -23663,13 +23997,13 @@ const BestGymController = {
         const titlesY = lineHeight / 2 - labelGap + labelDrop;
         setStyleVarIfChanged(scale, '--bbgl-t-titles-y', `${titlesY.toFixed(3)}px`);
         setStyleVarIfChanged(scale, '--bbgl-t-title-slot-w', `${slotWidth.toFixed(3)}px`);
-        if (lineLeft !== null && bandBottom > bandTop) {
-            const baseline = base => bandTop + (bandBottom - bandTop) * base;
+        if (lineLeft !== null && fullH > 0) {
             names.forEach(it => {
                 setStyleVarIfChanged(it.el, '--rank-name-x', `${it.x.toFixed(3)}px`);
                 if (!it.art || it.bottom === null || !it.ratio) return;
                 setStyleVarIfChanged(it.art, '--rank-name-fit-h', `${it.h.toFixed(3)}px`);
-                setStyleVarIfChanged(it.art, '--rank-name-shift', `${(baseline(it.base) - (it.bottom - it.h * (1 - it.base))).toFixed(3)}px`);
+                const target = sharedBase - it.lift * it.h;
+                setStyleVarIfChanged(it.art, '--rank-name-shift', `${(target - (it.bottom - it.h * (1 - it.base))).toFixed(3)}px`);
             });
         }
         return true;
@@ -23957,12 +24291,12 @@ const BestGymController = {
 
             while (runtime._lastLevelExp < runtime._targetLevelExp) {
                 const currentProg = forcedNextTier !== null
-                    ? { atrophy: forcedNextTier, level: LEVEL_ATRO_START[forcedNextTier], expInLevel: 0, expToNext: computeLevelExpCost(LEVEL_ATRO_START[forcedNextTier], forcedNextTier) }
+                    ? { atrophy: forcedNextTier, level: 0, expInLevel: 0, expToNext: computeLevelExpCost(0, forcedNextTier) }
                     : calculateLevelProgress(runtime._lastLevelExp);
                 forcedNextTier = null;
                 const targetProg = calculateLevelProgress(runtime._targetLevelExp);
-                const currentRank = currentProg.atrophy * 1000 + (currentProg.level - LEVEL_ATRO_START[currentProg.atrophy]);
-                const targetRank = targetProg.atrophy * 1000 + (targetProg.level - LEVEL_ATRO_START[targetProg.atrophy]);
+                const currentRank = currentProg.atrophy * 1000 + currentProg.level;
+                const targetRank = targetProg.atrophy * 1000 + targetProg.level;
 
                 if (currentRank < targetRank && currentProg.level >= 100 && currentProg.atrophy < 2) {
                     // Already resting at a tier-complete Lv 100 (e.g. a dev/testing snap) with
@@ -24084,7 +24418,7 @@ const BestGymController = {
     const REWARD_KINDS = {
         rank: { surface: 'toast', tone: 'rank', title: 'Rank Up', body: () => 'New rank unlocked!' },
         title: { surface: 'toast', tone: 'unlock', title: 'New Title', body: () => 'New title unlocked!' },
-        atrophy: { surface: 'modal', tone: 'atrophy', title: 'Atrophied', body: a => `Tier ${a.from} complete. Everything resets — you start again at Lv ${LEVEL_ATRO_START[a.to]}, and the climb is longer this time.` },
+        atrophy: { surface: 'modal', tone: 'atrophy', title: 'Atrophied', body: a => `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
         bricked: { surface: 'modal', tone: 'bricked', title: 'Fully Bricked', body: () => 'The last tier is finished. There is nothing left above this.' }
     };
     const TOAST_MS = 8000; // longer than a plain toast: these carry View/Close buttons
@@ -24292,8 +24626,8 @@ const BestGymController = {
             bars.forEach(b => {
                 b.container.classList.remove('bbgl-crown-next');
                 b.container.dataset.atrophy = toAtrophy;
-                b.container.dataset.level = LEVEL_ATRO_START[toAtrophy];
-                setLevelBarNumber(b, LEVEL_ATRO_START[toAtrophy]);
+                b.container.dataset.level = 0;
+                setLevelBarNumber(b, 0);
                 b.fill.style.transition = 'none';
                 b.fill.style.width = '0%';
                 b.fill.classList.remove('level-full');
@@ -24302,7 +24636,7 @@ const BestGymController = {
                 void b.fill.offsetWidth;
                 b.fill.style.transition = '';
             });
-            if (dom.panel) { dom.panel.dataset.atrophy = toAtrophy; dom.panel.dataset.level = LEVEL_ATRO_START[toAtrophy]; }
+            if (dom.panel) { dom.panel.dataset.atrophy = toAtrophy; dom.panel.dataset.level = 0; }
             runtime._rankDisplayExp = runtime._lastLevelExp;
             refreshRankDisplays();
         };
@@ -31056,12 +31390,11 @@ const BestGymController = {
     // frac (0-1) lands that far into the level. The gain glow's baseline restarts at the new spot,
     // so the next Train lights only what it adds.
     function jumpToLevel(atrophy, level, frac = 0) {
-        const floor = LEVEL_ATRO_START[atrophy];
-        const lvl = Math.min(LEVEL_CAP, Math.max(floor, level));
+        const lvl = Math.min(LEVEL_CAP, Math.max(0, level));
         const todayReal = getLiveLevelExp() - (runtime.careerLevelExp || 0);
         let target = 0;
         for (let a = 0; a < atrophy; a++) target += LEVEL_ATRO_BUDGETS[a];
-        for (let lv = floor; lv < lvl; lv++) target += computeLevelExpCost(lv, atrophy);
+        for (let lv = 0; lv < lvl; lv++) target += computeLevelExpCost(lv, atrophy);
         // Fractional EXP so low levels (a few dozen EXP each) land exactly; 100% stops a hair short of
         // the level-up so the bar reads as full without levelling.
         if (lvl < LEVEL_CAP) {
@@ -31152,7 +31485,7 @@ const BestGymController = {
 
         const downBtn = buildDevButton('▼ Level', () => {
             const p = shownProgress();
-            if (p.level > LEVEL_ATRO_START[p.atrophy]) jumpToLevel(p.atrophy, p.level - 1);
+            if (p.level > 0) jumpToLevel(p.atrophy, p.level - 1);
             else if (p.atrophy > 0) jumpToLevel(p.atrophy - 1, LEVEL_CAP - 1);
         }, smallBtn);
         // Level Up adds the EXP normally so the real level-up animation still plays (once — see devLevelUp()).
@@ -31187,7 +31520,7 @@ const BestGymController = {
         refreshers.push(() => {
             if (document.activeElement === levelInput) return;
             const p = shownProgress();
-            if (levelInput.min !== String(LEVEL_ATRO_START[p.atrophy])) levelInput.min = String(LEVEL_ATRO_START[p.atrophy]);
+            if (levelInput.min !== '0') levelInput.min = '0';
             if (levelInput.max !== String(LEVEL_CAP)) levelInput.max = String(LEVEL_CAP);
             if (levelInput.value !== String(p.level)) levelInput.value = p.level;
         });

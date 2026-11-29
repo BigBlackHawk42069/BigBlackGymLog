@@ -1952,10 +1952,21 @@
                 const colStyle = getComputedStyle(col);
                 const padY = paddingY !== null ? paddingY : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-padding-y')) || 0);
                 const extra = rowExtra !== null ? rowExtra : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-row-extra')) || 0);
-                const vertical = (cardHeight - labelHeight * 2 - 7 - padY * 4 - extra * 2) / (expanded ? 3.8 : 4);
+                // Stars per row and rows per block: 5 x 2, or 4 + 4 + 2 in a narrow expanded panel
+                // (--bbgl-t-star-cols/-rows, 04-section-iii-styles.js).
+                const cols = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-cols')) || 5;
+                const rows = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-rows')) || 2;
+                // Board padding top and bottom and the gap between the two boards, as star fractions
+                // (--bbgl-t-star-pad-top-k/-bottom-k/-mid-k; only the narrow layout sets them).
+                const kOf = name => parseFloat(colStyle.getPropertyValue(name)) || 0;
+                const padYK = kOf('--bbgl-t-star-pad-top-k') + kOf('--bbgl-t-star-pad-bottom-k');
+                const vertical = (cardHeight - labelHeight * 2 - 7 - padY * 4 - extra * 2 * (rows - 1)) /
+                    ((expanded ? 3.8 : 4) * rows / 2 + 2 * padYK + kOf('--bbgl-t-star-mid-k'));
                 const emblemScale = parseFloat(colStyle.getPropertyValue('--bbgl-t-emblem-scale')) || 1.12;
                 // The grid reserves clearance outside the plate's 3px overhang.
-                const horizontal = (col.clientWidth - gap * 4) / (5 * emblemScale);
+                // Board side padding of padK x the star on each side (--bbgl-t-star-pad-k).
+                const padK = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-pad-k')) || 0;
+                const horizontal = (col.clientWidth - gap * (cols - 1)) / (cols * emblemScale + 2 * padK);
                 starSizes.push([col, `${Math.max(1, Math.min(vertical, horizontal))}px`]);
             });
             starSizes.forEach(([col, size]) => setStyleVarIfChanged(col, '--bbgl-t-star', size));
@@ -2023,14 +2034,17 @@
     const TITLE_LABEL_BIAS = 0.42;
 
     // Rank names on the bar: neighbours' edges keep RANK_NAME_GAP between them, end titles keep
-    // RANK_NAME_EDGE off the page's sides, and every name's canvas fills the band from RANK_NAME_CEIL
-    // below the cards above to RANK_NAME_FLOOR above the tick marks. A long name spreads into its
-    // neighbours' spare room, drifting off its milestone by up to RANK_NAME_NUDGE of a slot (end titles
-    // as far as the edge needs), and only shrinks if that still isn't enough.
+    // RANK_NAME_EDGE off the page's sides. Names are sized from the ticks up: the lowest descender rests
+    // --bbgl-t-rank-name-floor above the ticks, and the height is the per-mode --bbgl-t-rank-name-max,
+    // clamped so the tops stay --bbgl-t-rank-name-ceil below the cards above. The cards only clamp: as a
+    // panel narrows they hand height back, and sizing off them made the names grow while it shrank.
+    // A long name spreads into its neighbours' spare room, drifting off its milestone by up to
+    // RANK_NAME_NUDGE of a slot (end titles as far as the edge needs), and only shrinks if that still
+    // isn't enough.
     const RANK_NAME_GAP = 6;
     const RANK_NAME_EDGE = 2;
-    const RANK_NAME_CEIL = 4;
-    const RANK_NAME_FLOOR = 5;
+    const RANK_NAME_CEIL = 7;
+    const RANK_NAME_FLOOR = 2;
     const RANK_NAME_NUDGE = .45;
 
     // Transform offset of el within ancestor, from both `transform` and the separate `translate`
@@ -2266,8 +2280,9 @@
         // first pass. Everything on the groove moves by lineMove when it's placed below, and the
         // titles also by the change in --bbgl-t-titles-y. Each name's text box is anchored by its
         // bottom inside its title, so at height H its baseline is that bottom less H * (1 - base);
-        // --rank-name-shift moves every baseline to the one a full-band canvas would have
-        // (bandTop + band * base), so names that had to shrink still sit on the shared line.
+        // --rank-name-shift moves every baseline to the shared one (the one that rests the deepest
+        // descender, at full height, just above the ticks), so names that had to shrink still sit on
+        // that line. A lifted name sits lift * H above it.
         const lineMove = drop;
         const titlesYNow = parseFloat(scale.style.getPropertyValue('--bbgl-t-titles-y'));
         const titlesMove = (line.offsetHeight / 2 - labelGap + labelDrop) - (Number.isFinite(titlesYNow) ? titlesYNow : -20);
@@ -2279,25 +2294,47 @@
         ].filter(Boolean).map(layoutTop).filter(v => v !== null);
         const floorAt = Math.min(lineTopNow, ...tickTops) + lineMove;
         const cardsAbove = cardBottoms.filter(v => v < floorAt);
-        const bandTop = (cardsAbove.length ? Math.max(...cardsAbove) : availableTop) + RANK_NAME_CEIL;
-        const bandBottom = floorAt - RANK_NAME_FLOOR;
+        const scaleCS = getComputedStyle(scale);
+        const cssPx = (name, fallback) => { const v = parseFloat(scaleCS.getPropertyValue(name)); return Number.isFinite(v) ? v : fallback; };
+        const nameCeil = cssPx('--bbgl-t-rank-name-ceil', RANK_NAME_CEIL);
+        const nameFloor = cssPx('--bbgl-t-rank-name-floor', RANK_NAME_FLOOR);
+        const nameMax = cssPx('--bbgl-t-rank-name-max', Infinity);
+        const ceilAt = (cardsAbove.length ? Math.max(...cardsAbove) : availableTop) + nameCeil;
+        const restAt = floorAt - nameFloor;
         const lineLeft = rankLayoutBox(line, page)?.left ?? null;
         const names = titleEls.map(el => {
             const text = el.querySelector('.bbgl-rank-title-text');
             const art = el.querySelector('.bbgl-rank-name-art');
             const img = art && art.querySelector('.bbgl-rank-name-img');
             const textTop = text && layoutTop(text);
+            // Metrics live on the slot (locked ones too) and on the art; locked slots have no art.
+            const d = el.dataset.fit ? el.dataset : (art ? art.dataset : {});
             return {
                 el, art, img,
-                ratio: art && art.dataset.fit ? parseFloat(art.dataset.fit) || 0 : 0,
-                base: art && art.dataset.base ? parseFloat(art.dataset.base) || 1 : 1,
+                ratio: art ? parseFloat(d.fit) || 0 : 0,
+                tierRatio: parseFloat(d.fit) || 0,
+                base: parseFloat(d.base) || 1,
+                low: parseFloat(d.low) || 1,
+                lift: parseFloat(d.lift) || 0,
                 fixed: text ? text.offsetWidth : 0,
                 bottom: textTop === null || !text ? null : textTop + text.offsetHeight + lineMove + titlesMove,
                 h: 0, x: 0
             };
         });
-        if (lineLeft !== null && bandBottom > bandTop) {
-            fitRankNames(names, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, bandBottom - bandTop);
+        // Sized as if the whole tier were unlocked (tierRatio, every slot's metrics), so names keep one
+        // size and one baseline as ranks unlock: a lock glyph is far narrower than the name it hides,
+        // and fitting the real row let the first names grow into that room.
+        // Full height H: the deepest descender (low - lift, as a share of H) rests at restAt, and the
+        // canvas tops stay at or below ceilAt. A lift is smaller than its one-line name's empty top,
+        // so a lifted name never reaches past the two-line names' tops.
+        const tierNames = names.filter(it => it.tierRatio);
+        const deepest = tierNames.length ? Math.max(...tierNames.map(it => it.low - it.lift)) : 1;
+        const fullH = Math.min(nameMax, (restAt - ceilAt) / Math.max(.01, deepest));
+        const sharedBase = restAt - fullH * (deepest - (tierNames[0]?.base ?? 1));
+        if (lineLeft !== null && fullH > 0) {
+            const ghost = names.map(it => ({ ratio: it.tierRatio, fixed: it.fixed, h: 0, x: 0 }));
+            fitRankNames(ghost, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, fullH);
+            names.forEach((it, i) => { it.x = ghost[i].x; it.h = it.ratio ? ghost[i].h : 0; });
         }
 
         Perf.mark('titles:rank:readsDone');
@@ -2344,13 +2381,13 @@
         const titlesY = lineHeight / 2 - labelGap + labelDrop;
         setStyleVarIfChanged(scale, '--bbgl-t-titles-y', `${titlesY.toFixed(3)}px`);
         setStyleVarIfChanged(scale, '--bbgl-t-title-slot-w', `${slotWidth.toFixed(3)}px`);
-        if (lineLeft !== null && bandBottom > bandTop) {
-            const baseline = base => bandTop + (bandBottom - bandTop) * base;
+        if (lineLeft !== null && fullH > 0) {
             names.forEach(it => {
                 setStyleVarIfChanged(it.el, '--rank-name-x', `${it.x.toFixed(3)}px`);
                 if (!it.art || it.bottom === null || !it.ratio) return;
                 setStyleVarIfChanged(it.art, '--rank-name-fit-h', `${it.h.toFixed(3)}px`);
-                setStyleVarIfChanged(it.art, '--rank-name-shift', `${(baseline(it.base) - (it.bottom - it.h * (1 - it.base))).toFixed(3)}px`);
+                const target = sharedBase - it.lift * it.h;
+                setStyleVarIfChanged(it.art, '--rank-name-shift', `${(target - (it.bottom - it.h * (1 - it.base))).toFixed(3)}px`);
             });
         }
         return true;
@@ -2638,12 +2675,12 @@
 
             while (runtime._lastLevelExp < runtime._targetLevelExp) {
                 const currentProg = forcedNextTier !== null
-                    ? { atrophy: forcedNextTier, level: LEVEL_ATRO_START[forcedNextTier], expInLevel: 0, expToNext: computeLevelExpCost(LEVEL_ATRO_START[forcedNextTier], forcedNextTier) }
+                    ? { atrophy: forcedNextTier, level: 0, expInLevel: 0, expToNext: computeLevelExpCost(0, forcedNextTier) }
                     : calculateLevelProgress(runtime._lastLevelExp);
                 forcedNextTier = null;
                 const targetProg = calculateLevelProgress(runtime._targetLevelExp);
-                const currentRank = currentProg.atrophy * 1000 + (currentProg.level - LEVEL_ATRO_START[currentProg.atrophy]);
-                const targetRank = targetProg.atrophy * 1000 + (targetProg.level - LEVEL_ATRO_START[targetProg.atrophy]);
+                const currentRank = currentProg.atrophy * 1000 + currentProg.level;
+                const targetRank = targetProg.atrophy * 1000 + targetProg.level;
 
                 if (currentRank < targetRank && currentProg.level >= 100 && currentProg.atrophy < 2) {
                     // Already resting at a tier-complete Lv 100 (e.g. a dev/testing snap) with
@@ -2765,7 +2802,7 @@
     const REWARD_KINDS = {
         rank: { surface: 'toast', tone: 'rank', title: 'Rank Up', body: () => 'New rank unlocked!' },
         title: { surface: 'toast', tone: 'unlock', title: 'New Title', body: () => 'New title unlocked!' },
-        atrophy: { surface: 'modal', tone: 'atrophy', title: 'Atrophied', body: a => `Tier ${a.from} complete. Everything resets — you start again at Lv ${LEVEL_ATRO_START[a.to]}, and the climb is longer this time.` },
+        atrophy: { surface: 'modal', tone: 'atrophy', title: 'Atrophied', body: a => `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
         bricked: { surface: 'modal', tone: 'bricked', title: 'Fully Bricked', body: () => 'The last tier is finished. There is nothing left above this.' }
     };
     const TOAST_MS = 8000; // longer than a plain toast: these carry View/Close buttons
@@ -2973,8 +3010,8 @@
             bars.forEach(b => {
                 b.container.classList.remove('bbgl-crown-next');
                 b.container.dataset.atrophy = toAtrophy;
-                b.container.dataset.level = LEVEL_ATRO_START[toAtrophy];
-                setLevelBarNumber(b, LEVEL_ATRO_START[toAtrophy]);
+                b.container.dataset.level = 0;
+                setLevelBarNumber(b, 0);
                 b.fill.style.transition = 'none';
                 b.fill.style.width = '0%';
                 b.fill.classList.remove('level-full');
@@ -2983,7 +3020,7 @@
                 void b.fill.offsetWidth;
                 b.fill.style.transition = '';
             });
-            if (dom.panel) { dom.panel.dataset.atrophy = toAtrophy; dom.panel.dataset.level = LEVEL_ATRO_START[toAtrophy]; }
+            if (dom.panel) { dom.panel.dataset.atrophy = toAtrophy; dom.panel.dataset.level = 0; }
             runtime._rankDisplayExp = runtime._lastLevelExp;
             refreshRankDisplays();
         };

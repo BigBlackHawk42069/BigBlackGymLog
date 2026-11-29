@@ -600,12 +600,10 @@
     // Two straight-line ramps (0-25% of levels to 126 EXP, 25-80% to 250 EXP), then a power-3.5
     // curve from 80% to the level-99→100 step (400 EXP). Floor: 25 EXP | P0 Peak: 400 EXP.
     // Atrophy multipliers: ×1.75 (P1) and ×2.50 (P2).
-    // Every atrophy tier caps at the same literal level 100, but starts somewhere different —
-    // later tiers are genuinely longer climbs (more paid level-ups), not just costlier per level.
+    // Every atrophy tier runs level 0 to 100; later tiers cost more per level.
     const LEVEL_FLOOR = 25;
     const LEVEL_P0_MAX = 400;
     const LEVEL_ATRO_MULT = [1, 1.75, 2.50];
-    const LEVEL_ATRO_START = [0, -1, -10];
     const LEVEL_CAP = 100;
     const LEVEL_STEP1_END = 0.25;
     const LEVEL_STEP1_VAL = 126;
@@ -615,8 +613,7 @@
 
     // level here is the level being left (cost to advance level -> level+1).
     function computeLevelExpCost(level, atrophy) {
-        const start = LEVEL_ATRO_START[atrophy];
-        const t = (level - start) / (LEVEL_CAP - 1 - start);
+        const t = level / (LEVEL_CAP - 1);
         const val1 = (LEVEL_STEP1_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
         const val2 = (LEVEL_STEP2_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
         let frac;
@@ -635,7 +632,7 @@
     // Pre-compute the total EXP required to finish each atrophy stage.
     const LEVEL_ATRO_BUDGETS = [0, 1, 2].map(a => {
         let s = 0;
-        for (let lv = LEVEL_ATRO_START[a]; lv < LEVEL_CAP; lv++) s += computeLevelExpCost(lv, a);
+        for (let lv = 0; lv < LEVEL_CAP; lv++) s += computeLevelExpCost(lv, a);
         return s;
     });
 
@@ -653,8 +650,8 @@
             atrophy = a + 1;
         }
         if (atrophy >= 3) return { atrophy: 2, level: LEVEL_CAP, expInLevel: 0, expToNext: 0 };
-        let level = LEVEL_ATRO_START[atrophy];
-        for (let lv = LEVEL_ATRO_START[atrophy]; lv < LEVEL_CAP; lv++) {
+        let level = 0;
+        for (let lv = 0; lv < LEVEL_CAP; lv++) {
             const cost = computeLevelExpCost(lv, atrophy);
             if (remaining < cost) { level = lv; break; }
             remaining -= cost;
@@ -667,8 +664,7 @@
 
     // Level-band flavor titles: five bands per atrophy tier, walking a raw-clay-to-fired-brick
     // metaphor. Columns are [atrophy0, atrophy1, atrophy2] — same band, escalating intensity per
-    // tier. Bands key off the raw level number, so atrophy 1/2's earlier negative pre-zero levels
-    // just fall into band 1. Level 100 is the universal finish line, but only atrophy 2 gets "Fully
+    // tier. Level 100 is the universal finish line, but only atrophy 2 gets "Fully
     // Bricked" — atrophy 0/1 auto-roll into the next tier instead, keeping band 5's capstone title.
     //
     // `max` is inclusive and doubles as the bracket axis on the titles page (levelRankBrackets()
@@ -710,9 +706,7 @@
         let start = 0;
         LEVEL_TITLE_BANDS.forEach((band, i) => {
             const span = band.max - start + 1;
-            // The first band holds from each tier's start level, which is negative on atrophy 1/2
-            // (-1, -10), so it can't be gated on level >= 0.
-            const unlocked = i === 0 || level >= start;
+            const unlocked = level >= start;
             out.push({
                 start,
                 end: band.max,

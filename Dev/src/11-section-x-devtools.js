@@ -163,12 +163,11 @@
     // frac (0-1) lands that far into the level. The gain glow's baseline restarts at the new spot,
     // so the next Train lights only what it adds.
     function jumpToLevel(atrophy, level, frac = 0) {
-        const floor = LEVEL_ATRO_START[atrophy];
-        const lvl = Math.min(LEVEL_CAP, Math.max(floor, level));
+        const lvl = Math.min(LEVEL_CAP, Math.max(0, level));
         const todayReal = getLiveLevelExp() - (runtime.careerLevelExp || 0);
         let target = 0;
         for (let a = 0; a < atrophy; a++) target += LEVEL_ATRO_BUDGETS[a];
-        for (let lv = floor; lv < lvl; lv++) target += computeLevelExpCost(lv, atrophy);
+        for (let lv = 0; lv < lvl; lv++) target += computeLevelExpCost(lv, atrophy);
         // Fractional EXP so low levels (a few dozen EXP each) land exactly; 100% stops a hair short of
         // the level-up so the bar reads as full without levelling.
         if (lvl < LEVEL_CAP) {
@@ -259,7 +258,7 @@
 
         const downBtn = buildDevButton('▼ Level', () => {
             const p = shownProgress();
-            if (p.level > LEVEL_ATRO_START[p.atrophy]) jumpToLevel(p.atrophy, p.level - 1);
+            if (p.level > 0) jumpToLevel(p.atrophy, p.level - 1);
             else if (p.atrophy > 0) jumpToLevel(p.atrophy - 1, LEVEL_CAP - 1);
         }, smallBtn);
         // Level Up adds the EXP normally so the real level-up animation still plays (once — see devLevelUp()).
@@ -294,7 +293,7 @@
         refreshers.push(() => {
             if (document.activeElement === levelInput) return;
             const p = shownProgress();
-            if (levelInput.min !== String(LEVEL_ATRO_START[p.atrophy])) levelInput.min = String(LEVEL_ATRO_START[p.atrophy]);
+            if (levelInput.min !== '0') levelInput.min = '0';
             if (levelInput.max !== String(LEVEL_CAP)) levelInput.max = String(LEVEL_CAP);
             if (levelInput.value !== String(p.level)) levelInput.value = p.level;
         });

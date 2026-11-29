@@ -1642,7 +1642,6 @@
                         color: #c8c4ce;
                         text-align: center;
                     }
-                    .bbgl-tooltip-level-readout { color: #eee9f2; font-size: 12px; }
                     .bbgl-tooltip-rank-track {
                         position: relative;
                         height: 1px;
@@ -1674,6 +1673,142 @@
                     /* Lv start | level readout | Lv end on one row under the rank track. Baseline
                        aligned so the larger readout lines up with the smaller endpoint labels. */
                     .bbgl-tooltip-rank-endpoints { display: flex; justify-content: space-between; align-items: baseline; }
+
+                    /* Level card's rank track (achRankTrackHTML()). --rank-slot fits one
+                       level's number; the current level's cell takes the rest of the width. */
+                    .bbgl-tooltip-rank-progress.is-ticked {
+                        --rank-slot: 10px;
+                        margin: 9px 12px 0;
+                    }
+                    .is-ticked .bbgl-tooltip-rank-track {
+                        margin: 11px 0 7px;
+                        background: #5d5268;
+                    }
+                    /* The rank's two ends: the biggest ticks. */
+                    .is-ticked .bbgl-tooltip-rank-track::before,
+                    .is-ticked .bbgl-tooltip-rank-track::after {
+                        top: -6px;
+                        width: 2px;
+                        height: 13px;
+                        border-radius: 1px;
+                        background: #eee9f2;
+                    }
+                    .is-ticked .bbgl-tooltip-rank-track::before { left: -1px; }
+                    .is-ticked .bbgl-tooltip-rank-track::after { right: -1px; }
+                    .bbgl-rank-cell {
+                        position: relative;
+                        min-width: 0;
+                    }
+                    .bbgl-rank-tick {
+                        position: absolute;
+                        left: 0;
+                        top: -2px;
+                        width: 1px;
+                        height: 5px;
+                        background: #6f6380;
+                        transform: translateX(-50%);
+                    }
+                    .bbgl-rank-tick.is-passed { background: #b7a6ca; }
+                    /* The current level's start and end. */
+                    .bbgl-rank-tick.is-edge {
+                        top: -4px;
+                        height: 9px;
+                        background: #c9b8dc;
+                    }
+                    /* Where the EXP is inside the current level. */
+                    .bbgl-rank-tick.is-now {
+                        z-index: 2;
+                        top: -5px;
+                        width: 2px;
+                        height: 11px;
+                        border-radius: 1px;
+                        background: #fff;
+                        box-shadow: 0 0 3px rgba(255, 255, 255, .6);
+                    }
+                    /* The current level: a thicker groove, lit up to the white tick. */
+                    .bbgl-rank-mag {
+                        position: absolute;
+                        left: 0;
+                        right: 0;
+                        top: -1px;
+                        height: 3px;
+                        border-radius: 2px;
+                        background: linear-gradient(90deg, #a87fd4 var(--fill), rgba(213, 180, 245, .22) var(--fill));
+                    }
+                    .bbgl-rank-tick-labels {
+                        height: 12px;
+                        line-height: 12px;
+                    }
+                    .bbgl-rank-tick-labels span {
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                        transform: translateX(-50%);
+                    }
+                    .bbgl-rank-tick-labels span.is-end {
+                        left: auto;
+                        right: 0;
+                        transform: translateX(50%);
+                    }
+                    /* Lv start · caption · Lv end, the end labels matching the level numbers below. */
+                    .bbgl-rank-track-head {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: baseline;
+                    }
+                    /* Centred over the end ticks; the side margin above leaves them the room. */
+                    .bbgl-rank-track-head > span:first-child { transform: translateX(-50%); }
+                    .bbgl-rank-track-head > span:last-child { transform: translateX(50%); }
+                    .bbgl-rank-track-head > span:not(.bbgl-tooltip-rank-caption),
+                    .bbgl-rank-tick-labels span {
+                        color: #eee9f2;
+                        font-size: 10px;
+                    }
+                    .bbgl-tooltip-rank-progress.is-max .bbgl-rank-infinity {
+                        margin-top: 1px;
+                        color: #eee9f2;
+                        font: 300 30px/1 Arial, sans-serif;
+                        text-shadow: 0 0 6px rgba(168, 85, 247, .7);
+                    }
+
+                    /* Rank tooltip (achRankTipHTML()): numeral over name, a hairline, then the
+                       state: progress to the next rank, Earned, Locked or Maximum. */
+                    .bbgl-rank-tip {
+                        min-width: 150px;
+                        text-align: center;
+                    }
+                    .bbgl-rank-tip-num {
+                        display: block;
+                        color: #aaa;
+                        font-size: 12px;
+                        font-weight: 700;
+                        letter-spacing: 1px;
+                        text-transform: uppercase;
+                        line-height: 1.2;
+                    }
+                    #bbgl-tooltip .bbgl-rank-tip-name {
+                        display: block;
+                        margin-top: 1px;
+                        font-size: 17px;
+                        line-height: 1.25;
+                    }
+                    .bbgl-rank-tip-body {
+                        margin-top: 5px;
+                        padding-top: 5px;
+                        border-top: 1px solid rgba(255, 255, 255, .14);
+                        color: #bbb;
+                        font-size: 10px;
+                    }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-caption { line-height: 1.2; }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-track { margin: 7px 3px 4px; background: #fff; }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-track::before,
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-track::after { background: #fff; }
+                    .bbgl-rank-tip-body .bbgl-tooltip-rank-endpoints {
+                        font-size: 9px;
+                        color: #999;
+                        line-height: 1.2;
+                    }
+                    .bbgl-rank-tip-note { font-style: italic; }
 
                     .bbgl-level-title-tooltip .bbgl-titles-center {
                         flex: 1 1 auto;
@@ -9311,6 +9446,8 @@
                             --bbgl-t-win-radius: 5.625px;
 
                             --bbgl-t-rank-h: 53.5px;
+                            --bbgl-t-rank-floor: 3px;
+                            --bbgl-t-rank-name-max: 46px;
                             --bbgl-t-rank-tag-pad-x: 2.5px;
                             --bbgl-t-rank-tag-cut: 1.1146px;
                             --bbgl-t-display-w: 23.5px;
@@ -9379,6 +9516,8 @@
                             --bbgl-t-win-radius: 5.875px;
 
                             --bbgl-t-rank-h: 56.4px;
+                            --bbgl-t-rank-floor: 4px;
+                            --bbgl-t-rank-name-max: 50px;
                             --bbgl-t-rank-tag-pad-x: 2.69117px;
                             --bbgl-t-rank-tag-cut: 1.3456px;
                             --bbgl-t-display-w: 23.5px;
@@ -9426,6 +9565,7 @@
                             --bbgl-t-win-radius: 8.5px;
 
                             --bbgl-t-rank-h: 109.128px;
+                            --bbgl-t-rank-name-max: clamp(48px, 7.5cqi, 92px);
                             --bbgl-t-rank-tag-pad-x: 5.47717px;
                             --bbgl-t-rank-tag-cut: 2.7386px;
                             --bbgl-t-display-w: 34px;
@@ -9564,6 +9704,9 @@
                            plain clamp would have dropped it straight to the new floor at every width
                            instead of easing down. */
                         --bbgl-t-rank-h: clamp(42px, calc(max(50px, 8cqb) - 8px * var(--bbgl-t-narrow)), 62px);
+                        /* Rank name canvas height cap (layoutRankBarCenter()); width-based so a
+                           narrowing panel shrinks the names instead of growing them. */
+                        --bbgl-t-rank-name-max: clamp(36px, 7cqi, 54px);
                         --bbgl-t-rank-tag-pad-x: clamp(3px, .6cqi, 5px);
                         --bbgl-t-display-w: clamp(24px, 4.8cqi, 30px);
                         --bbgl-t-display-fs: clamp(9px, 1.8cqi, 11px);
@@ -9617,6 +9760,10 @@
                         --bbgl-t-rank-nudge-y: 4px;
                         --bbgl-t-rank-label-drop: 2px;
                         --bbgl-t-rank-floor: 2px;
+                        /* Rests the bar lower than the 0.5 midpoint, and spends the room on the names. */
+                        --bbgl-t-rank-bias: .75;
+                        --bbgl-t-rank-name-max: 52px;
+                        --bbgl-t-rank-name-ceil: 5px;
 
                         --bbgl-t-star: 13px;
                         --bbgl-t-star-cgap: 1px;
@@ -11043,10 +11190,14 @@
                         width: max(var(--bbgl-t-center-min), min(calc(100% / 1.16505), var(--bbgl-title-max-width, 132px)));
                     }
 
+                    /* The plaque's column is 30% of the row plus a fixed 26px: about the old even third at
+                       full width, and a slowly growing share as the panel narrows (about 36% at 420px),
+                       so the stat clusters shrink a little faster than the plaque. */
                     #bbgl-panel.bbgl-expanded .bbgl-titles-board .bbgl-titles-main {
                         --bbgl-t-center-min: 88px;
                         padding-inline: calc(var(--bbgl-t-min-card-gap) + 1px);
                         column-gap: calc(var(--bbgl-t-min-card-gap) + 3px);
+                        grid-template-columns: minmax(0, 1fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), calc(30% + 26px)) minmax(0, 1fr);
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-titles-board .bbgl-titles-main {
@@ -11233,10 +11384,6 @@
                         mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M4 16H23C27 16 27 2 34 2H66C73 2 73 16 77 16H96Q100 16 100 22V94Q100 100 96 100H4Q0 100 0 94V22Q0 16 4 16Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
                         background:
                             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q0 16 4 16H23C27 16 27 2 34 2H66C73 2 73 16 77 16H96Q100 16 100 22' fill='none' stroke='%23c4cdd1' stroke-opacity='.42' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
-                            radial-gradient(circle at 4px calc(16% + 4px), #d5dde2 0 .7px, #68747d .9px 1.7px, #202930 1.9px 2.5px, transparent 2.8px),
-                            radial-gradient(circle at calc(100% - 4px) calc(16% + 4px), #d5dde2 0 .7px, #68747d .9px 1.7px, #202930 1.9px 2.5px, transparent 2.8px),
-                            radial-gradient(circle at 4px calc(100% - 4px), #a3abb0 0 .7px, #50595f .9px 1.7px, #11171b 1.9px 2.5px, transparent 2.8px),
-                            radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), #a3abb0 0 .7px, #50595f .9px 1.7px, #11171b 1.9px 2.5px, transparent 2.8px),
                             radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--bbgl-t-win-color) 16%, transparent), transparent 75%),
                             linear-gradient(115deg, #121619 0%, #1c2226 18%, #2b3339 24%, #1c2227 32%, #14181b 49%, #20272b 72%, #2e353b 78%, #151b1f 100%);
                         box-shadow:
@@ -11313,6 +11460,87 @@
 
                     .bbgl-title-stars {
                         row-gap: calc(2px + var(--bbgl-stat-row-extra, 0px));
+                    }
+
+                    /* Narrow expanded panel: each stat's 10 stars reflow from 5+5 to 4+4+2 (last row
+                       centred), so the corner columns can narrow without shrinking the emblems and the
+                       middle column takes the width for the plaque. The two row wrappers drop out of
+                       layout and the stars sit on a fixed four-column grid, the last two in the middle
+                       columns. Not a wrapping flex row: that fits however many the box allows, and the
+                       frame's padding left room for only three. The star size reads
+                       --bbgl-t-star-cols/-rows (layoutTitleBlockFrames(), 07-section-vi-ui.js). */
+                    @container bbgl-panel (max-width:440px) {
+                        /* Full board height and no edge spacers: the two clusters move out to the
+                           top and bottom, into the room the narrower layout leaves above and below. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-corner-col {
+                            --bbgl-t-star-cols: 4;
+                            --bbgl-t-star-rows: 3;
+                            /* The boards get side padding of -star-pad-k x the star size (they had
+                               none, so the frame hugged the emblems, whose art is drawn 5% over its
+                               cell), and the star size takes it into account. The emblem scale's
+                               extra side clearance isn't needed on top of it. */
+                            --bbgl-t-emblem-scale: 1;
+                            --bbgl-t-star-pad-k: .2;
+                            /* Same idea top and bottom (-pad-top-k, -pad-bottom-k) and for the gap
+                               between the two boards (-mid-k), all x the star size and all counted in
+                               its vertical budget, so the stars shrink to keep that room. */
+                            --bbgl-t-star-pad-top-k: .3;
+                            --bbgl-t-star-pad-bottom-k: .14;
+                            --bbgl-t-star-mid-k: .4;
+                            --bbgl-t-corner-edge: 0fr;
+                            height: 100%;
+                            /* Spare height goes to the middle gap and, at .7 of its share, under the
+                               lower cluster, so a taller board pulls the clusters together and keeps
+                               the lower one off the rank names. */
+                            grid-template-rows: 0fr auto minmax(calc(var(--bbgl-t-star) * var(--bbgl-t-star-mid-k)), 1fr) auto .7fr;
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-corner-col > .bbgl-title-block {
+                            padding-inline: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-k));
+                            padding-top: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-top-k));
+                            padding-bottom: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-bottom-k));
+                        }
+
+                        /* Row gap scales with the stars, so it tightens a little as they shrink. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-title-stars {
+                            row-gap: calc(var(--bbgl-t-star) * .09);
+                        }
+
+                        /* The lowered clusters' neon frames and glow reach past the board's bottom
+                           edge, which its overflow:hidden would cut off. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-board {
+                            overflow: visible;
+                        }
+
+                        /* One fixed name size. Sized off the room under the lower clusters, the names
+                           moved 2-4px with every step in emblem size. The clusters leave room for it
+                           across the whole range; the 2px gap is only the clamp's floor. */
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-page {
+                            --bbgl-t-rank-name-ceil: 2px;
+                            --bbgl-t-rank-name-max: 35px;
+                        }
+                        #bbgl-panel.bbgl-expanded .bbgl-titles-board .bbgl-titles-main {
+                            grid-template-columns: minmax(0, .8fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), 1.4fr) minmax(0, .8fr);
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-stars {
+                            display: grid;
+                            grid-template-columns: repeat(4, var(--bbgl-t-star));
+                            justify-content: center;
+                            column-gap: calc(var(--bbgl-t-star-cgap) * .65);
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row {
+                            display: contents;
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row + .bbgl-title-star-row > .bbgl-title-star:nth-child(4) {
+                            grid-area: 3 / 2;
+                        }
+
+                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row + .bbgl-title-star-row > .bbgl-title-star:nth-child(5) {
+                            grid-area: 3 / 3;
+                        }
                     }
 
                     .bbgl-stat-emblem {

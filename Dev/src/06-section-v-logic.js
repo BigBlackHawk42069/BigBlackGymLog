@@ -2239,18 +2239,21 @@ const RANK_EMBLEM_SIZE = {
     'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
-    'R1T1-DrCl': [195, 125, 99], 'R1T2-PaCl': [189, 125, 99], 'R1T3-CrCl': [194, 125, 99],
-    'R2T1-MoCl': [208, 125, 99], 'R2T2-SaCl': [202, 125, 99], 'R2T3-DrWeCl': [188, 125, 99],
-    'R3T1-HaStCl': [312, 125, 99], 'R3T2-FoPuCl': [311, 125, 99], 'R3T3-VaSuCl': [340, 125, 99],
-    'R4T1-PiFiCl': [199, 125, 99], 'R4T2-ScFiCl': [212, 125, 99], 'R4T3-KiFiCl': [215, 125, 99],
-    'R5T1-HaBr': [188, 125, 99], 'R5T2-MoBr': [187, 125, 99], 'R5T3-CoBr': [277, 125, 99],
-    'R6T3-FuBr': [240, 125, 99]
+    'R1T1-DrCl': [195, 125, 99, 121], 'R1T2-PaCl': [189, 125, 99, 117], 'R1T3-CrCl': [194, 125, 99, 114],
+    'R2T1-MoCl': [208, 125, 99, 100], 'R2T2-SaCl': [202, 125, 99, 100], 'R2T3-DrWeCl': [188, 125, 99, 99],
+    'R3T1-HaStCl': [312, 125, 99, 112], 'R3T2-FoPuCl': [311, 125, 99, 111], 'R3T3-VaSuCl': [340, 125, 99, 112],
+    'R4T1-PiFiCl': [199, 125, 99, 109], 'R4T2-ScFiCl': [212, 125, 99, 109], 'R4T3-KiFiCl': [215, 125, 99, 109],
+    'R5T1-HaBr': [188, 125, 99, 99], 'R5T2-MoBr': [187, 125, 99, 99], 'R5T3-CoBr': [277, 125, 99, 100],
+    'R6T3-FuBr': [240, 125, 99, 100]
 };
-// [w, h, baseline] above. Every lettering image is normalized to one canvas: the same height, with its
-// last line's baseline on the same row (one-line R1 names sit on it too, empty above), and its own
-// width. So one height sizes every name alike and their baselines line up; layoutRankBarCenter()
-// (07-section-vi-ui.js) sets it (--rank-name-fit-h) from the band above the bar and each name's width
-// (data-fit = w / h) against its neighbours, and puts the baselines (data-base = baseline / h) on one line.
+// [w, h, baseline, ink bottom] above. Every lettering image is normalized to one canvas: the same
+// height, with its last line's baseline on the same row (one-line R1 names sit on it too, empty above),
+// and its own width. So one height sizes every name alike and their baselines line up;
+// layoutRankBarCenter() (07-section-vi-ui.js) sets it (--rank-name-fit-h), rests the lowest descender
+// (data-low = ink bottom / h) just above the ticks, and puts the baselines (data-base = baseline / h) on
+// one line. The two-line names' line gap centres near row 56; a one-line name is raised (data-lift, a
+// share of its height) so its capitals centre there instead of sitting on the baseline.
+const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
 const RANK_CAP_ART = 'R6T3-FuBr';
 
 function rankArtName(atrophy, band) {
@@ -2261,12 +2264,21 @@ function rankArtName(atrophy, band) {
 
 const rankArtSrc = plaqueArtSrc;
 
+// A name's layout metrics (see RANK_TEXT_SIZE). Also on every bar slot, locked ones included, so the
+// bar is sized as if the whole tier were unlocked and names keep one size as ranks unlock.
+function rankNameMetricsAttrs(name) {
+    const m = RANK_TEXT_SIZE[name];
+    if (!m) return '';
+    const [w, h, base, low] = m;
+    return ` data-fit="${(w / h).toFixed(4)}" data-base="${(base / h).toFixed(4)}" data-low="${(low / h).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"`;
+}
+
 // The bar's lettering image. The wrapper carries the image as a CSS mask (--rank-name) for the effects
 // painted over the letters.
 function achRankNameArtHTML(name, under = '') {
-    const [w, h, base] = RANK_TEXT_SIZE[name];
+    const [w, h] = RANK_TEXT_SIZE[name];
     const src = rankArtSrc(name + '-txt');
-    return `<span class="bbgl-rank-name-art" data-fit="${(w / h).toFixed(4)}" data-base="${(base / h).toFixed(4)}" style="--rank-name:url('${src}')">${under}` +
+    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}')">${under}` +
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
 
@@ -2383,10 +2395,30 @@ function achRankPlaqueHTML(cls, tip, finish, label, name) {
 
 // Shared rank tooltip for the identity-card plaque, the rank scale labels, the capstone and the
 // level knob. Returns tooltip HTML; callers escape it for the attribute.
-function achRankTipHTML(label, start, end, unlocked) {
-    if (!unlocked) return `<strong><em>Locked</em></strong><i>Reach level ${start} to unlock</i>`;
-    const range = start === end ? `Level ${start}` : `Levels ${start}-${end}`;
-    return `<strong>${achEsc(label)}</strong><i>${range}</i>`;
+// state: 'current' (progress from start to next, the level that unlocks the following rank),
+// 'earned', 'locked' or 'max'. rank is the I–XVI number; null leaves the numeral off. The next
+// rank is never named, and on band V `next` is level 100, so nothing past the tier shows.
+const RANK_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
+
+function achRankTipHTML({ rank, label, state, start, next, level }) {
+    const head = (rank ? `<span class="bbgl-rank-tip-num">Rank ${RANK_NUMERALS[rank - 1]}</span>` : '') +
+        `<strong class="bbgl-rank-tip-name">${state === 'locked' ? 'Locked' : achEsc(label)}</strong>`;
+    let body;
+    if (state === 'current') {
+        const span = Math.max(1, next - start);
+        const pct = Math.max(0, Math.min(100, ((level - start) / span) * 100));
+        body = `<div class="bbgl-tooltip-rank-caption">Progress to next rank</div>` +
+            `<div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="${start}" aria-valuemax="${next}" aria-valuenow="${level}" style="--rank-progress:${pct.toFixed(2)}%"><span></span></div>` +
+            `<div class="bbgl-tooltip-rank-endpoints"><span>Lv ${start}</span><span>Lv ${next}</span></div>`;
+    } else if (state === 'earned') body = '<div class="bbgl-rank-tip-note">✓ Earned</div>';
+    else if (state === 'max') body = '<div class="bbgl-rank-tip-note">Maximum rank</div>';
+    else body = `<div class="bbgl-rank-tip-note">Unlocks at level ${start}</div>`;
+    return `<div class="bbgl-rank-tip">${head}<div class="bbgl-rank-tip-body">${body}</div></div>`;
+}
+
+// The I–XVI number for a band in a tier (atrophy-major), or XVI for Fully Bricked.
+function rankNumber(atrophy, band) {
+    return band === null ? RANK_NUMERALS.length : atrophy * LEVEL_TITLE_BANDS.length + band + 1;
 }
 
 // Resolves the stationary card plaque shown on the identity card.
@@ -2403,9 +2435,10 @@ function achCurrentRankPlaqueData(atrophy, level) {
     const current = brackets[Math.max(0, currentIdx)] || brackets[0];
     const name = isCap ? RANK_CAP_ART : rankArtName(atrophy, Math.max(0, currentIdx));
     const label = isCap ? 'Fully Bricked' : atrophyBandTitle(atrophy, level);
+    const band = Math.max(0, currentIdx);
     const tip = isCap
-        ? achRankTipHTML(label, LEVEL_CAP, LEVEL_CAP, true)
-        : achRankTipHTML(label, current.start, current.end, true);
+        ? achRankTipHTML({ rank: rankNumber(atrophy, null), label, state: 'max' })
+        : achRankTipHTML({ rank: rankNumber(atrophy, band), label, state: 'current', start: current.start, next: current.end + 1, level });
     const cls = [
         'bbgl-rank-notch',
         'bbgl-title-card-rank-plaque',
@@ -2444,15 +2477,7 @@ function achLevelBarTooltipHTML(atrophy, level, levelPct = 0) {
     const titleValue = titleHtml
         ? `<i class="bbgl-lvl-title bbgl-titles-title">${titleHtml}</i>`
         : `<span class="bbgl-title-card-empty">Unequipped</span>`;
-    const pct = Math.max(0, Math.min(100, levelPct));
-    // Clamped at 0: atrophy 1/2 start below it (-1, -10), still inside the first 0-20 band.
-    const start = Math.max(0, Math.min(LEVEL_CAP - 20, Math.floor(level / 20) * 20));
-    const end = start + 20;
-    const progress = Math.max(0, Math.min(100, ((level + pct / 100 - start) / 20) * 100));
-    const caption = level >= LEVEL_CAP
-        ? (isFullyBricked(atrophy, level) ? 'Maximum rank' : 'Rank cycle complete')
-        : 'Next rank';
-    const progressHTML = `<div class="bbgl-tooltip-rank-progress"><div class="bbgl-tooltip-rank-caption">${caption}</div><div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="${caption}" aria-valuemin="${start}" aria-valuemax="${end}" aria-valuenow="${Math.min(end, level + pct / 100).toFixed(2)}" style="--rank-progress:${progress.toFixed(2)}%"><span></span></div><div class="bbgl-tooltip-rank-endpoints"><span>Lv ${start}</span><span class="bbgl-tooltip-level-readout">Level ${level} &bull; ${pct.toFixed(1)}%</span><span>Lv ${end}</span></div></div>`;
+    const progressHTML = achRankTrackHTML(level, Math.max(0, Math.min(100, levelPct)));
     // Same corner grouping as the titles page: str+spd left, def+dex right.
     const eByStat = getLiveStatTitleE();
     const phases = getLiveStatTitleSelection().phases;
@@ -2462,6 +2487,40 @@ function achLevelBarTooltipHTML(atrophy, level, levelPct = 0) {
         achTitleIdentityHTML(achCurrentRankPlaqueData(atrophy, level), titleValue) +
         `<div class="bbgl-tooltip-emblem-col">${emblem('def')}${emblem('dex')}</div></div>`;
     return `<div class="bbgl-level-title-tooltip"><div class="bbgl-titles-name bbgl-tooltip-player-name">${achEsc(achTitlePlayerName())}</div>${identity}${progressHTML}</div>`;
+}
+
+// The level-bar tooltip's rank track: the whole 20-level rank on a grid. Every other level gets a
+// fixed slot wide enough for its number (--rank-slot); the current level takes the rest, and its EXP
+// reads as the white tick's place in it. The rank's ends are named above the track, the current
+// level's two edges below it.
+// Ticks: tall at the rank's two ends, medium at the current level's two edges, small elsewhere
+// (bright once passed). At level 100 (only reachable Fully Bricked) the track becomes an infinity sign.
+const RANK_LEVELS = 20;
+
+function achRankTrackHTML(level, pct) {
+    if (level >= LEVEL_CAP) {
+        return `<div class="bbgl-tooltip-rank-progress is-max"><div class="bbgl-tooltip-rank-caption">Maximum rank</div><div class="bbgl-rank-infinity" aria-hidden="true">∞</div></div>`;
+    }
+    const start = Math.min(LEVEL_CAP - RANK_LEVELS, Math.floor(level / RANK_LEVELS) * RANK_LEVELS);
+    const end = start + RANK_LEVELS;
+    const c = level - start;
+    const cols = [c ? `repeat(${c}, var(--rank-slot))` : '', 'minmax(34px, 1fr)', c < RANK_LEVELS - 1 ? `repeat(${RANK_LEVELS - 1 - c}, var(--rank-slot))` : '']
+        .filter(Boolean).join(' ');
+    let cells = '',
+        labels = '';
+    for (let i = 0; i < RANK_LEVELS; i++) {
+        const edge = i === c || i === c + 1;
+        const tick = i === 0 ? '' : `<div class="bbgl-rank-tick${edge ? ' is-edge' : i <= c ? ' is-passed' : ''}"></div>`;
+        const mag = i === c ? `<div class="bbgl-rank-mag" style="--fill:${pct.toFixed(2)}%"></div><div class="bbgl-rank-tick is-now" style="left:${pct.toFixed(2)}%"></div>` : '';
+        cells += `<div class="bbgl-rank-cell">${tick}${mag}</div>`;
+        let text = edge ? `<span>${start + i}</span>` : '';
+        if (i === c && c === RANK_LEVELS - 1) text += `<span class="is-end">${end}</span>`;
+        labels += `<div class="bbgl-rank-cell">${text}</div>`;
+    }
+    const grid = `display:grid;grid-template-columns:${cols}`;
+    return `<div class="bbgl-tooltip-rank-progress is-ticked"><div class="bbgl-rank-track-head"><span>Lv ${start}</span><span class="bbgl-tooltip-rank-caption">Progress to next rank</span><span>Lv ${end}</span></div>` +
+        `<div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="${start}" aria-valuemax="${end}" aria-valuenow="${(level + pct / 100).toFixed(2)}" style="${grid}">${cells}</div>` +
+        `<div class="bbgl-rank-tick-labels" style="${grid}">${labels}</div></div>`;
 }
 
 // The level-bar tooltip's per-stat emblem: the in-progress tier (the one right after the highest
@@ -2510,7 +2569,8 @@ function achTitleLabelsHTML(atrophy, level) {
     // Rank-name bands own a fixed material ladder on the visible scale — atrophy changes the
     // words, the material order stays stable.
     const materials = ['iron', 'steel', 'silver', 'bright-silver', 'gold'];
-    const bands = levelRankBrackets(atrophy, level).map((b, i) => {
+    const brackets = levelRankBrackets(atrophy, level);
+    const bands = brackets.map((b, i, all) => {
         const cls = [
             'bbgl-rank-title',
             'is-milestone',
@@ -2518,7 +2578,15 @@ function achTitleLabelsHTML(atrophy, level) {
             i === 0 ? 'is-endpoint' : '',
             b.unlocked ? 'is-revealed' : 'is-locked'
         ].filter(Boolean).join(' ');
-        const tip = achRankTipHTML(b.label, b.start, b.end, b.unlocked);
+        const isCurrent = b.unlocked && !bricked && !(all[i + 1] && all[i + 1].unlocked);
+        const tip = achRankTipHTML({
+            rank: rankNumber(atrophy, i),
+            label: b.label,
+            state: !b.unlocked ? 'locked' : isCurrent ? 'current' : 'earned',
+            start: b.start,
+            next: b.end + 1,
+            level
+        });
         const art = rankArtName(atrophy, i);
         const textArt = art + '-txt';
         const shine = b.unlocked && i === 3 ? shineHTML('text', textArt) : '';
@@ -2528,9 +2596,12 @@ function achTitleLabelsHTML(atrophy, level) {
         // so a hardcoded percentage here would be a second, silently divergent source for it.
         const lighting = b.unlocked && i === 4 ? achGoldZingLighting(true) : null;
         const label = (b.unlocked ? ` role="img" aria-label="${achEsc(b.label)}"` : '') + (shine ? ` data-shine-host="text:${textArt}"` : '');
-        return `<div class="bbgl-rank-title-slot"><div class="${cls}"${lighting ? ` style="${lighting.style}"` : ''} data-tooltip="${achEsc(tip)}">${lighting?.html || ''}<span class="bbgl-rank-title-text"${label}>${inner}</span></div></div>`;
+        return `<div class="bbgl-rank-title-slot"><div class="${cls}"${lighting ? ` style="${lighting.style}"` : ''}${rankNameMetricsAttrs(art)} data-tooltip="${achEsc(tip)}">${lighting?.html || ''}<span class="bbgl-rank-title-text"${label}>${inner}</span></div></div>`;
     }).join('');
-    const capTip = achRankTipHTML('Fully Bricked', LEVEL_CAP, LEVEL_CAP, bricked);
+    // Locked, the capstone carries no numeral: XVI on a tier-0 bar would give away the ranks past V.
+    const capTip = bricked
+        ? achRankTipHTML({ rank: rankNumber(atrophy, null), label: 'Fully Bricked', state: 'max' })
+        : achRankTipHTML({ rank: null, label: 'Fully Bricked', state: 'locked', start: LEVEL_CAP });
     // The destination is always named, in its own lettering: greyed out while locked (a lock glyph
     // would hide what the player is working toward), and with the iridescent sheen and the glows
     // behind it once earned.
@@ -2538,7 +2609,7 @@ function achTitleLabelsHTML(atrophy, level) {
         ? '<span class="bbgl-rank-cap-glow is-white"><i></i></span><span class="bbgl-rank-cap-glow is-color"><i></i></span>'
         : '');
     const capLabel = ' role="img" aria-label="Fully Bricked"';
-    const cap = `<div class="bbgl-rank-title-slot"><div class="bbgl-rank-title is-milestone is-endpoint is-capstone material-diamond ${bricked ? 'is-revealed' : 'is-locked'}" data-tooltip="${achEsc(capTip)}"><span class="bbgl-rank-title-text"${capLabel}>${capInner}</span></div></div>`;
+    const cap = `<div class="bbgl-rank-title-slot"><div class="bbgl-rank-title is-milestone is-endpoint is-capstone material-diamond ${bricked ? 'is-revealed' : 'is-locked'}"${rankNameMetricsAttrs(RANK_CAP_ART)} data-tooltip="${achEsc(capTip)}"><span class="bbgl-rank-title-text"${capLabel}>${capInner}</span></div></div>`;
     return bands + cap;
 }
 
