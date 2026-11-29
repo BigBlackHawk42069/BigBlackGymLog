@@ -19078,7 +19078,7 @@ function achTitlePlayerName() {
 // are <img> elements written only for unlocked ranks, so nothing is downloaded before it is earned. Sizes are the images' pixel sizes; every lettering image is scaled so
 // its last line's first capital is 40 px tall.
 const RANK_EMBLEM_SIZE = {
-    'R1T1-DrCl': [500, 259], 'R1T2-PaCl': [500, 258], 'R1T3-CrCl': [500, 260],
+    'R1T1-DrCl': [500, 259], 'R1T2-PaCl': [500, 280], 'R1T3-CrCl': [500, 280],
     'R2T1-MoCl': [500, 267], 'R2T2-SaCl': [500, 267], 'R2T3-DrWeCl': [500, 267],
     'R3T1-HaStCl': [500, 222], 'R3T2-FoPuCl': [500, 221], 'R3T3-VaSuCl': [500, 215],
     'R4T1-PiFiCl': [500, 306], 'R4T2-ScFiCl': [500, 305], 'R4T3-KiFiCl': [500, 305],
@@ -19086,7 +19086,7 @@ const RANK_EMBLEM_SIZE = {
     'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
-    'R1T1-DrCl': [195, 125, 99], 'R1T2-PaCl': [217, 125, 99], 'R1T3-CrCl': [263, 125, 99],
+    'R1T1-DrCl': [195, 125, 99], 'R1T2-PaCl': [189, 125, 99], 'R1T3-CrCl': [194, 125, 99],
     'R2T1-MoCl': [208, 125, 99], 'R2T2-SaCl': [202, 125, 99], 'R2T3-DrWeCl': [188, 125, 99],
     'R3T1-HaStCl': [312, 125, 99], 'R3T2-FoPuCl': [311, 125, 99], 'R3T3-VaSuCl': [340, 125, 99],
     'R4T1-PiFiCl': [199, 125, 99], 'R4T2-ScFiCl': [212, 125, 99], 'R4T3-KiFiCl': [215, 125, 99],
