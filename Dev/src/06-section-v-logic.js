@@ -2226,37 +2226,37 @@ function achTitlePlayerName() {
 }
 
 // Rank art (Assets/Achievements/web): per atrophy tier and band, an emblem with its lettering baked in
-// for the card, and the lettering alone for the rank bar. Files are named T{tier}R{band}-{Title}, the
-// title's spaces as hyphens. Both are <img> elements written only for unlocked ranks, so nothing is
-// downloaded before it is earned. Sizes are the images' pixel sizes; every lettering image is scaled so
+// for the card, and the lettering alone for the rank bar. Files are named R{band}T{tier}-{Abbr}, plus
+// -txt for the lettering, Abbr being the first two letters of each title word (R4T1-PiFiCl-txt). Both
+// are <img> elements written only for unlocked ranks, so nothing is downloaded before it is earned. Sizes are the images' pixel sizes; every lettering image is scaled so
 // its last line's first capital is 40 px tall.
 const RANK_EMBLEM_SIZE = {
-    'T1R1-Dry-Clay': [500, 259], 'T2R1-Parched-Clay': [500, 258], 'T3R1-Cracked-Clay': [500, 260],
-    'T1R2-Moistened-Clay': [500, 267], 'T2R2-Saturated-Clay': [500, 267], 'T3R2-Dripping-Wet-Clay': [500, 267],
-    'T1R3-Hand-Stroked-Clay': [500, 222], 'T2R3-Foot-Pumped-Clay': [500, 221], 'T3R3-Vacuum-Sucked-Clay': [500, 215],
-    'T1R4-Pit-Fired-Clay': [500, 306], 'T2R4-Scove-Fired-Clay': [500, 305], 'T3R4-Kiln-Fired-Clay': [500, 305],
-    'T1R5-Half-Bricked': [500, 294], 'T2R5-Mostly-Bricked': [500, 297], 'T3R5-Competently-Bricked': [500, 301],
-    'T3R6-Fully-Bricked': [500, 294]
+    'R1T1-DrCl': [500, 259], 'R1T2-PaCl': [500, 258], 'R1T3-CrCl': [500, 260],
+    'R2T1-MoCl': [500, 267], 'R2T2-SaCl': [500, 267], 'R2T3-DrWeCl': [500, 267],
+    'R3T1-HaStCl': [500, 222], 'R3T2-FoPuCl': [500, 221], 'R3T3-VaSuCl': [500, 215],
+    'R4T1-PiFiCl': [500, 306], 'R4T2-ScFiCl': [500, 305], 'R4T3-KiFiCl': [500, 305],
+    'R5T1-HaBr': [500, 294], 'R5T2-MoBr': [500, 297], 'R5T3-CoBr': [500, 301],
+    'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
-    'T1R1-Dry-Clay': [195, 125, 99], 'T2R1-Parched-Clay': [217, 125, 99], 'T3R1-Cracked-Clay': [263, 125, 99],
-    'T1R2-Moistened-Clay': [208, 125, 99], 'T2R2-Saturated-Clay': [202, 125, 99], 'T3R2-Dripping-Wet-Clay': [188, 125, 99],
-    'T1R3-Hand-Stroked-Clay': [312, 125, 99], 'T2R3-Foot-Pumped-Clay': [311, 125, 99], 'T3R3-Vacuum-Sucked-Clay': [340, 125, 99],
-    'T1R4-Pit-Fired-Clay': [199, 125, 99], 'T2R4-Scove-Fired-Clay': [212, 125, 99], 'T3R4-Kiln-Fired-Clay': [215, 125, 99],
-    'T1R5-Half-Bricked': [188, 125, 99], 'T2R5-Mostly-Bricked': [187, 125, 99], 'T3R5-Competently-Bricked': [277, 125, 99],
-    'T3R6-Fully-Bricked': [240, 125, 99]
+    'R1T1-DrCl': [195, 125, 99], 'R1T2-PaCl': [217, 125, 99], 'R1T3-CrCl': [263, 125, 99],
+    'R2T1-MoCl': [208, 125, 99], 'R2T2-SaCl': [202, 125, 99], 'R2T3-DrWeCl': [188, 125, 99],
+    'R3T1-HaStCl': [312, 125, 99], 'R3T2-FoPuCl': [311, 125, 99], 'R3T3-VaSuCl': [340, 125, 99],
+    'R4T1-PiFiCl': [199, 125, 99], 'R4T2-ScFiCl': [212, 125, 99], 'R4T3-KiFiCl': [215, 125, 99],
+    'R5T1-HaBr': [188, 125, 99], 'R5T2-MoBr': [187, 125, 99], 'R5T3-CoBr': [277, 125, 99],
+    'R6T3-FuBr': [240, 125, 99]
 };
 // [w, h, baseline] above. Every lettering image is normalized to one canvas: the same height, with its
 // last line's baseline on the same row (one-line R1 names sit on it too, empty above), and its own
 // width. So one height sizes every name alike and their baselines line up; layoutRankBarCenter()
 // (07-section-vi-ui.js) sets it (--rank-name-fit-h) from the band above the bar and each name's width
 // (data-fit = w / h) against its neighbours, and puts the baselines (data-base = baseline / h) on one line.
-const RANK_CAP_ART = 'T3R6-Fully-Bricked';
+const RANK_CAP_ART = 'R6T3-FuBr';
 
 function rankArtName(atrophy, band) {
     const b = LEVEL_TITLE_BANDS[band];
     const title = b.titles[atrophy] || b.titles[0];
-    return `T${(atrophy || 0) + 1}R${band + 1}-${title.replace(/\s+/g, '-')}`;
+    return `R${band + 1}T${(atrophy || 0) + 1}-${title.split(/[\s-]+/).map(w => w.slice(0, 2)).join('')}`;
 }
 
 const rankArtSrc = plaqueArtSrc;
@@ -2265,7 +2265,7 @@ const rankArtSrc = plaqueArtSrc;
 // painted over the letters.
 function achRankNameArtHTML(name, under = '') {
     const [w, h, base] = RANK_TEXT_SIZE[name];
-    const src = rankArtSrc(name + '-text');
+    const src = rankArtSrc(name + '-txt');
     return `<span class="bbgl-rank-name-art" data-fit="${(w / h).toFixed(4)}" data-base="${(base / h).toFixed(4)}" style="--rank-name:url('${src}')">${under}` +
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
@@ -2520,7 +2520,7 @@ function achTitleLabelsHTML(atrophy, level) {
         ].filter(Boolean).join(' ');
         const tip = achRankTipHTML(b.label, b.start, b.end, b.unlocked);
         const art = rankArtName(atrophy, i);
-        const textArt = art + '-text';
+        const textArt = art + '-txt';
         const shine = b.unlocked && i === 3 ? shineHTML('text', textArt) : '';
         const light = b.unlocked && i === 2 ? rankLightHTML('polished', textArt) : shine;
         const inner = b.unlocked ? achRankNameArtHTML(art, light) : ICONS.LOCK;

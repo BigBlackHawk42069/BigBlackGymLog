@@ -675,7 +675,7 @@
     // below reads widths straight off these numbers) — edit a max here and the axis re-draws
     // itself.
     //
-    // Each title names its art files (rankArtName(), 06-section-v-logic.js): spaces become hyphens,
+    // Each title names its art files (rankArtName(), 06-section-v-logic.js): the first two letters of each word,
     // so renaming a title means renaming its emblem and lettering images too.
     const LEVEL_TITLE_BANDS = [
         { max: 19, titles: ['Dry Clay', 'Parched Clay', 'Cracked Clay'] },

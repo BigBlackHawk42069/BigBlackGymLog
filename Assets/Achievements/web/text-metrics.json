@@ -1,80 +1,80 @@
 {
- "T1R1-Dry-Clay": {
+ "R1T1-DrCl": {
   "w": 195,
   "h": 125,
   "baseline": 99
  },
- "T1R2-Moistened-Clay": {
+ "R2T1-MoCl": {
   "w": 208,
   "h": 125,
   "baseline": 99
  },
- "T1R3-Hand-Stroked-Clay": {
+ "R3T1-HaStCl": {
   "w": 312,
   "h": 125,
   "baseline": 99
  },
- "T1R4-Pit-Fired-Clay": {
+ "R4T1-PiFiCl": {
   "w": 199,
   "h": 125,
   "baseline": 99
  },
- "T1R5-Half-Bricked": {
+ "R5T1-HaBr": {
   "w": 188,
   "h": 125,
   "baseline": 99
  },
- "T2R1-Parched-Clay": {
+ "R1T2-PaCl": {
   "w": 217,
   "h": 125,
   "baseline": 99
  },
- "T2R2-Saturated-Clay": {
+ "R2T2-SaCl": {
   "w": 202,
   "h": 125,
   "baseline": 99
  },
- "T2R3-Foot-Pumped-Clay": {
+ "R3T2-FoPuCl": {
   "w": 311,
   "h": 125,
   "baseline": 99
  },
- "T2R4-Scove-Fired-Clay": {
+ "R4T2-ScFiCl": {
   "w": 212,
   "h": 125,
   "baseline": 99
  },
- "T2R5-Mostly-Bricked": {
+ "R5T2-MoBr": {
   "w": 187,
   "h": 125,
   "baseline": 99
  },
- "T3R1-Cracked-Clay": {
+ "R1T3-CrCl": {
   "w": 263,
   "h": 125,
   "baseline": 99
  },
- "T3R2-Dripping-Wet-Clay": {
+ "R2T3-DrWeCl": {
   "w": 188,
   "h": 125,
   "baseline": 99
  },
- "T3R3-Vacuum-Sucked-Clay": {
+ "R3T3-VaSuCl": {
   "w": 340,
   "h": 125,
   "baseline": 99
  },
- "T3R4-Kiln-Fired-Clay": {
+ "R4T3-KiFiCl": {
   "w": 215,
   "h": 125,
   "baseline": 99
  },
- "T3R5-Competently-Bricked": {
+ "R5T3-CoBr": {
   "w": 277,
   "h": 125,
   "baseline": 99
  },
- "T3R6-Fully-Bricked": {
+ "R6T3-FuBr": {
   "w": 240,
   "h": 125,
   "baseline": 99
