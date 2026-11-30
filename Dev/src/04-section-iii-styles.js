@@ -12942,11 +12942,11 @@ ${TITLE_PLAQUE_CSS}
                         --bbgl-tb-pull: .07;
                     }
 
-                    /* Widest page step: the board sits 3px higher (paint-only), evening its gap to the
-                       toolbar above with its gap to the rank lettering below. */
+                    /* Widest page step: the board sits 7px higher (paint-only), widening its gap to the
+                       rank lettering below without shrinking the lettering. */
                     @container bbgl-page (min-width: 784px) {
                         #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page > .bbgl-titles-board {
-                            translate: 0 var(--bbgl-tb-lift, -3px);
+                            translate: 0 var(--bbgl-tb-lift, -7px);
                         }
 
                         /* The rank lettering is smaller here (--bbgl-t-rank-name-max), so the board takes
