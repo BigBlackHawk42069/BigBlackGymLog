@@ -12548,7 +12548,7 @@
                         /* Rests the bar lower than the 0.5 midpoint, and spends the room on the names. */
                         --bbgl-t-rank-bias: .75;
                         --bbgl-t-rank-name-max: 52px;
-                        --bbgl-t-rank-name-ceil: 5px;
+                        --bbgl-t-rank-name-ceil: 7px;
 
                         --bbgl-t-star: 13px;
                         --bbgl-t-star-cgap: 1px;
@@ -13403,7 +13403,7 @@
                         position: relative;
                         display: block;
                         isolation: isolate;
-                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1));
+                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1)) scaleX(var(--rank-name-sx, 1));
                     }
 
                     /* Its share (--rank-name-hk) of the reference box layoutRankBarCenter() (07-section-vi-ui.js) sizes;
@@ -19627,7 +19627,7 @@ const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
     'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],
     'R3T1-HaStCl': [310, 109, 6], 'R3T2-FoPuCl': [309, 111, 3], 'R3T3-VaSuCl': [339, 111, 4],
-    'R4T1-PiFiCl': [191, 103, 6], 'R4T2-ScFiCl': [217, 103, 6], 'R4T3-KiFiCl': [224, 103, 6],
+    'R4T1-PiFiCl': [191, 103, 9], 'R4T2-ScFiCl': [217, 103, 9], 'R4T3-KiFiCl': [224, 103, 9],
     'R5T1-HaBr': [201, 94, 5], 'R5T2-MoBr': [191, 95, 4], 'R5T3-CoBr': [269, 94, 6],
     'R6T3-FuBr': [232, 96, 4]
 };
@@ -19644,6 +19644,9 @@ const RANK_TEXT_BASELINE = 99;
 const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
 // Visual size tweaks, scaled about the baseline so layout and baselines don't move.
 const RANK_TEXT_SCALE = { 'R4T2-ScFiCl': 1.06 };
+// How far long names may narrow (height kept) before the bar shrinks any name: layoutRankBarCenter()
+// (07-section-vi-ui.js) squeezes them only as much as the row needs, down to this.
+const RANK_TEXT_SQUEEZE = { 'R3T1-HaStCl': .8, 'R3T2-FoPuCl': .8, 'R3T3-VaSuCl': .8 };
 const RANK_CAP_ART = 'R6T3-FuBr';
 
 function rankArtName(atrophy, band) {
@@ -19661,7 +19664,7 @@ function rankNameMetricsAttrs(name) {
     if (!m) return '';
     const [w, h, top] = m;
     const B = RANK_TEXT_BOX;
-    return ` data-fit="${(w / B).toFixed(4)}" data-base="${(RANK_TEXT_BASELINE / B).toFixed(4)}" data-low="${((top + h) / B).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"`;
+    return ` data-fit="${(w / B).toFixed(4)}" data-base="${(RANK_TEXT_BASELINE / B).toFixed(4)}" data-low="${((top + h) / B).toFixed(4)}" data-top="${(top / B).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"${RANK_TEXT_SQUEEZE[name] ? ` data-sqmin="${RANK_TEXT_SQUEEZE[name]}"` : ''}`;
 }
 
 // The bar's lettering image. The wrapper carries the image as a CSS mask (--rank-name) for the effects
@@ -23942,14 +23945,13 @@ const BestGymController = {
     // --bbgl-t-rank-name-floor above the ticks, and the height is the per-mode --bbgl-t-rank-name-max,
     // clamped so the tops stay --bbgl-t-rank-name-ceil below the cards above. The cards only clamp: as a
     // panel narrows they hand height back, and sizing off them made the names grow while it shrank.
-    // A long name spreads into its neighbours' spare room, drifting off its milestone by up to
-    // RANK_NAME_NUDGE of a slot (end titles as far as the edge needs), and only shrinks if that still
-    // isn't enough.
+    // Names stay centred on their milestones and share one height (fitRankNames). Neighbours keep
+    // RANK_NAME_GAP, which closes to RANK_NAME_GAP_MIN (a slight overlap) before the names shrink.
     const RANK_NAME_GAP = 6;
+    const RANK_NAME_GAP_MIN = 3;
     const RANK_NAME_EDGE = 2;
     const RANK_NAME_CEIL = 7;
     const RANK_NAME_FLOOR = 2;
-    const RANK_NAME_NUDGE = .45;
 
     // Transform offset of el within ancestor, from both `transform` and the separate `translate`
     // property (the groove carries its visual drop in the latter), summed on the way up. The walk
@@ -23984,74 +23986,33 @@ const BestGymController = {
         return { left: left + t.x, top: top + t.y };
     }
 
-    // Heights (it.h) and sideways offsets (it.x) for the bar's names, in layout px from the groove's
-    // left end, with the page's sides at lo and hi. Names (ratio = width/height of the normalized
-    // canvas) get a height up to maxH; lock glyphs keep their width (it.fixed).
-    // Max-min fair: all names grow together until the row can't be laid out; the names that
-    // can't grow alone stop there and the rest keep growing. A row fits if, placing each name as far
-    // left as it may go (its milestone less its reach, after its left neighbour plus the gap, inside
-    // the page), none ends up past its milestone plus its reach or the page's right side. Final
-    // positions keep each name as close to its milestone as that allows.
-    function fitRankNames(items, slotWidth, lo, hi, maxH) {
+    // One shared height (it.h) for the bar's names, in layout px from the groove's left end, with the
+    // page's sides at lo and hi: the largest, up to maxH, at which every name keeps RANK_NAME_GAP from
+    // its neighbours (gap). Names sit centred on their milestones, except that the end names slide inward
+    // (it.x) as far as they must to stay inside the page. Names (ratio = width/height of the reference
+    // box) scale with the height; lock glyphs keep their width (it.fixed).
+    function fitRankNames(items, slotWidth, lo, hi, maxH, gap = RANK_NAME_GAP) {
         const n = items.length;
         if (!n || !(slotWidth > 0)) return;
-        const reach = items.map((_, i) => (i === 0 || i === n - 1) ? slotWidth / 2 : slotWidth * RANK_NAME_NUDGE);
         const width = (it, h) => it.ratio ? it.ratio * h : it.fixed;
-        const place = hs => {
-            const xs = [];
-            for (let i = 0; i < n; i++) {
-                const w = width(items[i], hs[i]);
-                let x = i * slotWidth - reach[i];
-                if (i === 0) x = Math.max(x, lo + w / 2);
-                else x = Math.max(x, xs[i - 1] + width(items[i - 1], hs[i - 1]) / 2 + RANK_NAME_GAP + w / 2);
-                xs.push(x);
-            }
-            return xs;
-        };
-        const fits = hs => {
-            const xs = place(hs);
-            for (let i = 0; i < n; i++) {
-                if (xs[i] > i * slotWidth + reach[i] + .01) return false;
-            }
-            return xs[n - 1] + width(items[n - 1], hs[n - 1]) / 2 <= hi + .01;
-        };
-        const cap = items.map(it => it.ratio ? Math.max(0, maxH) : 0);
-        const hs = items.map(() => 0);
-        let free = items.map((it, i) => it.ratio ? i : -1).filter(i => i >= 0);
-        let floor = 0;
-        while (free.length) {
-            const at = L => { const t = hs.slice(); free.forEach(i => { t[i] = Math.min(L, cap[i]); }); return t; };
-            const maxH = Math.max(...free.map(i => cap[i]));
-            let low = floor, high = maxH;
-            if (fits(at(high))) low = high;
-            else for (let j = 0; j < 24 && high - low > .05; j++) { const mid = (low + high) / 2; if (fits(at(mid))) low = mid; else high = mid; }
-            free.forEach(i => { hs[i] = Math.min(low, cap[i]); });
-            if (low >= maxH) break;
-            // Names at their cap, or that can't grow any further on their own, are done; the rest carry on.
-            const stuck = free.filter(i => { if (hs[i] >= cap[i]) return true; const t = hs.slice(); t[i] = hs[i] + .1; return !fits(t); });
-            free = stuck.length ? free.filter(i => !stuck.includes(i)) : [];
-            floor = low;
-        }
-        // Leftmost spots from place(), rightmost by the same walk from the right; then, left to right,
-        // each name as near its milestone as its left neighbour and its rightmost spot allow.
-        const left = place(hs);
-        const right = [];
-        for (let i = n - 1; i >= 0; i--) {
-            const w = width(items[i], hs[i]);
-            let x = i * slotWidth + reach[i];
-            if (i === n - 1) x = Math.min(x, hi - w / 2);
-            else x = Math.min(x, right[i + 1] - width(items[i + 1], hs[i + 1]) / 2 - RANK_NAME_GAP - w / 2);
-            right[i] = x;
-        }
-        let minNext = -Infinity;
-        items.forEach((it, i) => {
-            const w = width(it, hs[i]);
-            const minX = Math.max(left[i], minNext);
-            const x = Math.min(Math.max(i * slotWidth, minX), Math.max(minX, right[i]));
-            it.h = hs[i];
-            it.x = x - i * slotWidth;
-            if (i + 1 < n) minNext = x + w / 2 + RANK_NAME_GAP + width(items[i + 1], hs[i + 1]) / 2;
+        const place = h => items.map((it, i) => {
+            let x = i * slotWidth;
+            if (i === 0) x = Math.max(x, lo + width(it, h) / 2);
+            if (i === n - 1) x = Math.min(x, hi - width(it, h) / 2);
+            return x;
         });
+        const fits = h => {
+            const xs = place(h);
+            for (let i = 1; i < n; i++) {
+                if (xs[i] - xs[i - 1] < width(items[i - 1], h) / 2 + gap + width(items[i], h) / 2 - .01) return false;
+            }
+            return true;
+        };
+        let low = 0, high = Math.max(0, maxH);
+        if (fits(high)) low = high;
+        else for (let j = 0; j < 24 && high - low > .05; j++) { const mid = (low + high) / 2; if (fits(mid)) low = mid; else high = mid; }
+        const xs = place(low);
+        items.forEach((it, i) => { it.h = it.ratio ? low : 0; it.x = xs[i] - i * slotWidth; });
     }
 
     // Places the visible rank assembly (groove + readout) in the space below the stat cards, in
@@ -24213,6 +24174,9 @@ const BestGymController = {
                 base: parseFloat(d.base) || 1,
                 low: parseFloat(d.low) || 1,
                 lift: parseFloat(d.lift) || 0,
+                top: parseFloat(d.top) || 0,
+                sqMin: parseFloat(d.sqmin) || 1,
+                sx: 1,
                 fixed: text ? text.offsetWidth : 0,
                 bottom: textTop === null || !text ? null : textTop + text.offsetHeight + lineMove + titlesMove,
                 h: 0, x: 0
@@ -24221,16 +24185,37 @@ const BestGymController = {
         // Sized as if the whole tier were unlocked (tierRatio, every slot's metrics), so names keep one
         // size and one baseline as ranks unlock: a lock glyph is far narrower than the name it hides,
         // and fitting the real row let the first names grow into that room.
-        // Full height H: the deepest descender (low - lift, as a share of H) rests at restAt, and the
-        // canvas tops stay at or below ceilAt. A lift is smaller than its one-line name's empty top,
-        // so a lifted name never reaches past the two-line names' tops.
+        // Full height H: the deepest ink bottom (low - lift, as a share of H) rests at restAt, and the
+        // highest ink top (top - lift) stays at or below ceilAt.
         const tierNames = names.filter(it => it.tierRatio);
         const deepest = tierNames.length ? Math.max(...tierNames.map(it => it.low - it.lift)) : 1;
-        const fullH = Math.min(nameMax, (restAt - ceilAt) / Math.max(.01, deepest));
+        const topmost = tierNames.length ? Math.min(...tierNames.map(it => it.top - it.lift)) : 0;
+        const fullH = Math.min(nameMax, (restAt - ceilAt) / Math.max(.01, deepest - topmost));
         const sharedBase = restAt - fullH * (deepest - (tierNames[0]?.base ?? 1));
         if (lineLeft !== null && fullH > 0) {
-            const ghost = names.map(it => ({ ratio: it.tierRatio, fixed: it.fixed, h: 0, x: 0 }));
-            fitRankNames(ghost, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, fullH);
+            // Squeezable names (data-sqmin) narrow first, in steps down to their limit, before any name
+            // loses height.
+            // Order of give as the row runs out of room: squeezable names (data-sqmin) narrow down to
+            // their limit, then the gap closes from RANK_NAME_GAP to RANK_NAME_GAP_MIN, and only then
+            // does the height drop.
+            const minSq = Math.min(1, ...names.map(it => it.sqMin));
+            const fitAt = (sq, gap) => {
+                const g = names.map(it => ({ ratio: it.tierRatio * Math.max(sq, it.sqMin), fixed: it.fixed, h: 0, x: 0 }));
+                fitRankNames(g, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, fullH, gap);
+                return g;
+            };
+            const full = g => (g.find(x => x.ratio)?.h ?? 0) >= fullH - .05;
+            let ghost = null, sx = minSq;
+            for (let sq = 1; sq > minSq - 1e-6 && !ghost; sq -= .02) {
+                const g = fitAt(Math.max(sq, minSq), RANK_NAME_GAP);
+                if (full(g)) { ghost = g; sx = Math.max(sq, minSq); }
+            }
+            for (let gap = RANK_NAME_GAP; gap >= RANK_NAME_GAP_MIN - 1e-6 && !ghost; gap -= .5) {
+                const g = fitAt(minSq, gap);
+                if (full(g)) ghost = g;
+            }
+            if (!ghost) ghost = fitAt(minSq, RANK_NAME_GAP_MIN);
+            names.forEach(it => { it.sx = Math.max(sx, it.sqMin); });
             names.forEach((it, i) => { it.x = ghost[i].x; it.h = it.ratio ? ghost[i].h : 0; });
         }
 
@@ -24280,11 +24265,11 @@ const BestGymController = {
         setStyleVarIfChanged(scale, '--bbgl-t-title-slot-w', `${slotWidth.toFixed(3)}px`);
         if (lineLeft !== null && fullH > 0) {
             names.forEach(it => {
-                // Every slot, name or lock, stays centred on its tick. The fit pass still sizes the
-                // names, but its sideways drift is not applied.
-                setStyleVarIfChanged(it.el, '--rank-name-x', '0px');
+                // Names stay centred on their ticks; only an end name slides inward to stay on the page.
+                setStyleVarIfChanged(it.el, '--rank-name-x', `${(it.art && it.ratio ? it.x : 0).toFixed(3)}px`);
                 if (!it.art || it.bottom === null || !it.ratio) return;
                 setStyleVarIfChanged(it.art, '--rank-name-fit-h', `${it.h.toFixed(3)}px`);
+                setStyleVarIfChanged(it.art, '--rank-name-sx', `${it.sx.toFixed(3)}`);
                 const target = sharedBase - it.lift * it.h;
                 setStyleVarIfChanged(it.art, '--rank-name-shift', `${(target - (it.bottom - it.h * (it.low - it.base))).toFixed(3)}px`);
             });

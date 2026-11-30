@@ -9759,7 +9759,7 @@
                         /* Rests the bar lower than the 0.5 midpoint, and spends the room on the names. */
                         --bbgl-t-rank-bias: .75;
                         --bbgl-t-rank-name-max: 52px;
-                        --bbgl-t-rank-name-ceil: 5px;
+                        --bbgl-t-rank-name-ceil: 7px;
 
                         --bbgl-t-star: 13px;
                         --bbgl-t-star-cgap: 1px;
@@ -10614,7 +10614,7 @@
                         position: relative;
                         display: block;
                         isolation: isolate;
-                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1));
+                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1)) scaleX(var(--rank-name-sx, 1));
                     }
 
                     /* Its share (--rank-name-hk) of the reference box layoutRankBarCenter() (07-section-vi-ui.js) sizes;

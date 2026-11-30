@@ -2242,7 +2242,7 @@ const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
     'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],
     'R3T1-HaStCl': [310, 109, 6], 'R3T2-FoPuCl': [309, 111, 3], 'R3T3-VaSuCl': [339, 111, 4],
-    'R4T1-PiFiCl': [191, 103, 6], 'R4T2-ScFiCl': [217, 103, 6], 'R4T3-KiFiCl': [224, 103, 6],
+    'R4T1-PiFiCl': [191, 103, 9], 'R4T2-ScFiCl': [217, 103, 9], 'R4T3-KiFiCl': [224, 103, 9],
     'R5T1-HaBr': [201, 94, 5], 'R5T2-MoBr': [191, 95, 4], 'R5T3-CoBr': [269, 94, 6],
     'R6T3-FuBr': [232, 96, 4]
 };
@@ -2259,6 +2259,9 @@ const RANK_TEXT_BASELINE = 99;
 const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
 // Visual size tweaks, scaled about the baseline so layout and baselines don't move.
 const RANK_TEXT_SCALE = { 'R4T2-ScFiCl': 1.06 };
+// How far long names may narrow (height kept) before the bar shrinks any name: layoutRankBarCenter()
+// (07-section-vi-ui.js) squeezes them only as much as the row needs, down to this.
+const RANK_TEXT_SQUEEZE = { 'R3T1-HaStCl': .8, 'R3T2-FoPuCl': .8, 'R3T3-VaSuCl': .8 };
 const RANK_CAP_ART = 'R6T3-FuBr';
 
 function rankArtName(atrophy, band) {
@@ -2276,7 +2279,7 @@ function rankNameMetricsAttrs(name) {
     if (!m) return '';
     const [w, h, top] = m;
     const B = RANK_TEXT_BOX;
-    return ` data-fit="${(w / B).toFixed(4)}" data-base="${(RANK_TEXT_BASELINE / B).toFixed(4)}" data-low="${((top + h) / B).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"`;
+    return ` data-fit="${(w / B).toFixed(4)}" data-base="${(RANK_TEXT_BASELINE / B).toFixed(4)}" data-low="${((top + h) / B).toFixed(4)}" data-top="${(top / B).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"${RANK_TEXT_SQUEEZE[name] ? ` data-sqmin="${RANK_TEXT_SQUEEZE[name]}"` : ''}`;
 }
 
 // The bar's lettering image. The wrapper carries the image as a CSS mask (--rank-name) for the effects
