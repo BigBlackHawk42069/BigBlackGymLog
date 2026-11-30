@@ -2403,12 +2403,12 @@ function achLevelBarTooltipHTML(atrophy, level, levelPct = 0) {
 // reads as the white tick's place in it. The rank's ends are named above the track, the current
 // level's two edges below it.
 // Ticks: tall at the rank's two ends, medium at the current level's two edges, small elsewhere
-// (bright once passed). At level 100 (only reachable Fully Bricked) the track becomes an infinity sign.
+// (bright once passed). At level 100 (only reachable Fully Bricked) the track gives way to a line saying so.
 const RANK_LEVELS = 20;
 
 function achRankTrackHTML(level, pct) {
     if (level >= LEVEL_CAP) {
-        return `<div class="bbgl-tooltip-rank-progress is-max"><div class="bbgl-tooltip-rank-caption">Maximum rank</div><div class="bbgl-rank-infinity" aria-hidden="true">∞</div></div>`;
+        return `<div class="bbgl-tooltip-rank-progress is-max"><div class="bbgl-rank-bricked">You are now Fully Bricked!</div></div>`;
     }
     const start = Math.min(LEVEL_CAP - RANK_LEVELS, Math.floor(level / RANK_LEVELS) * RANK_LEVELS);
     const end = start + RANK_LEVELS;
@@ -2441,8 +2441,9 @@ function achTooltipStatEmblemHTML(stat, unlockedPhase, statE) {
     const need = STAT_TITLE_THRESHOLDS[phase] || 0;
     const prev = phase > 0 ? (STAT_TITLE_THRESHOLDS[phase - 1] || 0) : 0;
     const pct = maxed ? 100 : Math.max(0, Math.min(100, ((statE - prev) / Math.max(1, need - prev)) * 100));
-    const readout = `T${phase + 1} &bull; ${maxed ? 'MAX' : `${Math.floor(pct)}%`}`;
+    const readout = `<span class="bbgl-tooltip-emblem-tier">Title ${phase + 1}</span><span>${maxed ? 'MAX' : `${Math.floor(pct)}%`}</span>`;
     return `<div class="bbgl-tooltip-emblem ach-stat-${stat}${maxed ? ' is-unlocked' : ''}" style="--star-fill:${(pct / 100).toFixed(3)}">` +
+        `<span class="bbgl-tooltip-emblem-pct">${stat.toUpperCase()}</span>` +
         achStatEmblemHTML(stat, phase, pct, 'tip-') +
         `<span class="bbgl-tooltip-emblem-pct">${readout}</span></div>`;
 }

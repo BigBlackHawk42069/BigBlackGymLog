@@ -5019,7 +5019,7 @@ ${diamondCSS()}
                         --bbgl-t-wire-h: 8px;
                         --bbgl-t-wire-lift: 4px;
                         width: 268px;
-                        padding: 46px 8px 8px;
+                        padding: 46px 8px 5px;
                         border: 1px solid rgba(145, 115, 176, .32);
                         border-radius: 6px;
                         background:
@@ -5104,10 +5104,10 @@ ${diamondCSS()}
                        level's number; the current level's cell takes the rest of the width. */
                     .bbgl-tooltip-rank-progress.is-ticked {
                         --rank-slot: 10px;
-                        margin: 9px 12px 0;
+                        margin: 10px 12px 0;
                     }
                     .is-ticked .bbgl-tooltip-rank-track {
-                        margin: 11px 0 7px;
+                        margin: 8px 0 6px;
                         background: #5d5268;
                     }
                     /* The rank's two ends: the biggest ticks. */
@@ -5162,8 +5162,8 @@ ${diamondCSS()}
                         background: linear-gradient(90deg, #a87fd4 var(--fill), rgba(213, 180, 245, .22) var(--fill));
                     }
                     .bbgl-rank-tick-labels {
-                        height: 12px;
-                        line-height: 12px;
+                        height: 10px;
+                        line-height: 10px;
                     }
                     .bbgl-rank-tick-labels span {
                         position: absolute;
@@ -5190,10 +5190,11 @@ ${diamondCSS()}
                         color: #eee9f2;
                         font-size: 10px;
                     }
-                    .bbgl-tooltip-rank-progress.is-max .bbgl-rank-infinity {
-                        margin-top: 1px;
+                    .bbgl-tooltip-rank-progress.is-max { margin-top: 6px; }
+                    .bbgl-tooltip-rank-progress.is-max .bbgl-rank-bricked {
                         color: #eee9f2;
-                        font: 300 30px/1 Arial, sans-serif;
+                        font: 14px/1.1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        letter-spacing: .03em;
                         text-shadow: 0 0 6px rgba(168, 85, 247, .7);
                     }
 
@@ -5242,6 +5243,7 @@ ${diamondCSS()}
                         min-width: 0;
                         height: 132px;
                         margin: 0;
+                        align-self: center;
                         transform: none;
                     }
 
@@ -5253,21 +5255,21 @@ ${diamondCSS()}
                         gap: 4px;
                     }
                     .bbgl-tooltip-emblem-col {
-                        flex: 0 0 40px;
+                        flex: 0 0 54px;
                         display: flex;
                         flex-direction: column;
-                        justify-content: space-around;
-                        align-self: stretch;
+                        justify-content: center;
+                        gap: 12px;
                     }
                     .bbgl-tooltip-emblem {
                         display: flex;
                         flex-direction: column;
                         align-items: center;
-                        gap: 3px;
+                        gap: 4px;
                     }
                     .bbgl-tooltip-emblem .bbgl-stat-emblem {
-                        width: 36px;
-                        height: 24px;
+                        width: 45px;
+                        height: 30px;
                         transform: none;
                     }
                     .bbgl-tooltip-emblem.ach-stat-str { --bbgl-t-win-color: #3264c6; }
@@ -5282,12 +5284,18 @@ ${diamondCSS()}
                         stroke: #d6dce0;
                         opacity: .75;
                     }
+                    /* Title tier on top, its progress under it. */
                     .bbgl-tooltip-emblem-pct {
-                        font: 11.5px/1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        gap: 1px;
+                        font: 10.5px/1 'Fjalla One', 'Arial Narrow', sans-serif;
                         letter-spacing: .02em;
                         white-space: nowrap;
                         color: color-mix(in srgb, var(--bbgl-t-win-color) 45%, #eee9f2);
                     }
+                    .bbgl-tooltip-emblem-tier { font-size: 9px; }
 
                     /* Starts below the corner buttons' row (.bbgl-level-card-btns), so it keeps the
                        card's full width. */
@@ -20374,12 +20382,12 @@ function achLevelBarTooltipHTML(atrophy, level, levelPct = 0) {
 // reads as the white tick's place in it. The rank's ends are named above the track, the current
 // level's two edges below it.
 // Ticks: tall at the rank's two ends, medium at the current level's two edges, small elsewhere
-// (bright once passed). At level 100 (only reachable Fully Bricked) the track becomes an infinity sign.
+// (bright once passed). At level 100 (only reachable Fully Bricked) the track gives way to a line saying so.
 const RANK_LEVELS = 20;
 
 function achRankTrackHTML(level, pct) {
     if (level >= LEVEL_CAP) {
-        return `<div class="bbgl-tooltip-rank-progress is-max"><div class="bbgl-tooltip-rank-caption">Maximum rank</div><div class="bbgl-rank-infinity" aria-hidden="true">∞</div></div>`;
+        return `<div class="bbgl-tooltip-rank-progress is-max"><div class="bbgl-rank-bricked">You are now Fully Bricked!</div></div>`;
     }
     const start = Math.min(LEVEL_CAP - RANK_LEVELS, Math.floor(level / RANK_LEVELS) * RANK_LEVELS);
     const end = start + RANK_LEVELS;
@@ -20412,8 +20420,9 @@ function achTooltipStatEmblemHTML(stat, unlockedPhase, statE) {
     const need = STAT_TITLE_THRESHOLDS[phase] || 0;
     const prev = phase > 0 ? (STAT_TITLE_THRESHOLDS[phase - 1] || 0) : 0;
     const pct = maxed ? 100 : Math.max(0, Math.min(100, ((statE - prev) / Math.max(1, need - prev)) * 100));
-    const readout = `T${phase + 1} &bull; ${maxed ? 'MAX' : `${Math.floor(pct)}%`}`;
+    const readout = `<span class="bbgl-tooltip-emblem-tier">Title ${phase + 1}</span><span>${maxed ? 'MAX' : `${Math.floor(pct)}%`}</span>`;
     return `<div class="bbgl-tooltip-emblem ach-stat-${stat}${maxed ? ' is-unlocked' : ''}" style="--star-fill:${(pct / 100).toFixed(3)}">` +
+        `<span class="bbgl-tooltip-emblem-pct">${stat.toUpperCase()}</span>` +
         achStatEmblemHTML(stat, phase, pct, 'tip-') +
         `<span class="bbgl-tooltip-emblem-pct">${readout}</span></div>`;
 }
