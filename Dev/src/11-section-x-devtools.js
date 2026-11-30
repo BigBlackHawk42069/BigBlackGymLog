@@ -476,7 +476,48 @@
             }, smallBtn + 'background:#5a1a1a;border-color:#833;')
         ]);
 
-        return buildDevSection('Title Preview', [board, status, actionRow]);
+        // Trace progress: puts every emblem's progress trace at one value (runtime._devTracePct, read by
+        // achTitleStarHTML() behind runtime.devMode). Off returns each emblem to its real progress.
+        const traceVal = document.createElement('span');
+        traceVal.style.cssText = 'width:34px;text-align:right;color:#ccc;font-family:sans-serif;font-size:10px;';
+        const traceRange = document.createElement('input');
+        traceRange.type = 'range';
+        traceRange.min = '0';
+        traceRange.max = '100';
+        traceRange.value = String(runtime._devTracePct ?? 50);
+        traceRange.style.cssText = 'flex:1;min-width:0;';
+        // A full rebuild, not refreshStatTitleUI(): its in-place pick patch keeps the old star markup.
+        const rebuildTitles = () => {
+            if (runtime._achPage === 0 && typeof achRefreshPageDom === 'function') achRefreshPageDom();
+            else refreshTitleUI();
+        };
+        const syncTraceLabel = () => setTextIfChanged(traceVal, runtime._devTracePct == null ? 'off' : `${runtime._devTracePct}%`);
+        traceRange.addEventListener('input', () => {
+            const had = runtime._devTracePct != null;
+            runtime._devTracePct = Number(traceRange.value);
+            const stars = document.querySelectorAll('.bbgl-title-star');
+            // Locked emblems with no progress have no trace path yet, so the first move rebuilds the
+            // board; after that only the fill var changes.
+            if (!had || ![...stars].every(st => st.querySelector('.bbgl-emblem-trace'))) rebuildTitles();
+            else stars.forEach(st => st.style.setProperty('--star-fill', (runtime._devTracePct / 100).toFixed(3)));
+            syncTraceLabel();
+        });
+        const traceLabel = document.createElement('span');
+        traceLabel.textContent = 'Trace';
+        traceLabel.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;';
+        const traceRow = buildRow([
+            traceLabel,
+            traceRange,
+            traceVal,
+            buildDevButton('Off', () => {
+                runtime._devTracePct = null;
+                rebuildTitles();
+                syncTraceLabel();
+            }, 'padding:2px 6px;font-size:10px;')
+        ], 'align-items:center;gap:4px;');
+        syncTraceLabel();
+
+        return buildDevSection('Title Preview', [board, status, actionRow, traceRow]);
     }
 
     // ─── Plaque controls (part of Rank Preview) ─────────────────────────────

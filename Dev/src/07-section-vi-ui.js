@@ -1914,68 +1914,11 @@
             }
         }
         Perf.end('titles:toolbar');
-        const main = document.querySelector('.bbgl-titles-main');
-        if (main) {
-            Perf.start('titles:main');
-            const height = main.clientHeight;
-            const expanded = main.closest('#bbgl-panel')?.classList.contains('bbgl-expanded');
-            // Tooltip card: (176px outer width - 18px border/padding) * .86 by 132px.
-            setStyleVarIfChanged(main, '--bbgl-title-max-width', `${height * (158 * .86 / 132)}px`);
-            const center = main.querySelector('.bbgl-titles-center');
-            let cardHeight = height;
-            // The two per-column spacing vars are only ever set here, on .bbgl-titles-main, and
-            // inherited by the columns — so the columns use the values just computed instead of
-            // reading them back through getComputedStyle (which forced a recalc after the writes).
-            let paddingY = null, rowExtra = null;
-            if (center) {
-                const widthLoss = Math.max(0, height * .85 - center.clientWidth);
-                const heightTrim = expanded
-                    ? Math.min(42, height * .27, widthLoss * .55)
-                    : Math.min(38, height * .24, widthLoss * .5);
-                paddingY = rowExtra = Math.min(3, heightTrim * .1);
-                setStyleVarIfChanged(main, '--bbgl-title-height-trim', `${heightTrim}px`);
-                setStyleVarIfChanged(main, '--bbgl-stat-padding-y', `${paddingY}px`);
-                setStyleVarIfChanged(main, '--bbgl-stat-row-extra', `${rowExtra}px`);
-                cardHeight -= heightTrim;
-            }
-            // Measure every column first, then write every --bbgl-t-star. Interleaving them made each
-            // column's reads force a full recalc + layout for the previous column's write.
-            Perf.end('titles:main');
-            Perf.start('titles:cols');
-            const starSizes = [];
-            main.querySelectorAll('.bbgl-titles-corner-col').forEach(col => {
-                const label = col.querySelector('.bbgl-title-block-label');
-                const row = col.querySelector('.bbgl-title-star-row');
-                if (!label || !row) return;
-                const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-                const labelHeight = label.offsetHeight;
-                const colStyle = getComputedStyle(col);
-                const padY = paddingY !== null ? paddingY : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-padding-y')) || 0);
-                const extra = rowExtra !== null ? rowExtra : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-row-extra')) || 0);
-                // Stars per row and rows per block: 5 x 2, or 4 + 4 + 2 in a narrow expanded panel
-                // (--bbgl-t-star-cols/-rows, 04-section-iii-styles.js).
-                const cols = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-cols')) || 5;
-                const rows = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-rows')) || 2;
-                // Board padding top and bottom and the gap between the two boards, as star fractions
-                // (--bbgl-t-star-pad-top-k/-bottom-k/-mid-k; only the narrow layout sets them).
-                const kOf = name => parseFloat(colStyle.getPropertyValue(name)) || 0;
-                const padYK = kOf('--bbgl-t-star-pad-top-k') + kOf('--bbgl-t-star-pad-bottom-k');
-                const vertical = (cardHeight - labelHeight * 2 - 7 - padY * 4 - extra * 2 * (rows - 1)) /
-                    ((expanded ? 3.8 : 4) * rows / 2 + 2 * padYK + kOf('--bbgl-t-star-mid-k'));
-                const emblemScale = parseFloat(colStyle.getPropertyValue('--bbgl-t-emblem-scale')) || 1.12;
-                // The grid reserves clearance outside the plate's 3px overhang.
-                // Board side padding of padK x the star on each side (--bbgl-t-star-pad-k).
-                const padK = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-pad-k')) || 0;
-                const horizontal = (col.clientWidth - gap * (cols - 1)) / (cols * emblemScale + 2 * padK);
-                starSizes.push([col, `${Math.max(1, Math.min(vertical, horizontal))}px`]);
-            });
-            starSizes.forEach(([col, size]) => setStyleVarIfChanged(col, '--bbgl-t-star', size));
-            Perf.end('titles:cols');
-        }
+        // Star size and the board's inner layout are pure CSS (container queries on .bbgl-tb-emblems).
         Perf.start('titles:ready');
         // Not settled yet if any stat block still measures 0x0 — achRefreshPageDom()'s retry loop
         // keys off this to re-run the pass on the next frame.
-        for (const block of document.querySelectorAll('.bbgl-title-block')) {
+        for (const block of document.querySelectorAll('.bbgl-tb-group')) {
             if (!(block.offsetWidth > 0) || !(block.offsetHeight > 0)) {
                 Perf.end('titles:ready');
                 return false;
@@ -2017,6 +1960,13 @@
     // itself — the "certain padding off the bottom" a bottom-anchored bar sits at. Overridable per
     // mode with --bbgl-t-rank-floor.
     const RANK_ASSEMBLY_FLOOR = 5;
+
+    // How far above the groove's top the rank names' floor line sits (fitRankNames).
+    const RANK_NAME_TICK_REF = 2;
+
+    // Extra lift for the rank names off the ticks. Applied to both their floor and their ceiling,
+    // so it moves them without changing their size.
+    const RANK_NAME_RAISE = 3.5;
 
     // Reference bias (0-1, card-bottoms to page-bottom) used ONLY to measure the label-to-groove
     // spacing before the real placement happens — moving the groove to reposition the bar would
@@ -2168,15 +2118,10 @@
         const page = document.querySelector('.bbgl-titles-page');
         const scale = page && page.querySelector('.bbgl-rank-scale');
         const line = scale && scale.querySelector('.bbgl-rank-line');
-        const lowerCards = page && page.querySelectorAll('.bbgl-titles-corner-col > .bbgl-title-block:last-child');
-        if (!page || !scale || !line || !lowerCards || lowerCards.length !== 2 || !(page.clientHeight > 0)) return false;
+        if (!page || !scale || !line || !(page.clientHeight > 0)) return false;
 
-        const cardBottoms = Array.from(lowerCards, card => {
-            const top = titleLayoutTopWithin(card, page);
-            return top === null ? null : top + card.offsetHeight + titleTranslateYWithin(card, page);
-        });
         const scaleTop = titleLayoutTopWithin(scale, page);
-        if (cardBottoms.some(v => v === null) || scaleTop === null || !(scale.offsetHeight > 0)) return false;
+        if (scaleTop === null || !(scale.offsetHeight > 0)) return false;
 
         const paddingBottom = parseFloat(getComputedStyle(page).paddingBottom) || 0;
         // Card growth may occupy the gap without moving the rank cluster's reference bounds.
@@ -2256,10 +2201,7 @@
         // Compact mode compresses the live marker slightly and spends the room on separation from
         // the cards above; CSS owns the amount, this just keeps the ceiling/floor clamps authoritative.
         const requestedNudge = parseFloat(getComputedStyle(scale).getPropertyValue('--bbgl-t-rank-nudge-y')) || 0;
-        const expanded = page.closest('#bbgl-panel')?.classList.contains('bbgl-expanded');
-        const main = expanded && page.querySelector('.bbgl-titles-main');
-        const heightTrim = main ? parseFloat(getComputedStyle(main).getPropertyValue('--bbgl-title-height-trim')) || 0 : 0;
-        drop += requestedNudge - Math.min(7, heightTrim * .18);
+        drop += requestedNudge;
         drop = Math.max(drop, availableTop - blockTop);
         drop = Math.min(drop, availableBottom - assemblyFloor - blockBottom);
 
@@ -2288,18 +2230,18 @@
         const titlesMove = (line.offsetHeight / 2 - labelGap + labelDrop) - (Number.isFinite(titlesYNow) ? titlesYNow : -20);
         const layoutTop = el => rankLayoutBox(el, page)?.top ?? null;
         const lineTopNow = layoutTop(line);
-        const tickTops = [
-            line.querySelector('.bbgl-rank-tick.is-milestone'),
-            line.querySelector('.bbgl-rank-tick:not(.is-milestone):not(.is-live)')
-        ].filter(Boolean).map(layoutTop).filter(v => v !== null);
-        const floorAt = Math.min(lineTopNow, ...tickTops) + lineMove;
-        const cardsAbove = cardBottoms.filter(v => v < floorAt);
+        // Names rest off a fixed line RANK_NAME_TICK_REF above the groove, not the drawn ticks, so
+        // tick height and placement never resize the names.
+        // --bbgl-t-rank-name-drop lowers the names (floor and ceiling together, so size is kept) where a
+        // mode's shorter ticks would otherwise leave a wider gap under them.
+        const nameRaise = RANK_NAME_RAISE - (parseFloat(getComputedStyle(scale).getPropertyValue('--bbgl-t-rank-name-drop')) || 0);
+        const floorAt = lineTopNow - RANK_NAME_TICK_REF - nameRaise + lineMove;
         const scaleCS = getComputedStyle(scale);
         const cssPx = (name, fallback) => { const v = parseFloat(scaleCS.getPropertyValue(name)); return Number.isFinite(v) ? v : fallback; };
         const nameCeil = cssPx('--bbgl-t-rank-name-ceil', RANK_NAME_CEIL);
         const nameFloor = cssPx('--bbgl-t-rank-name-floor', RANK_NAME_FLOOR);
         const nameMax = cssPx('--bbgl-t-rank-name-max', Infinity);
-        const ceilAt = (cardsAbove.length ? Math.max(...cardsAbove) : availableTop) + nameCeil;
+        const ceilAt = scaleTop + nameCeil - nameRaise;
         const restAt = floorAt - nameFloor;
         const lineLeft = rankLayoutBox(line, page)?.left ?? null;
         const names = titleEls.map(el => {
@@ -2383,7 +2325,9 @@
         setStyleVarIfChanged(scale, '--bbgl-t-title-slot-w', `${slotWidth.toFixed(3)}px`);
         if (lineLeft !== null && fullH > 0) {
             names.forEach(it => {
-                setStyleVarIfChanged(it.el, '--rank-name-x', `${it.x.toFixed(3)}px`);
+                // Every slot, name or lock, stays centred on its tick. The fit pass still sizes the
+                // names, but its sideways drift is not applied.
+                setStyleVarIfChanged(it.el, '--rank-name-x', '0px');
                 if (!it.art || it.bottom === null || !it.ratio) return;
                 setStyleVarIfChanged(it.art, '--rank-name-fit-h', `${it.h.toFixed(3)}px`);
                 const target = sharedBase - it.lift * it.h;
@@ -2431,7 +2375,7 @@
         // painted one or two frames of the old layout first). One delivery carries every entry, so
         // this is still one pass per batch, and a pass that changes nothing writes nothing.
         runtime.titleFrameResizeObserver = new ResizeObserver(() => layoutTitlesPageGeometry());
-        document.querySelectorAll('.bbgl-title-block, .bbgl-titles-page, .bbgl-rank-scale, .bbgl-rank-notch-label, .bbgl-rank-knob')
+        document.querySelectorAll('.bbgl-titles-page, .bbgl-rank-scale, .bbgl-rank-notch-label, .bbgl-rank-knob')
             .forEach(el => runtime.titleFrameResizeObserver.observe(el));
     }
 

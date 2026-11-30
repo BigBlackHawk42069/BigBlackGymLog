@@ -1913,6 +1913,12 @@
     --rank-scale: 1.04;
 }
 
+/* Silver shields match the other plates' width; their extra height overflows the row. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque.finish-silver .bbgl-rank-notch-label {
+    width: 100cqw;
+    height: calc(100cqw / var(--rank-ar));
+}
+
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-emblem {
     position: absolute;
     inset: 0;
@@ -2889,11 +2895,11 @@
         POPOUT: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="24" height="24" class="bbgl-native-icon">${ASSETS.GRADIENT}<path fill="url(#bbgl_silver_grad)" d="M12,12H6V6h6ZM4.5,6.621V4.5H6.621L4.061,1.939,6,0H0V6L1.939,4.061ZM6.621,13.5H4.5V11.379L1.939,13.94,0,12v6H6L4.061,16.06ZM13.5,11.379V13.5H11.379l2.561,2.56L12,18h6V12l-1.94,1.94L13.5,11.379ZM12,0l1.94,1.939L11.379,4.5H13.5V6.621l2.56-2.561L18,6V0Z"></path></svg>`,
         COMPRESS: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="24" height="24" class="bbgl-native-icon">${ASSETS.GRADIENT}<g transform="translate(1290 304)"><path fill="url(#bbgl_silver_grad)" d="M-1277-291h6l-1.939,1.939,1.561,1.561-2.121,2.12-1.561-1.561L-1277-285Zm-9.94,4.06-1.561,1.561-2.12-2.12,1.561-1.561L-1291-291h6v6ZM-1284-292v-6h6v6Zm7-7v-6l1.939,1.94,1.561-1.561,2.121,2.121-1.561,1.561L-1271-299Zm-14,0,1.939-1.939-1.561-1.561,2.12-2.121,1.561,1.561L-1285-305v6Z"></path></g></svg>`,
         CHART_ALL: `<svg viewBox="0 -0.5 46 60" fill="none"><line x1="8" y1="40" x2="8" y2="30" stroke="#536e8c" stroke-width="9" stroke-linecap="round"/><line x1="18" y1="40" x2="18" y2="30" stroke="#a64d42" stroke-width="9" stroke-linecap="round"/><line x1="29" y1="40" x2="29" y2="30" stroke="#b88645" stroke-width="9" stroke-linecap="round"/><line x1="39" y1="40" x2="39" y2="30" stroke="#547d51" stroke-width="9" stroke-linecap="round"/><text x="23" y="57" text-anchor="middle" font-family="'Fjalla One', Arial Narrow, sans-serif" font-size="12" fill="#e6e6e6">All-Time</text></svg>`,
-        LEDGER: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="18" height="20" rx="2" fill="none"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>`,
-        GRAPH: `<svg viewBox="0 0 24 24"><path d="M3,12 L7,16 L13,6 L18,14 L22,8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-        STICKERBOOK: `<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5" fill="none"/><circle cx="12" cy="5.5" r="3.5" fill="none"/><circle cx="18" cy="10" r="3.5" fill="none"/><circle cx="16" cy="17" r="3.5" fill="none"/><circle cx="8" cy="17" r="3.5" fill="none"/><circle cx="6" cy="10" r="3.5" fill="none"/></svg>`,
-        LIBRARY: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="5" height="16" rx="1" fill="none"/><rect x="6" y="2.5" width="5.5" height="19.5" rx="1" fill="none"/><rect x="17.8" y="8" width="5.5" height="14" rx="1" fill="none" transform="rotate(-18 17.8 22)"/></svg>`,
-        ACHIEVEMENTS: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" fill="none"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" fill="none"></path><path d="M4 22h16" fill="none"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" fill="none"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" fill="none"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="none"></path></svg>`,
+        LEDGER: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="18" height="20" rx="2" fill="none"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>`,
+        GRAPH: `<svg viewBox="1.5 0 22 22"><path d="M3,12 L7,16 L13,6 L18,14 L22,8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        STICKERBOOK: `<svg viewBox="1.5 0.75 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5" fill="none"/><circle cx="12" cy="5.5" r="3.5" fill="none"/><circle cx="18" cy="10" r="3.5" fill="none"/><circle cx="16" cy="17" r="3.5" fill="none"/><circle cx="8" cy="17" r="3.5" fill="none"/><circle cx="6" cy="10" r="3.5" fill="none"/></svg>`,
+        LIBRARY: `<svg viewBox="0 0.24 24.03 24.03" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="5" height="16" rx="1" fill="none"/><rect x="6" y="2.5" width="5.5" height="19.5" rx="1" fill="none"/><rect x="17.8" y="8" width="5.5" height="14" rx="1" fill="none" transform="rotate(-18 17.8 22)"/></svg>`,
+        ACHIEVEMENTS: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" fill="none"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" fill="none"></path><path d="M4 22h16" fill="none"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" fill="none"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" fill="none"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="none"></path></svg>`,
         PASTE: `<svg viewBox="0 0 24 24"><path d="M19,20H5V4H7V7H17V4H19M12,2A1,1 0 0,1 13,3A1,1 0 0,1 12,4A1,1 0 0,1 11,3A1,1 0 0,1 12,2M19,2H14.82C14.4,0.84 13.3,0 12,0C10.7,0 9.6,0.84 9.18,2H5A2,2 0 0,0 3,4V20A2,2 0 0,0 5,22H19A2,2 0 0,0 21,20V4A2,2 0 0,0 19,2Z"/></svg>`,
         CHECK: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17 4 12" fill="none"/></svg>`,
         // Titles page — one shared crown for all 40 stat-title tiers, derived from LOGO_PATH's
@@ -4662,7 +4668,7 @@
                     }
                     .bbgl-tooltip-emblem .bbgl-stat-emblem {
                         width: 36px;
-                        height: 27px;
+                        height: 24px;
                         transform: none;
                     }
                     .bbgl-tooltip-emblem.ach-stat-str { --bbgl-t-win-color: #3264c6; }
@@ -5174,20 +5180,33 @@
                         fill: currentColor;
                     }
 
-                    #bbgl-graph-toggle,
-                    #bbgl-graph-toggle svg,
-                    #bbgl-library-toggle,
-                    #bbgl-library-toggle svg,
-                    #bbgl-sticker-toggle,
-                    #bbgl-sticker-toggle svg {
-                        width: 14px;
-                        height: 14px;
+                    /* The five view icons share one size per mode (--bbgl-view-icon). Each icon's viewBox
+                       is cropped square to its own drawn extent (ICONS, top of this file), so at one size
+                       they all fill it the same way. */
+                    #bbgl-panel {
+                        --bbgl-view-icon: 14px;
+                    }
+
+                    /* The cropped viewBoxes end exactly at the strokes' outer edge, so let the edge
+                       pixels paint past it instead of being clipped. */
+                    :is(#bbgl-ledger-toggle, #bbgl-graph-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle) svg {
+                        overflow: visible;
                     }
 
                     #bbgl-ledger-toggle,
                     #bbgl-ledger-toggle svg,
+                    #bbgl-graph-toggle,
+                    #bbgl-graph-toggle svg,
                     #bbgl-achievements-toggle,
                     #bbgl-achievements-toggle svg,
+                    #bbgl-library-toggle,
+                    #bbgl-library-toggle svg,
+                    #bbgl-sticker-toggle,
+                    #bbgl-sticker-toggle svg {
+                        width: var(--bbgl-view-icon);
+                        height: var(--bbgl-view-icon);
+                    }
+
                     #bbgl-copy-btn,
                     #bbgl-copy-btn svg {
                         width: 13.5px;
@@ -5220,25 +5239,8 @@
                         transform: scale(1.15);
                     }
 
-                    .bbgl-expanded #bbgl-ledger-toggle {
-                        width: 15.5px;
-                        height: 15.5px;
-                    }
-
-                    .bbgl-expanded #bbgl-graph-toggle {
-                        width: 16px;
-                        height: 15px;
-                    }
-
-                    .bbgl-expanded #bbgl-achievements-toggle {
-                        width: 15.5px;
-                        height: 15.5px;
-                    }
-
-                    .bbgl-expanded #bbgl-library-toggle,
-                    .bbgl-expanded #bbgl-sticker-toggle {
-                        width: 16px;
-                        height: 15px;
+                    #bbgl-panel.bbgl-expanded {
+                        --bbgl-view-icon: 16px;
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-copy-btn {
@@ -5247,11 +5249,19 @@
                         right: 10px;
                     }
 
+                    #bbgl-panel.bbgl-mode-page {
+                        --bbgl-view-icon: clamp(14.5px, calc(14.5px + 3.5px * var(--bbgl-page-t)), 18px);
+                    }
+
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-toggle,
                     #bbgl-panel.bbgl-mode-page #bbgl-graph-toggle,
                     #bbgl-panel.bbgl-mode-page #bbgl-achievements-toggle,
                     #bbgl-panel.bbgl-mode-page #bbgl-library-toggle,
-                    #bbgl-panel.bbgl-mode-page #bbgl-sticker-toggle,
+                    #bbgl-panel.bbgl-mode-page #bbgl-sticker-toggle {
+                        width: var(--bbgl-view-icon);
+                        height: var(--bbgl-view-icon);
+                    }
+
                     #bbgl-panel.bbgl-mode-page #bbgl-copy-btn {
                         width: clamp(14.5px, calc(14.5px + 3.5px * var(--bbgl-page-t)), 18px);
                         height: clamp(14.5px, calc(14.5px + 3.5px * var(--bbgl-page-t)), 18px);
@@ -6462,6 +6472,16 @@
                        icon row sits in the same place whichever page is open. Declared on the band
                        itself so the content padding that also reads --bbgl-toolbar-pad is untouched. */
                     @container bbgl-page (max-width:385px) {
+                        /* Narrowest page step: a slightly taller plaque; the cluster stacks and emblems follow it. */
+                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-board {
+                            --bbgl-tb-ph-add: 5px;
+                        }
+
+                        /* Narrowest page step: the view icons a little smaller. */
+                        #bbgl-panel.bbgl-mode-page #bbgl-toolbar {
+                            --bbgl-view-icon: 12px;
+                        }
+
                         #bbgl-panel.bbgl-mode-page #bbgl-toolbar {
                             --bbgl-toolbar-pad: 8px;
                             --bbgl-toolbar-gap: 8px;
@@ -11461,24 +11481,16 @@
                         font-size: clamp(12px, calc(12px + 5.5px * var(--bbgl-dock-t)), 17.5px) !important;
                     }
 
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-ledger-toggle,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-achievements-toggle,
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-copy-btn,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-ledger-toggle svg,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-achievements-toggle svg,
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-copy-btn svg {
                         width: 15.5px !important;
                         height: 15.5px;
                     }
 
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-graph-toggle,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-library-toggle,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sticker-toggle,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-graph-toggle svg,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-library-toggle svg,
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sticker-toggle svg {
-                        width: 16px !important;
-                        height: 16px !important;
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) :is(#bbgl-ledger-toggle, #bbgl-graph-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle),
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) :is(#bbgl-ledger-toggle, #bbgl-graph-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle) svg {
+                        width: var(--bbgl-view-icon) !important;
+                        height: var(--bbgl-view-icon) !important;
                     }
 
                     /* Below a 380px screen the expanded band's gaps are already at their floor, so the
@@ -11491,22 +11503,8 @@
                             --bbgl-toolbar-gap: clamp(7px, calc(9px + (100vw - 380px) * .034), 9px);
                         }
 
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-ledger-toggle,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-achievements-toggle,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-ledger-toggle svg,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-achievements-toggle svg {
-                            width: clamp(12.5px, calc(15.5px + (100vw - 380px) * .05), 15.5px) !important;
-                            height: clamp(12.5px, calc(15.5px + (100vw - 380px) * .05), 15.5px) !important;
-                        }
-
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-graph-toggle,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-library-toggle,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sticker-toggle,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-graph-toggle svg,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-library-toggle svg,
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sticker-toggle svg {
-                            width: clamp(13px, calc(16px + (100vw - 380px) * .05), 16px) !important;
-                            height: clamp(13px, calc(16px + (100vw - 380px) * .05), 16px) !important;
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) {
+                            --bbgl-view-icon: clamp(13px, calc(16px + (100vw - 380px) * .05), 16px);
                         }
                     }
 
@@ -12269,6 +12267,8 @@
                             --bbgl-t-rank-h: 53.5px;
                             --bbgl-t-rank-floor: 3px;
                             --bbgl-t-rank-name-max: 46px;
+                            /* Shorter ticks than the widest step: drop the names by the difference. */
+                            --bbgl-t-rank-name-drop: 3.4px;
                             --bbgl-t-rank-tag-pad-x: 2.5px;
                             --bbgl-t-rank-tag-cut: 1.1146px;
                             --bbgl-t-display-w: 23.5px;
@@ -12339,6 +12339,8 @@
                             --bbgl-t-rank-h: 56.4px;
                             --bbgl-t-rank-floor: 4px;
                             --bbgl-t-rank-name-max: 50px;
+                            /* Shorter ticks than the widest step: drop the names by the difference. */
+                            --bbgl-t-rank-name-drop: 3.4px;
                             --bbgl-t-rank-tag-pad-x: 2.69117px;
                             --bbgl-t-rank-tag-cut: 1.3456px;
                             --bbgl-t-display-w: 23.5px;
@@ -14144,6 +14146,14 @@
                         background: var(--bbgl-t-tick-color);
                     }
 
+                    /* Ticks rest on the groove (bottom: 0 above). This overrides the level tooltip's
+                       track (.bbgl-tooltip-rank-track), which shares the class and sets its own top
+                       and transform. */
+                    .bbgl-rank-line .bbgl-rank-tick {
+                        top: auto;
+                        transform: none;
+                    }
+
                     .bbgl-rank-tick:is(.is-milestone, .is-live) {
                         height: calc(var(--bbgl-t-tick-h) * var(--bbgl-t-tick-draw-tall));
                     }
@@ -15431,6 +15441,362 @@ ${TITLE_PLAQUE_CSS}
                         letter-spacing: .04em;
                         pointer-events: none;
                         z-index: 5;
+                    }
+
+                    /* Titles board. .bbgl-titles-board's own box IS the boundary: no padding, border
+                       or margin, and the plaque and emblems fill it edge to edge. The page grid and
+                       rank track keep their own rules above; nothing here touches them.
+                       --bbgl-tb-side insets the box from the page sides, --bbgl-tb-bottom lifts its
+                       bottom edge, and --bbgl-tb-gap is the space between the plaque and the emblems. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-board {
+                        container: bbgl-tb-board / size;
+                        position: relative;
+                        isolation: isolate;
+                        display: grid;
+                        grid-template-columns: minmax(0, var(--bbgl-tb-emblem-share, 3fr)) minmax(0, var(--bbgl-tb-plaque-share, 4fr)) minmax(0, var(--bbgl-tb-emblem-share, 3fr));
+                        grid-template-rows: minmax(0, 1fr);
+                        column-gap: var(--bbgl-tb-gap, 10px);
+                        --bbgl-tb-plaque-scale: .9;
+                        margin: 0 var(--bbgl-tb-side, 6px) var(--bbgl-tb-bottom, 0px);
+                        padding: 0;
+                        border: 0;
+                        min-width: 0;
+                        min-height: 0;
+                        overflow: visible;
+                    }
+
+                    /* The board splits into emblems | plaque | emblems by --bbgl-tb-emblem-share :
+                       --bbgl-tb-plaque-share (3fr : 4fr : 3fr; keep -plaque-frac equal to the plaque's
+                       share). The plaque keeps its shape, centred both ways in its column: full board height at a locked
+                       ratio, or the column's width if that runs out first, times -plaque-scale. */
+                    /* Two independent layers, neither sized off the other. The board fills the top
+                       row (--bbgl-tb-board-fr against --bbgl-tb-rest-fr), the same 78 : 22 split as
+                       before. The rank track is pinned to the page's bottom and spans both rows at
+                       its own height, --bbgl-tb-rank-h, so it can grow up behind the board without
+                       moving it, and the board can overflow over it without moving the names, which
+                       size only off the track (layoutRankBarCenter). */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-page {
+                        --bbgl-tb-board-fr: 78fr;
+                        --bbgl-tb-rest-fr: 22fr;
+                        --bbgl-tb-rank-h: 56px;
+                        grid-template-rows: minmax(0, var(--bbgl-tb-board-fr)) minmax(0, var(--bbgl-tb-rest-fr));
+                    }
+
+                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-titles-page {
+                        --bbgl-tb-rank-h: 40px;
+                    }
+
+                    #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page {
+                        --bbgl-tb-rank-h: 64px;
+                        --bbgl-tb-board-fr: 82fr;
+                        --bbgl-tb-rest-fr: 18fr;
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-page > .bbgl-titles-board {
+                        grid-row: 1;
+                        grid-column: 1;
+                        z-index: 1;
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-page > .bbgl-rank-track {
+                        grid-row: 1 / -1;
+                        grid-column: 1;
+                        align-self: end;
+                        height: var(--bbgl-tb-rank-h);
+                        min-height: 0;
+                    }
+
+                    /* Every mode: the plaque is height-limited, so its 40% column left wide
+                       empty margins. Here its column is exactly the plaque's width and the two sides
+                       split everything else, so the clusters sit next to it and get the room. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-board {
+                        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-plaque {
+                        --bbgl-tb-plaque-ratio: 1.05;
+                        --bbgl-tb-plaque-max-w: calc((100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-frac, .4));
+                        align-self: center;
+                        justify-self: center;
+                        height: calc(min(100cqh, calc(var(--bbgl-tb-plaque-max-w) / var(--bbgl-tb-plaque-ratio))) * var(--bbgl-tb-plaque-scale));
+                        aspect-ratio: var(--bbgl-tb-plaque-ratio);
+                        min-width: 0;
+                        min-height: 0;
+                        display: flex;
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-plaque > .bbgl-titles-center {
+                        width: 100%;
+                        height: 100%;
+                        max-width: none;
+                        margin: 0;
+                        transform: none;
+                        grid-column: auto;
+                        align-self: stretch;
+                        justify-self: stretch;
+                    }
+
+                    /* Emblems: the area changes shape, the emblems keep theirs. The star size is the
+                       largest that fits the area for the current arrangement, in star units:
+                       square cells of .657, every gap and tray reach k (.25 here), k of padding above
+                       and below the stack and at least .3 between the two groups. Across: 5 cells +
+                       4 gaps + 2 reaches = 4.785; down: 2 groups of 1.564 + .5 padding + .3 = 3.93. */
+                    /* Registered so it computes to px where it is declared (.bbgl-tb-emblems, whose cq
+                       units still resolve against the board) and inherits as that length, instead of
+                       re-resolving against the emblem area. It repeats the plaque's height formula, so
+                       the stacks match the plaque whether it is height- or width-limited. */
+                    @property --bbgl-tb-stack-h {
+                        syntax: '<length>';
+                        inherits: true;
+                        initial-value: 0px;
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-emblems {
+                        --bbgl-tb-stack-h: calc(min(100cqh, calc((100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-hfrac, var(--bbgl-tb-plaque-frac, .4)) / 1.05)) * var(--bbgl-tb-plaque-scale, .9));
+                        container: bbgl-tb / size;
+                        min-width: 0;
+                        min-height: 0;
+                        display: grid;
+                        place-items: center;
+                    }
+
+                    /* Each emblem area reaches --bbgl-tb-out further out into the board's outer margin
+                       (its inner edge, toward the plaque, stays put), so the clusters can grow
+                       outward. The area is the container the star size reads, so it counts. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-emblems:first-child {
+                        margin-left: calc(var(--bbgl-tb-out, 0px) * -1);
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-emblems:last-child {
+                        margin-right: calc(var(--bbgl-tb-out, 0px) * -1);
+                    }
+
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-titles-board {
+                        --bbgl-tb-out: 5px;
+                    }
+
+                    /* Each side's stack is the plaque's height (the board's height times
+                       -plaque-scale, while the plaque is height-limited), with the top cluster at the
+                       top and the bottom one at the bottom, so their edges line up with the plaque's.
+                       --bbgl-tb-stack-h is that height; the stars fit inside it. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-groups {
+                        --bbgl-t-star: min(calc(100cqw / 4.785), calc(var(--bbgl-tb-stack-h) / 3.93));
+                        --bbgl-t-emblem-scale: 1;
+                        --bbgl-tb-gap-k: .25;
+                        display: grid;
+                        box-sizing: border-box;
+                        height: var(--bbgl-tb-stack-h);
+                        /* Insets the clusters by their tray's reach, so the trays' outer edges (not the
+                           emblems) line up with the plaque's top and bottom. Padding, so the star size
+                           (set from -stack-h) is unaffected. */
+                        padding-block: calc(var(--bbgl-t-star) * (var(--bbgl-tb-gap-k) + var(--bbgl-tb-pull, 0)));
+                        row-gap: calc(var(--bbgl-t-star) * .3);
+                        justify-content: center;
+                        align-content: space-between;
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group {
+                        position: relative;
+                        isolation: isolate;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                    }
+
+                    /* Recessed tray and neon rim behind each cluster. Both are pseudo-elements set
+                       one emblem gap (--bbgl-tb-gap-k x the star) outside the group's box. Every
+                       emblem fills the same square cell, so one value serves every gap and margin, so they paint into the gaps and
+                       never change the emblem size. --bbgl-tb-neon (0-1) fades the rim. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::before,
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::after {
+                        content: '';
+                        position: absolute;
+                        inset: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k) * -1);
+                        border-radius: var(--bbgl-tb-tray-radius, 5px);
+                        pointer-events: none;
+                        z-index: -1;
+                    }
+
+                    /* The old cluster backplate's brushed-metal plate (stat-tinted glow, angled sheen,
+                       bevelled edges), minus its label notch and rivets. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::before {
+                        background:
+                            radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--bbgl-t-win-color) 16%, transparent), transparent 75%),
+                            linear-gradient(115deg, #121619 0%, #1c2226 18%, #2b3339 24%, #1c2227 32%, #14181b 49%, #20272b 72%, #2e353b 78%, #151b1f 100%);
+                        box-shadow:
+                            inset 0 1px 0 #c4cdd16b,
+                            inset 1px 0 0 #9aa6ad38,
+                            inset -1px 0 0 #10161980,
+                            inset 0 -1px 0 #c4cdd16b;
+                    }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::after {
+                        border: 1px solid color-mix(in srgb, var(--bbgl-t-win-color) 70%, #fff);
+                        box-shadow:
+                            0 0 4px color-mix(in srgb, var(--bbgl-t-win-color) 70%, transparent),
+                            inset 0 0 4px color-mix(in srgb, var(--bbgl-t-win-color) 45%, transparent);
+                        opacity: var(--bbgl-tb-neon, .7);
+                    }
+
+                    .bbgl-tb-group.ach-stat-str { --bbgl-t-win-color: #3264c6; }
+                    .bbgl-tb-group.ach-stat-def { --bbgl-t-win-color: #dc3912; }
+                    .bbgl-tb-group.ach-stat-spd { --bbgl-t-win-color: #ff9900; }
+                    .bbgl-tb-group.ach-stat-dex { --bbgl-t-win-color: #109618; }
+
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-stars {
+                        display: grid;
+                        grid-template-columns: repeat(5, calc(var(--bbgl-t-star) * .657));
+                        column-gap: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k));
+                        row-gap: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k));
+                    }
+
+                    /* Compact and expanded: k = .14, so across 4.125 and down 3.49 star units, and the
+                       clusters may reach --bbgl-tb-out (5px) past their area into the outer margin. */
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-groups {
+                        --bbgl-t-star: min(calc(100cqw / 4.125), calc(var(--bbgl-tb-stack-h) / 3.49));
+                        --bbgl-tb-gap-k: .14;
+                    }
+
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-stars {
+                        column-gap: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k));
+                        row-gap: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k));
+                    }
+
+                    /* Compact: a smaller plaque cap that hands width
+                       to the two emblem sides (the stacks read the same var, so they stay aligned). */
+                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-titles-board {
+                        --bbgl-tb-plaque-frac: .34;
+                        --bbgl-tb-plaque-hfrac: .4;
+                    }
+
+                    /* Compact squeeze test: the plaque keeps the height a .4 cap gave it
+                       (--bbgl-tb-plaque-hfrac) but only the .34 cap's width, so it and its art are
+                       narrowed instead of shrunk. */
+                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-tb-plaque {
+                        aspect-ratio: auto;
+                        height: calc(min(100cqh, calc((100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-hfrac) / var(--bbgl-tb-plaque-ratio))) * var(--bbgl-tb-plaque-scale));
+                        width: calc(min(100cqh * var(--bbgl-tb-plaque-ratio), (100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-frac)) * var(--bbgl-tb-plaque-scale));
+                    }
+
+                    /* The rank plate keeps its own aspect ratio (--rank-ar, 04-section-iii-plaque.js),
+                       so it gets the same squeeze: frac / hfrac, the plaque's width over the width
+                       its height would normally give it. */
+                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
+                        --bbgl-tb-squeeze: calc(var(--bbgl-tb-plaque-frac) / var(--bbgl-tb-plaque-hfrac));
+                        width: calc(min(100cqw, 100cqh * var(--rank-ar) * var(--bbgl-tb-squeeze)) * var(--rank-scale, 1));
+                        height: calc(min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze))) * var(--rank-scale, 1));
+                    }
+
+
+                    /* Cells are .657 star square: the emblems' shared 42 x 42 viewBox at the scale the
+                       original 64-unit one drew at.
+                       The star-unit sums above still count .9-tall cells, so the emblem size is
+                       unchanged and the freed height goes to the space between the clusters. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star {
+                        width: calc(var(--bbgl-t-star) * .657);
+                        height: calc(var(--bbgl-t-star) * .657);
+                        flex: none;
+                    }
+
+                    /* Emblem art drawn at --bbgl-tb-art-scale (this replaces the base 1.05 scale, at
+                       which the art exactly fills its cell), so the cells, gaps and trays keep their
+                       size and the art just gets more room around it. */
+                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-stars .bbgl-stat-emblem {
+                        transform: scale(var(--bbgl-tb-art-scale, 1));
+                    }
+
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-groups {
+                        --bbgl-tb-art-scale: .97;
+                    }
+
+                    /* Expanded, narrowing: the plaque keeps its full height (-ph, 90% of the board) and
+                       gives up width first, squeezing from its normal 1.05 shape down to
+                       --bbgl-tb-squeeze-min of it, so the emblem sides keep the width their full-size
+                       clusters need (1.182 x -ph, less the outward reach). Past that the plaque holds and
+                       the clusters shrink, until the 4 + 4 + 2 stack below takes over. The stacks use the
+                       same -ph so the trays stay aligned. */
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-titles-board {
+                        --bbgl-tb-squeeze-min: .85;
+                    }
+
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-plaque {
+                        --bbgl-tb-ph: calc(100cqh * var(--bbgl-tb-plaque-scale, .9) + var(--bbgl-tb-ph-add, 0px));
+                        aspect-ratio: auto;
+                        height: var(--bbgl-tb-ph);
+                        width: clamp(calc(var(--bbgl-tb-ph) * 1.05 * var(--bbgl-tb-squeeze-min)), calc(100cqw - 2 * var(--bbgl-tb-gap, 10px) - 2 * (var(--bbgl-tb-ph) * 1.182 - var(--bbgl-tb-out, 0px))), calc(var(--bbgl-tb-ph) * 1.05));
+                    }
+
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-emblems {
+                        --bbgl-tb-stack-h: calc(100cqh * var(--bbgl-tb-plaque-scale, .9) + var(--bbgl-tb-ph-add, 0px));
+                    }
+
+                    /* Narrow expanded panel: each stat's stars go 4 + 4 + 2 (last two centred). Across:
+                       4 cells + 3 gaps + 2 reaches = 3.328 star units; down: 2 groups of 2.251 + .28
+                       padding + .3 = 5.082. */
+                    @container bbgl-panel (max-width: 450px) {
+                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-emblems > .bbgl-tb-groups {
+                            --bbgl-t-star: calc(min(calc(100cqw / 3.328), calc(var(--bbgl-tb-stack-h) / 5.082)) * var(--bbgl-tb-fit, .93));
+                        }
+
+                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-stars {
+                            grid-template-columns: repeat(4, calc(var(--bbgl-t-star) * .657));
+                        }
+
+                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(9) {
+                            grid-column: 2;
+                        }
+
+                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
+                            grid-column: 3;
+                        }
+                    }
+
+                    /* Page mode: the two clusters on each side sit --bbgl-tb-pull (x the star) further in
+                       from the plaque's top and bottom, toward the middle. */
+                    #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-groups {
+                        --bbgl-tb-pull: .07;
+                    }
+
+                    /* Widest page step: the board sits 3px higher (paint-only), evening its gap to the
+                       toolbar above with its gap to the rank lettering below. */
+                    @container bbgl-page (min-width: 784px) {
+                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page > .bbgl-titles-board {
+                            translate: 0 var(--bbgl-tb-lift, -3px);
+                        }
+                    }
+
+                    /* Narrowest page mode: the same 4 + 4 + 2 stack. */
+                    @container bbgl-page (max-width: 385px) {
+                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-emblems > .bbgl-tb-groups {
+                            /* Larger than the other steps' .93: the extra size comes out of the gap between
+                               the two trays, since the stack height is fixed. */
+                            --bbgl-tb-fit: .952;
+                            --bbgl-t-star: calc(min(calc(100cqw / 3.328), calc(var(--bbgl-tb-stack-h) / 5.082)) * var(--bbgl-tb-fit, .93));
+                        }
+
+                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars {
+                            grid-template-columns: repeat(4, calc(var(--bbgl-t-star) * .657));
+                        }
+
+                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(9) {
+                            grid-column: 2;
+                        }
+
+                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
+                            grid-column: 3;
+                        }
+                    }
+
+                    /* The rank plate squeezes with the plaque down to the same limit, then scales. */
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
+                        height: calc(min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze-min, .85))) * var(--rank-scale, 1));
+                        width: calc(min(100cqw, min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze-min, .85))) * var(--rank-ar)) * var(--rank-scale, 1));
+                    }
+
+                    /* Expanded: the whole cluster (cells, gaps, trays) at --bbgl-tb-fit of the size that
+                       fills its side, so the trays stop touching. */
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-groups {
+                        --bbgl-t-star: calc(min(calc(100cqw / 4.125), calc(var(--bbgl-tb-stack-h) / 3.49)) * var(--bbgl-tb-fit, .93));
                     }
                          /*==========================*/                                                    /*==========================*/
                   /*========================================*/                                      /*========================================*/
@@ -19312,11 +19678,11 @@ const RANK_EMBLEM_SIZE = {
     'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
-    'R1T1-DrCl': [195, 125, 99, 121], 'R1T2-PaCl': [189, 125, 99, 117], 'R1T3-CrCl': [194, 125, 99, 114],
+    'R1T1-DrCl': [195, 125, 99, 121], 'R1T2-PaCl': [182, 125, 99, 116], 'R1T3-CrCl': [188, 125, 99, 114],
     'R2T1-MoCl': [208, 125, 99, 100], 'R2T2-SaCl': [202, 125, 99, 100], 'R2T3-DrWeCl': [188, 125, 99, 99],
-    'R3T1-HaStCl': [312, 125, 99, 112], 'R3T2-FoPuCl': [311, 125, 99, 111], 'R3T3-VaSuCl': [340, 125, 99, 112],
-    'R4T1-PiFiCl': [199, 125, 99, 109], 'R4T2-ScFiCl': [212, 125, 99, 109], 'R4T3-KiFiCl': [215, 125, 99, 109],
-    'R5T1-HaBr': [188, 125, 99, 99], 'R5T2-MoBr': [187, 125, 99, 99], 'R5T3-CoBr': [277, 125, 99, 100],
+    'R3T1-HaStCl': [318, 125, 99, 115], 'R3T2-FoPuCl': [317, 125, 99, 114], 'R3T3-VaSuCl': [347, 125, 99, 115],
+    'R4T1-PiFiCl': [199, 125, 99, 109], 'R4T2-ScFiCl': [225, 125, 99, 109], 'R4T3-KiFiCl': [232, 125, 99, 109],
+    'R5T1-HaBr': [209, 125, 99, 99], 'R5T2-MoBr': [199, 125, 99, 99], 'R5T3-CoBr': [277, 125, 99, 100],
     'R6T3-FuBr': [240, 125, 99, 100]
 };
 // [w, h, baseline, ink bottom] above. Every lettering image is normalized to one canvas: the same
@@ -19698,20 +20064,49 @@ function achTitleLabelsHTML(atrophy, level) {
 // the page's emblems with its own colours.
 function achStatEmblemHTML(stat, phase, pct, idScope = '') {
     const shapes = {
-        str: ['M8 16H13V10H21V20H43V10H51V16H56V32H51V38H43V28H21V38H13V32H8Z', 'M16 13V35M48 13V35M24 23H40M24 25H40'],
-        def: ['M32 4Q43 11 53 10L51 26Q48 37 32 44Q16 37 13 26L11 10Q21 11 32 4Z', 'M32 10V37M17 15Q24 15 32 10Q40 15 47 15L45 25Q43 32 32 38Q21 32 19 25Z'],
-        spd: ['M32 4A20 20 0 1 0 32 44A20 20 0 1 0 32 4Z', 'M32 11A13 13 0 1 0 32 37A13 13 0 1 0 32 11ZM32 18A6 6 0 1 0 32 30A6 6 0 1 0 32 18Z'],
-        dex: ['M41 4C48 4 49 12 43 15L42 18L35 25L40 29L47 40L42 43L33 33L28 31L23 37L12 42L9 37L19 31L25 22L32 18L26 16L17 20L14 16L25 10L36 14L37 12C34 8 36 4 41 4Z', 'M37 19L30 25L35 29M27 14L34 17M20 34L25 30']
+        // Every emblem is fitted (FIT below) into the same 40 x 40 box, x 12-52 / y 4-44, scaled
+        // uniformly by its longer side and centred, so they all share one size and spacing. The
+        // viewBox is that box plus one unit all round; the relief's 2px drop paints past it.
+        // The other three stat icons are from game-icons.net (https://game-icons.net), licensed under CC BY 3.0
+        // (https://creativecommons.org/licenses/by/3.0/). Each is converted to absolute coordinates and
+        // fitted to the shared 40 x 40 box; otherwise unmodified.
+        // "Weight lifting up" from game-icons.net, CC BY 3.0; refitted to the shared box.
+        str: ['M16.98 4.07L15.49 4.34L16.27 8.79A137.24 137.24 0 0 0 14.94 9L14.39 5.90L12.90 6.16L13.45 9.26A158.04 158.04 0 0 0 12 9.52L12.28 11.01C12.76 10.92 13.24 10.83 13.71 10.75L14.30 14.12L15.80 13.85L15.20 10.49C15.65 10.42 16.09 10.35 16.53 10.28L17.36 14.95L18.85 14.68L18.03 10.05A119.16 119.16 0 0 1 20.15 9.77C21.46 13.67 23.07 18.19 25.78 21.09C26.52 23.64 26.61 25.07 28.51 28.61C26.61 31.81 25.27 37.19 24.53 42.16L20.49 42.66L20.49 43.93L26.61 43.93C27.96 39.89 32 31.81 32 31.81S36.04 39.89 37.39 43.93L43.51 43.93L43.51 42.66L39.47 42.16C38.73 37.19 37.39 31.81 35.20 28.61C37.39 25.07 37.23 23.60 38.21 21.09C40.93 18.19 42.54 13.68 43.85 9.77C44.55 9.86 45.25 9.95 45.97 10.05L45.15 14.68L46.64 14.95L47.47 10.28C47.91 10.35 48.35 10.42 48.80 10.49L48.20 13.85L49.70 14.12L50.29 10.75C50.76 10.83 51.24 10.92 51.72 11.01L52 9.52C51.51 9.43 51.03 9.34 50.55 9.26L51.10 6.16L49.61 5.90L49.06 9A131.66 131.66 0 0 0 47.73 8.79L48.51 4.34L47.02 4.07L46.23 8.56C41.26 7.85 36.63 7.49 32 7.49C27.37 7.49 22.74 7.85 17.77 8.56L16.98 4.07ZM32 9C34.99 9 37.98 9.15 41.07 9.46C39.89 12.39 37.84 15.64 35.75 18.04C34.89 19.29 33.54 20.11 32 20.11S29.11 19.29 28.24 18.04C26.16 15.64 24.11 12.39 22.93 9.46C26.02 9.15 29.01 9 32 9ZM32 10.68C30.25 10.68 28.72 12.39 28.72 14.64S30.25 18.59 32 18.59S35.28 16.89 35.28 14.64S33.75 10.68 32 10.68Z', ''],
+        // "Crenulated shield" from game-icons.net, CC BY 3.0; refitted to the shared box.
+        def: ['M13.62 4L13.62 12.49L19.03 17.61L19.28 17.85L19.28 33.58C22.16 37.27 26.29 40.70 31.93 44C37.69 40.62 41.85 37.04 44.73 33.29L44.73 17.85L44.97 17.61L50.38 12.49L50.38 4L45.37 4L45.37 9.76L39.76 9.76L39.76 4L34.76 4L34.76 9.76L29.20 9.76L29.20 4L24.19 4L24.19 9.76L18.63 9.76L18.63 4L13.62 4ZM18.43 12.53L32.03 12.53L32.03 25.51L22.40 25.51L22.40 16.25L18.43 12.53ZM32.07 25.61L41.60 25.61L41.60 31.88C39.48 34.69 36.35 37.38 32.07 39.87L32.07 25.61Z', ''],
+        // "Bullseye" from game-icons.net, CC BY 3.0; refitted to the shared box.
+        spd: ['M36.52 24.25A1.34 1.34 0 0 1 35.38 25.76L22.32 27.59L20.42 30.47L13.09 31.50L14.98 28.61L12.81 28.92C12.78 28.92 12.76 28.93 12.73 28.93A1.35 1.35 0 0 1 12.54 28.94A1.34 1.34 0 0 1 12.36 26.28C12.38 26.28 12.41 26.28 12.44 26.27L14.61 25.97L12 23.70L19.33 22.68L21.94 24.94L35.01 23.12A1.35 1.35 0 0 1 35.19 23.10A1.34 1.34 0 0 1 36.52 24.25ZM33.26 20.83A2.87 2.87 0 0 1 34.23 19.91A2.08 2.08 0 0 1 35.42 19.64A2.47 2.47 0 0 1 36.62 20.09A3.95 3.95 0 0 1 37.68 21.21A5.89 5.89 0 0 1 38.42 22.91A6.87 6.87 0 0 1 38.65 24.86A6.02 6.02 0 0 1 38.34 26.63A4.09 4.09 0 0 1 37.58 27.99A2.50 2.50 0 0 1 36.48 28.75A2.07 2.07 0 0 1 35.26 28.77A2.84 2.84 0 0 1 34.15 28.14A4.04 4.04 0 0 1 33.64 27.59L30.78 27.99A11.64 11.64 0 0 0 31.41 29.41A9.28 9.28 0 0 0 33.06 31.67A6.12 6.12 0 0 0 35.18 33.07A4.29 4.29 0 0 0 37.63 33.27A4.74 4.74 0 0 0 39.96 31.95C40.66 31.25 41.24 30.33 41.66 29.24A11.71 11.71 0 0 0 42.40 25.52A13.60 13.60 0 0 0 41.91 21.35A11.42 11.42 0 0 0 40.27 17.81C39.60 16.86 38.81 16.13 37.98 15.65A4.70 4.70 0 0 0 35.50 14.97A4.31 4.31 0 0 0 33.17 15.74A6.20 6.20 0 0 0 31.38 17.69A9.54 9.54 0 0 0 30.32 20.31A12.17 12.17 0 0 0 30 22.21L32.77 21.82A4.36 4.36 0 0 1 33.26 20.83ZM50.86 17.72C49.89 14.59 48.44 11.98 46.70 9.97C45.06 8.06 43.19 6.75 41.28 6.05C39.49 5.39 37.68 5.27 35.96 5.67C34.36 6.05 32.84 6.87 31.47 8.12C30.19 9.30 29.16 10.75 28.35 12.36A20.69 20.69 0 0 0 26.64 17.38A25.38 25.38 0 0 0 26.12 22.77L28.12 22.49A18.56 18.56 0 0 1 28.57 18.91A14.75 14.75 0 0 1 29.99 15.10C30.64 13.91 31.47 12.87 32.47 12.07C33.52 11.24 34.68 10.74 35.87 10.60C37.13 10.44 38.42 10.66 39.68 11.26C41 11.89 42.26 12.93 43.36 14.35C44.50 15.82 45.45 17.67 46.08 19.84A20.01 20.01 0 0 1 46.85 26.47C46.74 28.60 46.29 30.59 45.55 32.29C44.84 33.94 43.88 35.30 42.73 36.27C41.63 37.20 40.39 37.78 39.05 37.93A6.76 6.76 0 0 1 35.39 37.30C34.30 36.79 33.28 36.02 32.37 35.04A14.39 14.39 0 0 1 30.09 31.70A18.15 18.15 0 0 1 28.80 28.27L26.81 28.55A24.93 24.93 0 0 0 28.58 33.68A20.25 20.25 0 0 0 31.43 38.13C32.58 39.47 33.90 40.59 35.33 41.39C36.85 42.24 38.53 42.73 40.27 42.71C42.16 42.69 43.95 42.09 45.55 40.95C47.27 39.74 48.75 37.95 49.87 35.68C51.04 33.30 51.79 30.46 52 27.37A26.68 26.68 0 0 0 50.86 17.72Z', ''],
+        // "Thief" from SVG Repo (https://www.svgrepo.com), under the SVG Repo License; mirrored and
+        // fitted to the shared box.
+        dex: ['M47.59 19.96L47.13 20.76C47.01 20.74 46.88 20.73 46.75 20.73C46.27 20.73 45.79 20.73 45.32 20.73L44.83 20.73L44.38 19.96C44.17 19.58 44.44 19.12 44.87 19.12L47.1 19.12C47.53 19.12 47.8 19.59 47.59 19.96ZM24.79 36.34C21.86 35.13 18.98 33.91 16.05 32.7C15.2 32.44 14.58 31.84 14.56 30.87C14.57 29.83 14.9 28.95 15.85 28.38C16.49 27.97 17.16 28.03 17.84 28.32C19.63 29.05 21.39 29.78 23.18 30.51C23.35 30.59 23.52 30.66 23.73 30.71C23.8 30.54 23.88 30.37 23.94 30.2C24.67 28.41 24.61 28.62 25.36 26.87C25.38 26.81 25.65 26.19 25.9 25.66C26.35 27.12 27.33 28.27 28.17 28.96L29.28 29.87C28.49 31.73 27.72 33.64 26.95 35.45C26.51 36.54 25.92 36.82 24.79 36.34ZM44.84 26.01L45.37 26.01L46.6 26.01L47.12 26.01C47.8 26.01 48.38 26.43 48.51 27.02L49.11 29.87C49.44 31.46 48.23 32.96 46.6 32.96L45.38 32.96C43.75 32.96 42.54 31.46 42.87 29.87L43.46 27.02C43.58 26.43 44.16 26.01 44.84 26.01ZM35.4 31.77C33.94 30.95 32.47 30.1 31 29.24L29.19 27.77C28.91 27.56 26.05 25.11 27.92 22.1C29.4 19.72 30.87 17.35 32.35 14.97C32.42 14.8 32.54 14.66 32.66 14.47C32.5 14.44 32.37 14.45 32.27 14.44C30.54 14.44 28.77 14.45 27.01 14.41C26.69 14.41 26.54 14.51 26.36 14.77C25.74 15.77 25.11 16.78 24.48 17.78S22.76 19.08 21.87 18.51C20.82 18 20.6 16.87 21.22 15.87C22.1 14.44 22.97 13.01 23.84 11.58C24.18 11.02 24.61 10.8 25.25 10.78C28.11 10.79 31.02 10.78 33.9 10.84C34.42 10.87 35.01 11.05 35.45 11.33C37.07 12.32 38.6 13.43 40.19 14.48C41.08 15.05 41.48 15.83 41.48 16.86C41.49 18.26 41.49 19.67 41.5 21.07C41.52 21.26 41.49 21.4 41.49 21.64C41.69 21.66 41.86 21.63 42 21.62C43.6 21.63 45.14 21.62 46.74 21.63C47.91 21.62 48.67 22.35 48.68 23.43S47.88 25.29 46.76 25.28C44.23 25.27 41.66 25.28 39.12 25.28C38.33 25.27 37.93 24.87 37.92 24.03C37.91 22.86 37.94 21.64 37.93 20.47C37.91 20.43 37.91 20.43 37.89 20.25C36.67 22.1 35.47 23.89 34.3 25.73C34.45 25.86 34.58 25.94 34.74 26.02C36.24 26.95 37.76 27.93 39.29 28.81C40.03 29.26 40.33 29.88 40.34 30.73C40.33 34.39 40.31 38.05 40.33 41.69C40.32 43.05 39.45 43.92 38.07 43.97C36.72 44 35.87 43.4 35.63 42.33C35.58 42.11 35.58 41.88 35.6 41.68C35.62 38.58 35.63 35.49 35.64 32.39C35.64 32.14 35.66 31.95 35.4 31.77ZM45.27 8.34C45.24 10.69 43.29 12.61 40.94 12.58C38.55 12.56 36.66 10.66 36.68 8.3C36.68 5.87 38.6 4.02 41.03 4.01C43.37 4 45.29 5.94 45.27 8.34Z', '']
     };
+    // Per-emblem fit into the shared box: [scale, dx, dy] about the box centre (32, 24). The bullseye's
+    // arcs reach past the endpoints its conversion fitted by, so it gets a small correction.
+    const FIT = { str: [1, 0, 0], def: [1, 0, 0], spd: [.9801, .34, -.07], dex: [1, 0, 0] };
+    const [k, dx, dy] = FIT[stat];
+    const fit = `translate(${32 + dx} ${24 + dy}) scale(${k}) translate(-32 -24)`;
     const [outline, detail] = shapes[stat];
+    // The progress trace follows only the silhouette (no holes or inner shapes): each emblem's outer
+    // outline, precomputed as a polyline that starts at the topmost point and runs clockwise. The
+    // bullseye's is one outline around the arrow and an ellipse over the ring's outer edge; the thief's
+    // is one outline around all its pieces, bridging the small gaps between them (a 1.4-unit closing).
+    // Rebuild these if an icon changes.
+    const TRACE = {
+        str: 'M16.98 4.07L17.79 8.56L21.43 8.09L25 7.76L28.49 7.56L31.99 7.49L35.49 7.56L38.98 7.76L42.55 8.09L46.19 8.55L47.02 4.09L47.09 4.08L48.48 4.33L47.74 8.74L49 8.99L49.06 8.98L49.6 5.94L51.1 6.19L50.56 9.22L51.99 9.52L51.99 9.59L51.73 10.98L50.29 10.77L49.69 14.12L48.21 13.85L48.8 10.5L47.49 10.28L46.64 14.94L45.18 14.68L45.95 10.05L43.83 9.82L42.64 13.2L41.56 15.81L40.78 17.38L39.99 18.75L39.19 19.92L38.19 21.14L36.76 25.58L36.1 27.02L35.2 28.62L35.9 29.75L36.53 31.02L37.68 34.06L38.68 37.84L39.46 42.11L39.5 42.16L43.47 42.65L43.51 43.87L43.49 43.93L43.07 43.93L37.41 43.93L36.51 41.61L35.33 38.85L32.02 31.84L30.67 34.55L28.8 38.55L27.58 41.38L26.59 43.93L20.5 43.93L20.54 42.65L24.51 42.16L25.3 37.92L26.21 34.28L27.26 31.21L28.49 28.58L27.64 26.87L26.97 25.25L25.78 21.09L24.29 19.19L22.88 16.73L21.61 13.83L20.13 9.77L18.04 10.09L18.84 14.68L17.36 14.95L16.53 10.28L15.21 10.49L15.8 13.84L14.33 14.11L13.72 10.79L12.28 11L12 9.53L13.45 9.24L12.94 6.15L14.39 5.93L14.93 8.96L16.22 8.8L16.26 8.76L15.5 4.34Z',
+        def: 'M13.7 4L18.62 4L18.63 9.74L18.69 9.76L24.19 9.76L24.19 4.01L26.85 4L29.18 4L29.2 9.73L34.76 9.76L34.76 4.01L37.41 4L39.75 4L39.76 9.74L45.32 9.76L45.37 9.73L45.39 4L50.38 4.01L50.36 12.51L47.16 15.54L44.74 17.84L44.7 33.33L43.54 34.74L42.24 36.15L40.81 37.55L39.31 38.87L35.86 41.49L31.93 44L27.99 41.5L24.59 38.95L21.69 36.32L20.39 34.92L19.28 33.56L19.28 17.9L13.63 12.5L13.62 4Z',
+        spd: 'M38.51 5.46L40.17 5.51L41.8 5.86L43.64 6.64L45.04 7.54L46.55 8.85L47.65 10.11L48.97 12.03L49.9 13.8L50.86 16.28L51.39 18.21L51.81 20.51L52.02 22.83L52.03 25.16L51.79 27.82L51.43 29.79L50.81 32.03L49.93 34.28L48.88 36.27L47.76 37.92L46.43 39.42L44.84 40.76L43.42 41.64L41.96 42.24L40.34 42.63L38.59 42.71L36.94 42.48L35.67 42.09L33.88 41.19L32.28 40L31.1 38.82L30.05 37.53L28.8 35.56L27.93 33.76L27.24 31.88L26.71 29.95L26.48 28.64L26.25 27.33L26.07 27.06L22.44 27.57L20.49 30.36L20.27 30.47L13.18 31.49L14.96 28.62L12.65 28.94L12 28.8L11.45 28.3L11.32 28L11.26 27.42L11.51 26.81L11.74 26.57L12.42 26.28L14.41 26L14.29 25.69L12.04 23.72L19.35 22.74L21.95 24.93L25.99 24.38L26.05 24.33L26.13 22L26.36 20.01L26.91 17.4L27.51 15.5L28.27 13.65L29.26 11.82L30.34 10.24L31.91 8.51L33.74 7.06L35.2 6.27L36.78 5.72Z',
+        dex: 'M40.75 4L42.5 4.2L43.65 4.9L44.75 6.15L45 6.65L45.2 7.6L45.2 8.95L45.1 9.5L45 9.9L44.55 10.65L43.95 11.35L42.9 12.15L42.45 12.35L41.75 12.45L40.8 12.85L40.3 13.9L40.7 14.85L41.25 15.55L41.35 15.85L41.45 16.75L41.45 19.35L41.6 19.6L41.45 20.15L41.85 21.1L42.9 21.6L43.95 21.1L44.35 20.15L44.2 19.6L44.55 19.15L47.05 19.1L47.35 19.15L47.6 19.4L47.6 20L47.3 20.8L47.7 21.75L48.45 22.45L48.6 22.8L48.6 24.05L47.85 25.55L48.5 26.95L49.05 29.55L49.1 30.9L49 31.35L48.65 31.9L47.6 32.8L47.1 32.9L44.85 32.9L44.25 32.75L43.45 32.1L42.7 31L41.8 30.65L42.55 30.3L42.95 29.35L43.5 26.75L43.1 25.75L42.05 25.25L38.25 25.2L37.65 23.9L36.55 23.35L35.6 23.75L35.2 24.3L34.8 25.25L35.2 26.2L36.05 26.8L37 27.2L37.15 27.15L37.4 27.65L39.65 29.05L40.05 29.5L40.55 30.4L41.45 30.75L40.7 31.1L40.3 32.05L40.3 41.75L40.15 42.7L39.55 43.45L38.9 43.85L38.05 43.95L37.25 43.9L36.75 43.8L36.45 43.6L35.75 42.85L35.6 42.35L35.65 36.2L35.65 32.7L35.25 31.75L31.6 29.6L30.55 29.15L29.55 29.55L29.4 29.7L27.15 35.15L26.65 36L26.1 36.5L25.25 36.5L24.2 36.2L15.65 32.6L15.3 32.35L14.65 31.6L14.55 31.1L14.6 30.05L14.8 29.35L15.5 28.55L16.1 28.15L17.2 28.1L18.2 28.35L22.9 30.3L24 29.75L25.7 25.85L25.9 25.6L26.9 25.15L27.3 24.2L27.3 23.6L27.5 22.65L31.1 16.9L31.55 15.85L31.15 14.9L30.1 14.4L27.3 14.4L26.25 14.9L24.5 17.75L23.65 18.6L23.15 18.75L22.35 18.75L21.55 18.35L20.95 17.7L20.85 17.05L20.95 16.2L23.55 11.9L24.35 10.95L25.2 10.75L32.6 10.8L34.25 10.85L35.4 11.15L36 10.9L36.45 10.65L36.85 9.7L36.7 8.95L36.7 7.6L36.9 6.6L37.25 6L38.25 4.9L39.15 4.3Z'
+    };
+    const silhouette = TRACE[stat];
     const enamel = `bbgl-emblem-enamel-${idScope}${stat}-${phase}`;
     const gloss = `${enamel}-gloss`;
-    return `<svg class="bbgl-stat-emblem" viewBox="0 0 64 48" aria-hidden="true"><defs><linearGradient id="${enamel}" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="currentColor"/><stop offset=".35" stop-color="currentColor"/><stop offset="1" stop-color="#141a22"/></linearGradient><linearGradient id="${gloss}" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fff" stop-opacity=".65"/><stop offset=".38" stop-color="#fff" stop-opacity=".12"/><stop offset=".43" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient></defs>` +
+    return `<svg class="bbgl-stat-emblem" viewBox="11 3 42 42" aria-hidden="true"><defs><linearGradient id="${enamel}" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="currentColor"/><stop offset=".35" stop-color="currentColor"/><stop offset="1" stop-color="#141a22"/></linearGradient><linearGradient id="${gloss}" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#fff" stop-opacity=".65"/><stop offset=".38" stop-color="#fff" stop-opacity=".12"/><stop offset=".43" stop-color="#fff" stop-opacity="0"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient></defs>` +
+        `<g transform="${fit}">` +
         `<path class="bbgl-emblem-relief" d="${outline}"/>` +
         `<path class="bbgl-emblem-body" d="${outline}" fill="url(#${enamel})"/>` +
         `<path class="bbgl-emblem-gloss" d="${outline}" fill="url(#${gloss})"/>` +
         `<path class="bbgl-emblem-detail" d="${detail}"/>` +
-        (pct > 0 ? `<path class="bbgl-emblem-trace" d="${outline}" pathLength="100"/>` : '') + `</svg>`;
+        (pct > 0 ? `<path class="bbgl-emblem-trace" d="${silhouette}" pathLength="100"/>` : '') + `</g></svg>`;
 }
 
 function achTitleStarHTML(stat, phase, unlockedPhase, statE, role) {
@@ -19719,7 +20114,10 @@ function achTitleStarHTML(stat, phase, unlockedPhase, statE, role) {
     const need = STAT_TITLE_THRESHOLDS[phase] || 0;
     const prev = phase > 0 ? (STAT_TITLE_THRESHOLDS[phase - 1] || 0) : 0;
     const span = Math.max(1, need - prev);
-    const pct = unlocked ? 100 : Math.max(0, Math.min(100, ((statE - prev) / span) * 100));
+    let pct = unlocked ? 100 : Math.max(0, Math.min(100, ((statE - prev) / span) * 100));
+    // Dev widget's Title Preview trace slider (runtime._devTracePct, 0-100) puts every emblem at one
+    // trace progress.
+    if (runtime.devMode && runtime._devTracePct != null) pct = runtime._devTracePct;
     const cls = ['bbgl-title-star'];
     if (unlocked) cls.push('is-unlocked');
     else cls.push('is-locked');
@@ -19785,27 +20183,14 @@ function achBuildPageTitles() {
     const pending = runtime._titlePick;
     const roleFor = (stat, phase) => achTitleStarRole(sel, pending, stat, phase);
 
-    // One block per stat: 10 tier stars split 5 over 5, two even rows (.bbgl-title-star-row,
-    // 04-section-iii-styles.js), grouped into two corner columns (str+spd left, def+dex right)
-    // pinned to top/bottom around the centred identity card.
-    //
-    // The stat-name label stays first in the markup (it names the group) but renders straddling the
-    // block's top border as cursive neon text via CSS, not DOM position. The outline is the static
-    // .bbgl-plate-neon SVG (first child), whose own shape leaves the notch for the label.
-    //
-    // ach-stat-${k} sets --bbgl-t-win-color on the block itself; the outline and label both inherit
-    // it, so the stat's colour is declared in exactly one place.
+    // One unlabelled group of 10 stars per stat on the shared board; spacing alone separates them. The star grid's shape (5x2,
+    // 2x5) and the groups' arrangement are chosen by container queries on .bbgl-tb-emblems
+    // (04-section-iii-styles.js); ach-stat-${k} sets the stat's --bbgl-t-win-color.
     const titleBlockHTML = k => {
-        const star = i => achTitleStarHTML(k, i, phases[k], eByStat[k] || 0, roleFor(k, i));
-        const top = STAT_TITLE_THRESHOLDS.slice(0, 5).map((_, i) => star(i)).join('');
-        const bottom = STAT_TITLE_THRESHOLDS.slice(5).map((_, i) => star(i + 5)).join('');
-        return `<div class="bbgl-title-block ach-stat-${k}">` +
-            `<svg class="bbgl-plate-neon" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 16H23C27 16 27 2 34 2H66C73 2 73 16 77 16H96Q100 16 100 22V94Q100 100 96 100H4Q0 100 0 94V22Q0 16 4 16Z"/></svg>` +
-            `<div class="bbgl-title-block-label" data-tooltip="${achEsc(`Spend E training ${achStatFull(k)} to unlock new titles.`)}">${achStatFull(k)}</div>` +
-            `<div class="bbgl-title-stars"><div class="bbgl-title-star-row">${top}</div><div class="bbgl-title-star-row">${bottom}</div></div></div>`;
+        const stars = STAT_TITLE_THRESHOLDS.map((_, i) => achTitleStarHTML(k, i, phases[k], eByStat[k] || 0, roleFor(k, i))).join('');
+        return `<div class="bbgl-tb-group ach-stat-${k}"><div class="bbgl-tb-stars">${stars}</div></div>`;
     };
-    const leftCol = `<div class="bbgl-titles-corner-col">${titleBlockHTML('str')}${titleBlockHTML('spd')}</div>`;
-    const rightCol = `<div class="bbgl-titles-corner-col">${titleBlockHTML('def')}${titleBlockHTML('dex')}</div>`;
+    const side = (a, b) => `<div class="bbgl-tb-emblems"><div class="bbgl-tb-groups">${titleBlockHTML(a)}${titleBlockHTML(b)}</div></div>`;
 
     const { titleValue, labelExtra } = achTitleCardTitleParts(sel, pending);
     const head = achTitleIdentityHTML(currentRank, titleValue, labelExtra);
@@ -19828,7 +20213,7 @@ function achBuildPageTitles() {
 
     // Keep the rank track outside the card assembly so its space survives card resizing.
     return `<div class="bbgl-titles-page">` +
-        `<div class="bbgl-titles-board"><div class="bbgl-titles-card-area"><div class="bbgl-titles-main">${leftCol}${head}${rightCol}</div></div></div>${bar}</div>`;
+        `<div class="bbgl-titles-board">${side('str', 'spd')}<div class="bbgl-tb-plaque">${head}</div>${side('def', 'dex')}</div>${bar}</div>`;
 }
 
 function achBuildPage0(d) {
@@ -23530,68 +23915,11 @@ const BestGymController = {
             }
         }
         Perf.end('titles:toolbar');
-        const main = document.querySelector('.bbgl-titles-main');
-        if (main) {
-            Perf.start('titles:main');
-            const height = main.clientHeight;
-            const expanded = main.closest('#bbgl-panel')?.classList.contains('bbgl-expanded');
-            // Tooltip card: (176px outer width - 18px border/padding) * .86 by 132px.
-            setStyleVarIfChanged(main, '--bbgl-title-max-width', `${height * (158 * .86 / 132)}px`);
-            const center = main.querySelector('.bbgl-titles-center');
-            let cardHeight = height;
-            // The two per-column spacing vars are only ever set here, on .bbgl-titles-main, and
-            // inherited by the columns — so the columns use the values just computed instead of
-            // reading them back through getComputedStyle (which forced a recalc after the writes).
-            let paddingY = null, rowExtra = null;
-            if (center) {
-                const widthLoss = Math.max(0, height * .85 - center.clientWidth);
-                const heightTrim = expanded
-                    ? Math.min(42, height * .27, widthLoss * .55)
-                    : Math.min(38, height * .24, widthLoss * .5);
-                paddingY = rowExtra = Math.min(3, heightTrim * .1);
-                setStyleVarIfChanged(main, '--bbgl-title-height-trim', `${heightTrim}px`);
-                setStyleVarIfChanged(main, '--bbgl-stat-padding-y', `${paddingY}px`);
-                setStyleVarIfChanged(main, '--bbgl-stat-row-extra', `${rowExtra}px`);
-                cardHeight -= heightTrim;
-            }
-            // Measure every column first, then write every --bbgl-t-star. Interleaving them made each
-            // column's reads force a full recalc + layout for the previous column's write.
-            Perf.end('titles:main');
-            Perf.start('titles:cols');
-            const starSizes = [];
-            main.querySelectorAll('.bbgl-titles-corner-col').forEach(col => {
-                const label = col.querySelector('.bbgl-title-block-label');
-                const row = col.querySelector('.bbgl-title-star-row');
-                if (!label || !row) return;
-                const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-                const labelHeight = label.offsetHeight;
-                const colStyle = getComputedStyle(col);
-                const padY = paddingY !== null ? paddingY : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-padding-y')) || 0);
-                const extra = rowExtra !== null ? rowExtra : (parseFloat(colStyle.getPropertyValue('--bbgl-stat-row-extra')) || 0);
-                // Stars per row and rows per block: 5 x 2, or 4 + 4 + 2 in a narrow expanded panel
-                // (--bbgl-t-star-cols/-rows, 04-section-iii-styles.js).
-                const cols = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-cols')) || 5;
-                const rows = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-rows')) || 2;
-                // Board padding top and bottom and the gap between the two boards, as star fractions
-                // (--bbgl-t-star-pad-top-k/-bottom-k/-mid-k; only the narrow layout sets them).
-                const kOf = name => parseFloat(colStyle.getPropertyValue(name)) || 0;
-                const padYK = kOf('--bbgl-t-star-pad-top-k') + kOf('--bbgl-t-star-pad-bottom-k');
-                const vertical = (cardHeight - labelHeight * 2 - 7 - padY * 4 - extra * 2 * (rows - 1)) /
-                    ((expanded ? 3.8 : 4) * rows / 2 + 2 * padYK + kOf('--bbgl-t-star-mid-k'));
-                const emblemScale = parseFloat(colStyle.getPropertyValue('--bbgl-t-emblem-scale')) || 1.12;
-                // The grid reserves clearance outside the plate's 3px overhang.
-                // Board side padding of padK x the star on each side (--bbgl-t-star-pad-k).
-                const padK = parseFloat(colStyle.getPropertyValue('--bbgl-t-star-pad-k')) || 0;
-                const horizontal = (col.clientWidth - gap * (cols - 1)) / (cols * emblemScale + 2 * padK);
-                starSizes.push([col, `${Math.max(1, Math.min(vertical, horizontal))}px`]);
-            });
-            starSizes.forEach(([col, size]) => setStyleVarIfChanged(col, '--bbgl-t-star', size));
-            Perf.end('titles:cols');
-        }
+        // Star size and the board's inner layout are pure CSS (container queries on .bbgl-tb-emblems).
         Perf.start('titles:ready');
         // Not settled yet if any stat block still measures 0x0 — achRefreshPageDom()'s retry loop
         // keys off this to re-run the pass on the next frame.
-        for (const block of document.querySelectorAll('.bbgl-title-block')) {
+        for (const block of document.querySelectorAll('.bbgl-tb-group')) {
             if (!(block.offsetWidth > 0) || !(block.offsetHeight > 0)) {
                 Perf.end('titles:ready');
                 return false;
@@ -23633,6 +23961,13 @@ const BestGymController = {
     // itself — the "certain padding off the bottom" a bottom-anchored bar sits at. Overridable per
     // mode with --bbgl-t-rank-floor.
     const RANK_ASSEMBLY_FLOOR = 5;
+
+    // How far above the groove's top the rank names' floor line sits (fitRankNames).
+    const RANK_NAME_TICK_REF = 2;
+
+    // Extra lift for the rank names off the ticks. Applied to both their floor and their ceiling,
+    // so it moves them without changing their size.
+    const RANK_NAME_RAISE = 3.5;
 
     // Reference bias (0-1, card-bottoms to page-bottom) used ONLY to measure the label-to-groove
     // spacing before the real placement happens — moving the groove to reposition the bar would
@@ -23784,15 +24119,10 @@ const BestGymController = {
         const page = document.querySelector('.bbgl-titles-page');
         const scale = page && page.querySelector('.bbgl-rank-scale');
         const line = scale && scale.querySelector('.bbgl-rank-line');
-        const lowerCards = page && page.querySelectorAll('.bbgl-titles-corner-col > .bbgl-title-block:last-child');
-        if (!page || !scale || !line || !lowerCards || lowerCards.length !== 2 || !(page.clientHeight > 0)) return false;
+        if (!page || !scale || !line || !(page.clientHeight > 0)) return false;
 
-        const cardBottoms = Array.from(lowerCards, card => {
-            const top = titleLayoutTopWithin(card, page);
-            return top === null ? null : top + card.offsetHeight + titleTranslateYWithin(card, page);
-        });
         const scaleTop = titleLayoutTopWithin(scale, page);
-        if (cardBottoms.some(v => v === null) || scaleTop === null || !(scale.offsetHeight > 0)) return false;
+        if (scaleTop === null || !(scale.offsetHeight > 0)) return false;
 
         const paddingBottom = parseFloat(getComputedStyle(page).paddingBottom) || 0;
         // Card growth may occupy the gap without moving the rank cluster's reference bounds.
@@ -23872,10 +24202,7 @@ const BestGymController = {
         // Compact mode compresses the live marker slightly and spends the room on separation from
         // the cards above; CSS owns the amount, this just keeps the ceiling/floor clamps authoritative.
         const requestedNudge = parseFloat(getComputedStyle(scale).getPropertyValue('--bbgl-t-rank-nudge-y')) || 0;
-        const expanded = page.closest('#bbgl-panel')?.classList.contains('bbgl-expanded');
-        const main = expanded && page.querySelector('.bbgl-titles-main');
-        const heightTrim = main ? parseFloat(getComputedStyle(main).getPropertyValue('--bbgl-title-height-trim')) || 0 : 0;
-        drop += requestedNudge - Math.min(7, heightTrim * .18);
+        drop += requestedNudge;
         drop = Math.max(drop, availableTop - blockTop);
         drop = Math.min(drop, availableBottom - assemblyFloor - blockBottom);
 
@@ -23904,18 +24231,18 @@ const BestGymController = {
         const titlesMove = (line.offsetHeight / 2 - labelGap + labelDrop) - (Number.isFinite(titlesYNow) ? titlesYNow : -20);
         const layoutTop = el => rankLayoutBox(el, page)?.top ?? null;
         const lineTopNow = layoutTop(line);
-        const tickTops = [
-            line.querySelector('.bbgl-rank-tick.is-milestone'),
-            line.querySelector('.bbgl-rank-tick:not(.is-milestone):not(.is-live)')
-        ].filter(Boolean).map(layoutTop).filter(v => v !== null);
-        const floorAt = Math.min(lineTopNow, ...tickTops) + lineMove;
-        const cardsAbove = cardBottoms.filter(v => v < floorAt);
+        // Names rest off a fixed line RANK_NAME_TICK_REF above the groove, not the drawn ticks, so
+        // tick height and placement never resize the names.
+        // --bbgl-t-rank-name-drop lowers the names (floor and ceiling together, so size is kept) where a
+        // mode's shorter ticks would otherwise leave a wider gap under them.
+        const nameRaise = RANK_NAME_RAISE - (parseFloat(getComputedStyle(scale).getPropertyValue('--bbgl-t-rank-name-drop')) || 0);
+        const floorAt = lineTopNow - RANK_NAME_TICK_REF - nameRaise + lineMove;
         const scaleCS = getComputedStyle(scale);
         const cssPx = (name, fallback) => { const v = parseFloat(scaleCS.getPropertyValue(name)); return Number.isFinite(v) ? v : fallback; };
         const nameCeil = cssPx('--bbgl-t-rank-name-ceil', RANK_NAME_CEIL);
         const nameFloor = cssPx('--bbgl-t-rank-name-floor', RANK_NAME_FLOOR);
         const nameMax = cssPx('--bbgl-t-rank-name-max', Infinity);
-        const ceilAt = (cardsAbove.length ? Math.max(...cardsAbove) : availableTop) + nameCeil;
+        const ceilAt = scaleTop + nameCeil - nameRaise;
         const restAt = floorAt - nameFloor;
         const lineLeft = rankLayoutBox(line, page)?.left ?? null;
         const names = titleEls.map(el => {
@@ -23999,7 +24326,9 @@ const BestGymController = {
         setStyleVarIfChanged(scale, '--bbgl-t-title-slot-w', `${slotWidth.toFixed(3)}px`);
         if (lineLeft !== null && fullH > 0) {
             names.forEach(it => {
-                setStyleVarIfChanged(it.el, '--rank-name-x', `${it.x.toFixed(3)}px`);
+                // Every slot, name or lock, stays centred on its tick. The fit pass still sizes the
+                // names, but its sideways drift is not applied.
+                setStyleVarIfChanged(it.el, '--rank-name-x', '0px');
                 if (!it.art || it.bottom === null || !it.ratio) return;
                 setStyleVarIfChanged(it.art, '--rank-name-fit-h', `${it.h.toFixed(3)}px`);
                 const target = sharedBase - it.lift * it.h;
@@ -24047,7 +24376,7 @@ const BestGymController = {
         // painted one or two frames of the old layout first). One delivery carries every entry, so
         // this is still one pass per batch, and a pass that changes nothing writes nothing.
         runtime.titleFrameResizeObserver = new ResizeObserver(() => layoutTitlesPageGeometry());
-        document.querySelectorAll('.bbgl-title-block, .bbgl-titles-page, .bbgl-rank-scale, .bbgl-rank-notch-label, .bbgl-rank-knob')
+        document.querySelectorAll('.bbgl-titles-page, .bbgl-rank-scale, .bbgl-rank-notch-label, .bbgl-rank-knob')
             .forEach(el => runtime.titleFrameResizeObserver.observe(el));
     }
 
@@ -31703,7 +32032,48 @@ const BestGymController = {
             }, smallBtn + 'background:#5a1a1a;border-color:#833;')
         ]);
 
-        return buildDevSection('Title Preview', [board, status, actionRow]);
+        // Trace progress: puts every emblem's progress trace at one value (runtime._devTracePct, read by
+        // achTitleStarHTML() behind runtime.devMode). Off returns each emblem to its real progress.
+        const traceVal = document.createElement('span');
+        traceVal.style.cssText = 'width:34px;text-align:right;color:#ccc;font-family:sans-serif;font-size:10px;';
+        const traceRange = document.createElement('input');
+        traceRange.type = 'range';
+        traceRange.min = '0';
+        traceRange.max = '100';
+        traceRange.value = String(runtime._devTracePct ?? 50);
+        traceRange.style.cssText = 'flex:1;min-width:0;';
+        // A full rebuild, not refreshStatTitleUI(): its in-place pick patch keeps the old star markup.
+        const rebuildTitles = () => {
+            if (runtime._achPage === 0 && typeof achRefreshPageDom === 'function') achRefreshPageDom();
+            else refreshTitleUI();
+        };
+        const syncTraceLabel = () => setTextIfChanged(traceVal, runtime._devTracePct == null ? 'off' : `${runtime._devTracePct}%`);
+        traceRange.addEventListener('input', () => {
+            const had = runtime._devTracePct != null;
+            runtime._devTracePct = Number(traceRange.value);
+            const stars = document.querySelectorAll('.bbgl-title-star');
+            // Locked emblems with no progress have no trace path yet, so the first move rebuilds the
+            // board; after that only the fill var changes.
+            if (!had || ![...stars].every(st => st.querySelector('.bbgl-emblem-trace'))) rebuildTitles();
+            else stars.forEach(st => st.style.setProperty('--star-fill', (runtime._devTracePct / 100).toFixed(3)));
+            syncTraceLabel();
+        });
+        const traceLabel = document.createElement('span');
+        traceLabel.textContent = 'Trace';
+        traceLabel.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;';
+        const traceRow = buildRow([
+            traceLabel,
+            traceRange,
+            traceVal,
+            buildDevButton('Off', () => {
+                runtime._devTracePct = null;
+                rebuildTitles();
+                syncTraceLabel();
+            }, 'padding:2px 6px;font-size:10px;')
+        ], 'align-items:center;gap:4px;');
+        syncTraceLabel();
+
+        return buildDevSection('Title Preview', [board, status, actionRow, traceRow]);
     }
 
     // ─── Plaque controls (part of Rank Preview) ─────────────────────────────

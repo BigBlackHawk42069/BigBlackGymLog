@@ -229,6 +229,12 @@
     --rank-scale: 1.04;
 }
 
+/* Silver shields match the other plates' width; their extra height overflows the row. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque.finish-silver .bbgl-rank-notch-label {
+    width: 100cqw;
+    height: calc(100cqw / var(--rank-ar));
+}
+
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-emblem {
     position: absolute;
     inset: 0;
