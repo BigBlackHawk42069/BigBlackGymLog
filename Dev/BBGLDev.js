@@ -151,13 +151,9 @@
     // that has them all and clear it. Per-file pins apply wherever a full file URL is known:
     // cdnize() of a file, or pinAsset() on a pinned root plus a file name.
     const CDN_PINS = {
-        'BigBlackHawk42069/BigBlackGymLog': '986ffb53e6cf99845af16a20cee5bf44ed5d1f0d'
+        'BigBlackHawk42069/BigBlackGymLog': '7371d0f1066262a8f8cbb7af2b7b9f9a5b1544c7'
     };
-    const ASSET_PINS = {
-        'BigBlackHawk42069/BigBlackGymLog': {
-            'Assets/Achievements/web/R5T2-MoBr.webp': '2dbeaa131a86b278d58fb1ab1b2599d8b1c0627f'
-        }
-    };
+    const ASSET_PINS = {};
     const pinAsset = u => u.replace(
         /^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/,
         (m, head, repo, path) => ASSET_PINS[repo]?.[path] ? `${head}${ASSET_PINS[repo][path]}/${path}` : m
