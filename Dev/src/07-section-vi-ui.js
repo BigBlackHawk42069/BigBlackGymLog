@@ -2221,7 +2221,8 @@
         // panel's pop-open scale and unloaded images can't skew it, and the result is exact on the
         // first pass. Everything on the groove moves by lineMove when it's placed below, and the
         // titles also by the change in --bbgl-t-titles-y. Each name's text box is anchored by its
-        // bottom inside its title, so at height H its baseline is that bottom less H * (1 - base);
+        // bottom inside its title, and that bottom is its ink bottom, so at box height H its baseline is that
+        // bottom less H * (low - base);
         // --rank-name-shift moves every baseline to the shared one (the one that rests the deepest
         // descender, at full height, just above the ticks), so names that had to shrink still sit on
         // that line. A lifted name sits lift * H above it.
@@ -2331,7 +2332,7 @@
                 if (!it.art || it.bottom === null || !it.ratio) return;
                 setStyleVarIfChanged(it.art, '--rank-name-fit-h', `${it.h.toFixed(3)}px`);
                 const target = sharedBase - it.lift * it.h;
-                setStyleVarIfChanged(it.art, '--rank-name-shift', `${(target - (it.bottom - it.h * (1 - it.base))).toFixed(3)}px`);
+                setStyleVarIfChanged(it.art, '--rank-name-shift', `${(target - (it.bottom - it.h * (it.low - it.base))).toFixed(3)}px`);
             });
         }
         return true;

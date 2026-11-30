@@ -10617,14 +10617,14 @@
                         transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1));
                     }
 
-                    /* Sized by layoutRankBarCenter() (07-section-vi-ui.js). Until then, the normalized canvas
-                       (125 px tall, capital 40 px) at --bbgl-rank-name-cap. */
+                    /* Its share (--rank-name-hk) of the reference box layoutRankBarCenter() (07-section-vi-ui.js) sizes;
+                       until then, the box (125 px tall, capital 40 px) at --bbgl-rank-name-cap. */
                     .bbgl-rank-name-img {
                         position: relative;
                         z-index: 1;
                         display: block;
                         width: auto;
-                        height: var(--rank-name-fit-h, calc(var(--bbgl-rank-name-cap) * 3.125));
+                        height: calc(var(--rank-name-fit-h, calc(var(--bbgl-rank-name-cap) * 3.125)) * var(--rank-name-hk, 1));
                         pointer-events: none;
                         user-select: none;
                     }

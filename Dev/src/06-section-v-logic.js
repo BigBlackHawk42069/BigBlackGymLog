@@ -2239,20 +2239,23 @@ const RANK_EMBLEM_SIZE = {
     'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
-    'R1T1-DrCl': [195, 125, 99, 121], 'R1T2-PaCl': [180, 125, 99, 121], 'R1T3-CrCl': [190, 125, 99, 118],
-    'R2T1-MoCl': [208, 125, 99, 100], 'R2T2-SaCl': [202, 125, 99, 100], 'R2T3-DrWeCl': [188, 125, 99, 99],
-    'R3T1-HaStCl': [318, 125, 99, 115], 'R3T2-FoPuCl': [317, 125, 99, 114], 'R3T3-VaSuCl': [347, 125, 99, 115],
-    'R4T1-PiFiCl': [199, 125, 99, 109], 'R4T2-ScFiCl': [225, 125, 99, 109], 'R4T3-KiFiCl': [232, 125, 99, 109],
-    'R5T1-HaBr': [209, 125, 99, 99], 'R5T2-MoBr': [199, 125, 99, 99], 'R5T3-CoBr': [277, 125, 99, 100],
-    'R6T3-FuBr': [240, 125, 99, 100]
+    'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
+    'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],
+    'R3T1-HaStCl': [310, 109, 6], 'R3T2-FoPuCl': [309, 111, 3], 'R3T3-VaSuCl': [339, 111, 4],
+    'R4T1-PiFiCl': [191, 103, 6], 'R4T2-ScFiCl': [217, 103, 6], 'R4T3-KiFiCl': [224, 103, 6],
+    'R5T1-HaBr': [201, 94, 5], 'R5T2-MoBr': [191, 95, 4], 'R5T3-CoBr': [269, 94, 6],
+    'R6T3-FuBr': [232, 96, 4]
 };
-// [w, h, baseline, ink bottom] above. Every lettering image is normalized to one canvas: the same
-// height, with its last line's baseline on the same row (one-line R1 names sit on it too, empty above),
-// and its own width. So one height sizes every name alike and their baselines line up;
-// layoutRankBarCenter() (07-section-vi-ui.js) sets it (--rank-name-fit-h), rests the lowest descender
-// (data-low = ink bottom / h) just above the ticks, and puts the baselines (data-base = baseline / h) on
-// one line. The two-line names' line gap centres near row 56; a one-line name is raised (data-lift, a
-// share of its height) so its capitals centre there instead of sitting on the baseline.
+// [w, h, top] above: each lettering image is cropped tight to its art. All of them share one pixel
+// scale (capital 40 px) and one reference box, RANK_TEXT_BOX px tall with every last line's baseline on
+// row RANK_TEXT_BASELINE; top is the image's top row in that box. So one box height sizes every name
+// alike and their baselines line up: layoutRankBarCenter() (07-section-vi-ui.js) sets the box height
+// (--rank-name-fit-h, each image drawn at h / RANK_TEXT_BOX of it), rests the lowest ink bottom
+// (data-low) just above the ticks, and puts the baselines (data-base) on one line. The two-line names'
+// line gap centres near row 56; a one-line name is raised (data-lift, a share of the box) so its
+// capitals centre there instead of sitting on the baseline.
+const RANK_TEXT_BOX = 125;
+const RANK_TEXT_BASELINE = 99;
 const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
 // Visual size tweaks, scaled about the baseline so layout and baselines don't move.
 const RANK_TEXT_SCALE = { 'R4T2-ScFiCl': 1.06 };
@@ -2271,17 +2274,18 @@ const rankArtSrc = plaqueArtSrc;
 function rankNameMetricsAttrs(name) {
     const m = RANK_TEXT_SIZE[name];
     if (!m) return '';
-    const [w, h, base, low] = m;
-    return ` data-fit="${(w / h).toFixed(4)}" data-base="${(base / h).toFixed(4)}" data-low="${(low / h).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"`;
+    const [w, h, top] = m;
+    const B = RANK_TEXT_BOX;
+    return ` data-fit="${(w / B).toFixed(4)}" data-base="${(RANK_TEXT_BASELINE / B).toFixed(4)}" data-low="${((top + h) / B).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"`;
 }
 
 // The bar's lettering image. The wrapper carries the image as a CSS mask (--rank-name) for the effects
 // painted over the letters.
 function achRankNameArtHTML(name, under = '') {
-    const [w, h, base] = RANK_TEXT_SIZE[name];
+    const [w, h, top] = RANK_TEXT_SIZE[name];
     const k = RANK_TEXT_SCALE[name];
     const src = rankArtSrc(name + '-txt');
-    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}')${k ? `;--rank-name-k:${k};transform-origin:50% ${(base / h * 100).toFixed(1)}%` : ''}">${under}` +
+    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}');--rank-name-hk:${(h / RANK_TEXT_BOX).toFixed(4)}${k ? `;--rank-name-k:${k};transform-origin:50% ${((RANK_TEXT_BASELINE - top) / h * 100).toFixed(1)}%` : ''}">${under}` +
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
 
