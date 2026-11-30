@@ -200,8 +200,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 96%;
-    height: 96%;
+    width: 100%;
+    height: 100%;
     max-width: 100%;
     margin: auto;
     container-type: size;
@@ -213,26 +213,9 @@
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
     position: relative;
     display: block;
-    width: calc(min(100cqw, 100cqh * var(--rank-ar)) * var(--rank-scale, 1));
-    height: calc(min(100cqh, 100cqw / var(--rank-ar)) * var(--rank-scale, 1));
-    flex-shrink: 0;
-}
-
-/* Per-plate size, past the plaque box where the art has room around it. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque.finish-polished {
-    --rank-scale: 1.08;
-}
-
-/* R4-R6 are limited by height: the box is 96% of the plate row, so 1.04 fills the row, which their
-   shape still fits across. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque:is(.finish-silver, .finish-gold, .finish-pearl) {
-    --rank-scale: 1.04;
-}
-
-/* Silver shields match the other plates' width; their extra height overflows the row. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque.finish-silver .bbgl-rank-notch-label {
     width: 100cqw;
-    height: calc(100cqw / var(--rank-ar));
+    height: 100cqh;
+    flex-shrink: 0;
 }
 
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-emblem {

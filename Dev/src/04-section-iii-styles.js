@@ -10614,7 +10614,7 @@
                         position: relative;
                         display: block;
                         isolation: isolate;
-                        transform: translateY(var(--rank-name-shift, 0px));
+                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1));
                     }
 
                     /* Sized by layoutRankBarCenter() (07-section-vi-ui.js). Until then, the normalized canvas
@@ -12851,16 +12851,6 @@ ${TITLE_PLAQUE_CSS}
                         width: calc(min(100cqh * var(--bbgl-tb-plaque-ratio), (100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-frac)) * var(--bbgl-tb-plaque-scale));
                     }
 
-                    /* The rank plate keeps its own aspect ratio (--rank-ar, 04-section-iii-plaque.js),
-                       so it gets the same squeeze: frac / hfrac, the plaque's width over the width
-                       its height would normally give it. */
-                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
-                        --bbgl-tb-squeeze: calc(var(--bbgl-tb-plaque-frac) / var(--bbgl-tb-plaque-hfrac));
-                        width: calc(min(100cqw, 100cqh * var(--rank-ar) * var(--bbgl-tb-squeeze)) * var(--rank-scale, 1));
-                        height: calc(min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze))) * var(--rank-scale, 1));
-                    }
-
-
                     /* Cells are .657 star square: the emblems' shared 42 x 42 viewBox at the scale the
                        original 64-unit one drew at.
                        The star-unit sums above still count .9-tall cells, so the emblem size is
@@ -12958,12 +12948,6 @@ ${TITLE_PLAQUE_CSS}
                         #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
                             grid-column: 3;
                         }
-                    }
-
-                    /* The rank plate squeezes with the plaque down to the same limit, then scales. */
-                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
-                        height: calc(min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze-min, .85))) * var(--rank-scale, 1));
-                        width: calc(min(100cqw, min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze-min, .85))) * var(--rank-ar)) * var(--rank-scale, 1));
                     }
 
                     /* Expanded: the whole cluster (cells, gaps, trays) at --bbgl-tb-fit of the size that

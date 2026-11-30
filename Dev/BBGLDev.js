@@ -1880,8 +1880,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 96%;
-    height: 96%;
+    width: 100%;
+    height: 100%;
     max-width: 100%;
     margin: auto;
     container-type: size;
@@ -1893,26 +1893,9 @@
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
     position: relative;
     display: block;
-    width: calc(min(100cqw, 100cqh * var(--rank-ar)) * var(--rank-scale, 1));
-    height: calc(min(100cqh, 100cqw / var(--rank-ar)) * var(--rank-scale, 1));
-    flex-shrink: 0;
-}
-
-/* Per-plate size, past the plaque box where the art has room around it. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque.finish-polished {
-    --rank-scale: 1.08;
-}
-
-/* R4-R6 are limited by height: the box is 96% of the plate row, so 1.04 fills the row, which their
-   shape still fits across. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque:is(.finish-silver, .finish-gold, .finish-pearl) {
-    --rank-scale: 1.04;
-}
-
-/* Silver shields match the other plates' width; their extra height overflows the row. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque.finish-silver .bbgl-rank-notch-label {
     width: 100cqw;
-    height: calc(100cqw / var(--rank-ar));
+    height: 100cqh;
+    flex-shrink: 0;
 }
 
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-emblem {
@@ -13420,7 +13403,7 @@
                         position: relative;
                         display: block;
                         isolation: isolate;
-                        transform: translateY(var(--rank-name-shift, 0px));
+                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1));
                     }
 
                     /* Sized by layoutRankBarCenter() (07-section-vi-ui.js). Until then, the normalized canvas
@@ -15657,16 +15640,6 @@ ${TITLE_PLAQUE_CSS}
                         width: calc(min(100cqh * var(--bbgl-tb-plaque-ratio), (100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-frac)) * var(--bbgl-tb-plaque-scale));
                     }
 
-                    /* The rank plate keeps its own aspect ratio (--rank-ar, 04-section-iii-plaque.js),
-                       so it gets the same squeeze: frac / hfrac, the plaque's width over the width
-                       its height would normally give it. */
-                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
-                        --bbgl-tb-squeeze: calc(var(--bbgl-tb-plaque-frac) / var(--bbgl-tb-plaque-hfrac));
-                        width: calc(min(100cqw, 100cqh * var(--rank-ar) * var(--bbgl-tb-squeeze)) * var(--rank-scale, 1));
-                        height: calc(min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze))) * var(--rank-scale, 1));
-                    }
-
-
                     /* Cells are .657 star square: the emblems' shared 42 x 42 viewBox at the scale the
                        original 64-unit one drew at.
                        The star-unit sums above still count .9-tall cells, so the emblem size is
@@ -15764,12 +15737,6 @@ ${TITLE_PLAQUE_CSS}
                         #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
                             grid-column: 3;
                         }
-                    }
-
-                    /* The rank plate squeezes with the plaque down to the same limit, then scales. */
-                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
-                        height: calc(min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze-min, .85))) * var(--rank-scale, 1));
-                        width: calc(min(100cqw, min(100cqh, 100cqw / (var(--rank-ar) * var(--bbgl-tb-squeeze-min, .85))) * var(--rank-ar)) * var(--rank-scale, 1));
                     }
 
                     /* Expanded: the whole cluster (cells, gaps, trays) at --bbgl-tb-fit of the size that
@@ -19657,7 +19624,7 @@ const RANK_EMBLEM_SIZE = {
     'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
-    'R1T1-DrCl': [195, 125, 99, 121], 'R1T2-PaCl': [182, 125, 99, 116], 'R1T3-CrCl': [188, 125, 99, 114],
+    'R1T1-DrCl': [195, 125, 99, 121], 'R1T2-PaCl': [179, 125, 99, 120], 'R1T3-CrCl': [189, 125, 99, 115],
     'R2T1-MoCl': [208, 125, 99, 100], 'R2T2-SaCl': [202, 125, 99, 100], 'R2T3-DrWeCl': [188, 125, 99, 99],
     'R3T1-HaStCl': [318, 125, 99, 115], 'R3T2-FoPuCl': [317, 125, 99, 114], 'R3T3-VaSuCl': [347, 125, 99, 115],
     'R4T1-PiFiCl': [199, 125, 99, 109], 'R4T2-ScFiCl': [225, 125, 99, 109], 'R4T3-KiFiCl': [232, 125, 99, 109],
@@ -19672,6 +19639,8 @@ const RANK_TEXT_SIZE = {
 // one line. The two-line names' line gap centres near row 56; a one-line name is raised (data-lift, a
 // share of its height) so its capitals centre there instead of sitting on the baseline.
 const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
+// Visual size tweaks, scaled about the baseline so layout and baselines don't move.
+const RANK_TEXT_SCALE = { 'R4T2-ScFiCl': 1.06 };
 const RANK_CAP_ART = 'R6T3-FuBr';
 
 function rankArtName(atrophy, band) {
@@ -19694,9 +19663,10 @@ function rankNameMetricsAttrs(name) {
 // The bar's lettering image. The wrapper carries the image as a CSS mask (--rank-name) for the effects
 // painted over the letters.
 function achRankNameArtHTML(name, under = '') {
-    const [w, h] = RANK_TEXT_SIZE[name];
+    const [w, h, base] = RANK_TEXT_SIZE[name];
+    const k = RANK_TEXT_SCALE[name];
     const src = rankArtSrc(name + '-txt');
-    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}')">${under}` +
+    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}')${k ? `;--rank-name-k:${k};transform-origin:50% ${(base / h * 100).toFixed(1)}%` : ''}">${under}` +
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
 
