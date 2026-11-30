@@ -2235,7 +2235,7 @@ const RANK_EMBLEM_SIZE = {
     'R2T1-MoCl': [500, 267], 'R2T2-SaCl': [500, 267], 'R2T3-DrWeCl': [500, 267],
     'R3T1-HaStCl': [500, 222], 'R3T2-FoPuCl': [500, 221], 'R3T3-VaSuCl': [500, 215],
     'R4T1-PiFiCl': [500, 306], 'R4T2-ScFiCl': [500, 305], 'R4T3-KiFiCl': [500, 305],
-    'R5T1-HaBr': [500, 294], 'R5T2-MoBr': [500, 287], 'R5T3-CoBr': [512, 308],
+    'R5T1-HaBr': [518, 296], 'R5T2-MoBr': [518, 296], 'R5T3-CoBr': [518, 296],
     'R6T3-FuBr': [500, 294]
 };
 const RANK_TEXT_SIZE = {
