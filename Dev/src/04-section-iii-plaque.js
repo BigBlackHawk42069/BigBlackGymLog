@@ -726,7 +726,6 @@
             const w = Math.max(2, Math.round(Math.min(640, Math.max(device, Math.min(img.naturalWidth, device * os)))));
             const h = Math.max(2, Math.round(w * box.height / box.width));
             const frames = shineFrames(img, w, h, SHINE[kind], w / Math.max(1, device));
-            const tm = { start: performance.now(), compute: 0, slices: 0, n: (st.bakes = (st.bakes || 0) + 1) };
             // Paced (SHINE_PACE): each slice runs the generator for at most `slice` ms of browser idle time,
             // then rests `rest` ms, so the bake uses about a third of one core instead of all of it. The
             // plain art shows meanwhile, so a slower bake costs nothing visible; it keeps the CPU from
@@ -740,22 +739,9 @@
                 const budget = deadline && !deadline.didTimeout ? Math.min(SHINE_PACE.slice, Math.max(1, deadline.timeRemaining())) : SHINE_PACE.slice;
                 const end = t + budget;
                 let r;
-                tm.slices++;
-                // Longest single step (between two yields), named by the yields around it.
-                let ps = performance.now();
-                const step = to => {
-                    const now = performance.now();
-                    if (now - ps > (tm.max || 0)) { tm.max = now - ps; tm.maxStep = `${tm.at || 'start'} → ${to}`; }
-                    ps = now;
-                    tm.at = to;
-                };
                 while (!(r = frames.next()).done) {
-                    step(r.value);
-                    if (performance.now() > end) { tm.compute += performance.now() - t; later(); return; }
+                    if (performance.now() > end) { later(); return; }
                 }
-                step('end');
-                tm.compute += performance.now() - t;
-                const encodeStart = performance.now();
                 const c = document.createElement('canvas');
                 c.width = w;
                 c.height = h;
@@ -764,9 +750,6 @@
                     ctx.putImageData(data, 0, 0);
                     return new Promise(res => c.toBlob(res, 'image/png'));
                 })).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : blobs.map(() => null)).then(urls => {
-                    const now = performance.now();
-                    Log.debug(`shine bake ${key} #${tm.n}: ${w}x${h}, compute ${tm.compute.toFixed(0)}ms in ${tm.slices} slices (longest step ${tm.max.toFixed(1)}ms: ${tm.maxStep}), ` +
-                        `encode ${(now - encodeStart).toFixed(0)}ms, total ${(now - tm.start).toFixed(0)}ms, ${(now / 1000).toFixed(1)}s after load`);
                     if (urls.every(Boolean)) {
                         const old = st.urls;
                         st.deviceW = device;
