@@ -203,16 +203,20 @@
     // over it), then turns off. Order in the stack is by index, so the same curves work on the way back.
     // Sampled at SHEEN_FPS and interpolated linearly; runs of equal values keep only their ends.
     function shineKeyframesCSS() {
-        const N = Math.round(SHINE.dur * SHEEN_FPS);
-        // The cycle starts where the light crosses the middle heading right, so it begins centred and
-        // then swings between the two ends; t0 is that point on the path, found by bisection.
-        let lo = 0, hi = .5;
-        for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (shieldLightPath(mid) < .5) lo = mid; else hi = mid; }
-        const t0 = (lo + hi) / 2;
         let css = '';
-        for (const kind of ['card', 'text']) {
-            const K = SHINE[kind].frames;
-            const s = [...Array(N + 1).keys()].map(j => shieldLightPath((j / N + t0) % 1) * (K - 1));
+        for (const kind of Object.keys(SHINE).filter(k => SHINE[k].frames)) {
+            const o = SHINE[kind], K = o.frames, dur = o.gold ? GOLD_SHINE.dur : SHINE.dur;
+            const N = Math.round(dur * SHEEN_FPS);
+            let s;
+            if (o.gold) s = [...Array(N + 1).keys()].map(j => goldSweepPath(j / N) / 2 * (K - 1));
+            else {
+                // Silver starts where the light crosses the middle heading right, so it begins centred and
+                // then swings between the two ends; t0 is that point on the path, found by bisection.
+                let lo = 0, hi = .5;
+                for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2; if (shieldLightPath(mid) < .5) lo = mid; else hi = mid; }
+                const t0 = (lo + hi) / 2;
+                s = [...Array(N + 1).keys()].map(j => shieldLightPath((j / N + t0) % 1) * (K - 1));
+            }
             const op = (i, v) => v <= i - 1 ? 0 : v < i ? v - (i - 1) : (v < i + 1 || i === K - 1) ? 1 : 0;
             for (let i = 0; i < K; i++) {
                 const vals = s.map(v => +op(i, v).toFixed(4));
@@ -223,12 +227,23 @@
 `;
                 });
                 css += `}
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="${kind}:"] > i:nth-child(${i + 1}) { animation: bbgl-shine-${kind}-${i} ${SHINE.dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="${kind}:"] > i:nth-child(${i + 1}) { animation: bbgl-shine-${kind}-${i} ${dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }
 `;
             }
         }
         return css;
     }
+    // R5 gold's sweep (GOLD_SHINE, 04-section-iii-plaque.js) as its snapshot phase, 0 to 2: a fast pass out
+    // (0-1), a beat at the far end, a slower pass back (1-2), then rest. Snapshot order follows the phase,
+    // so the cycle runs 0 to 2 and wraps; the band is off the art at both ends, where the wrap happens.
+    const GOLD_SWEEP = { out: .197, hold: .212, back: .894, ease: [cubicBezier(.35, 0, .45, 1), cubicBezier(.3, 0, .35, 1)] };
+    const goldSweepPath = t => {
+        const g = GOLD_SWEEP;
+        if (t < g.out) return g.ease[0](t / g.out);
+        if (t < g.hold) return 1;
+        if (t < g.back) return 1 + g.ease[1]((t - g.hold) / (g.back - g.hold));
+        return 2;
+    };
     const LINEAR = t => t;
     // stops: [[offset 0-1, [numbers]], ...]; ease applies per segment, as a CSS timing function does.
     function steppedKeyframes(name, seconds, stops, ease, decl) {
@@ -10693,18 +10708,7 @@
                         }
                     }
 
-                    .bbgl-rank-title.material-gold.is-revealed .bbgl-rank-title-text {
-                        filter: var(--bbgl-gold-light, none);
-                    }
-
-                    #bbgl-panel.bbgl-no-animations .bbgl-rank-title.is-revealed .bbgl-rank-title-text {
-                        filter: none;
-                    }
-
                     @media (prefers-reduced-motion: reduce) {
-                        .bbgl-rank-title.is-revealed .bbgl-rank-title-text {
-                            filter: none;
-                        }
                         .bbgl-rank-title.is-revealed .bbgl-rank-name-art::after {
                             animation: none;
                             opacity: 0;
@@ -10805,7 +10809,7 @@
                     })()}
 
                     ${shineKeyframesCSS()}
-                    ${RANK_EMBLEM_CSS}
+                                    ${RANK_EMBLEM_CSS}
 
                     /* ─── Unlock blocks, one per stat ──────────────────────────────────
                        One in each corner (str top-left, def top-right, spd bottom-left, dex

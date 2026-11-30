@@ -194,6 +194,36 @@
         text: { frames: 20, oversample: 1, reach: .76, z: .5, ks: 2, exp: 19, greenExp: 26, sparkle: { every: 25, width: .13, peak: 1, amp: 1.7, size: .03, twinkle: { depth: .7, rate: 2.4 } } }
     };
 
+    // R5 gold, baked through the same snapshot pipeline as silver (goldFrames()): the plate tilts in the hand
+    // under a fixed sun, which is the same as a directional light swinging across it, so every facet facing
+    // one way lights together and the highlight rolls along curves and bevels instead of moving as a spot.
+    // The light sweeps the diagonal from bottom right to top left fast, as if hunting for the sun's
+    // reflection, overshoots, then comes back slower and more diffuse (`back`: band width and strength
+    // factors), as if it knows where it is (goldSweepPath(), 04-section-iii-styles.js). The snapshots run
+    // in that order, the outward pass then the return, the plate tilting with the band, `tilt` degrees
+    // off straight-on at each end. Normals come from the art's
+    // brightness as a height map (blurred by `blur` of the width, steepness `surfaceScale` at 500 px wide).
+    // Light catches the metal rather than covering it: lit pixels multiply their own colour by
+    // 1 + gain * (spec + rim) and add only `white` * spec² of cream at the peaks, eased toward full past
+    // `knee`. spec = (N·H)^exp, a tight exp so only a thin band of facets faces the light at once, and
+    // scaled down to `flat` on flat faces (which would otherwise all light together) so curves and bevels
+    // carry it; rim lifts steep edges that face the light's side, so the light reads as
+    // coming from behind. Rubies (red well above green and blue) multiply their red harder and deepen.
+    // The light only falls inside a soft band (Gaussian, `band` of the diagonal's span), so it scans across the
+    // plate while lighting it from behind. `ring`: the thin bevel around the silhouette (within `width` of
+    // the edge, fading over `fade`) is mirror-polished, so the band's narrower core (`sharp` times
+    // narrower) flashes it bright as it passes, a glint running along the edge.
+    // Glints: the brightest metal peaks (top `quantile`, at least `sep` of the width apart, at most `glints`)
+    // and every ruby each flash a star as the band's centre crosses them (Gaussian over `width` snapshots). Star size is `size` of the width.
+    const GOLD_SHINE = {
+        dur: 13.2, tilt: 52, back: { band: 1.8, gain: 1.15, margin: 1 }, ring: { width: .012, fade: .008, ks: 1.6, sharp: 3.5 }, axis: [-.8, -.6], blur: .004, surfaceScale: 5, knee: .8, ruby: { gain: 1.6, deep: .45 },
+        glint: { quantile: .9, width: .9, color: [1, .95, .82], gem: [1, .78, .84] }
+    };
+    Object.assign(SHINE, {
+        goldcard: { gold: true, frames: 29, exp: 30, gain: 1.7, flat: .45, band: .2, white: .35, rim: .5, glints: 6, sep: .12, size: .045, peak: 3 },
+        goldtext: { gold: true, frames: 25, oversample: 1, exp: 24, gain: 1.8, flat: .5, band: .26, white: .45, rim: .4, glints: 3, sep: .25, size: .09, peak: 1 }
+    });
+
     const RANK_EMBLEM_CSS = `
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque {
     position: relative;
@@ -231,25 +261,6 @@
 
 .bbgl-title-card .bbgl-title-card-rank-label {
     display: none;
-}
-
-.bbgl-rank-surface-lighting {
-    position: absolute;
-    pointer-events: none;
-}
-
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque.finish-gold .bbgl-rank-notch-label {
-    filter: var(--bbgl-gold-light, none);
-}
-
-#bbgl-panel.bbgl-no-animations .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
-    filter: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-notch-label {
-        filter: none;
-    }
 }
 
 /* Light layers (see the BRONZE_ constants above): the box is masked by its matte, transparent until the
@@ -326,7 +337,7 @@
 /* The bar name's box lands on fractional pixels, so its snapshots are always resampled a little. Kept
    composited for good, the layers keep one resampling quality instead of Chrome switching between rough
    and smooth as each starts and stops animating. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="text:"] > i {
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine:is([data-shine^="text:"], [data-shine^="goldtext:"]) > i {
     will-change: opacity;
 }
 
@@ -708,7 +719,7 @@
             const os = SHINE[kind].oversample ?? SHINE_OVERSAMPLE;
             const w = Math.max(2, Math.round(Math.min(640, Math.max(device, Math.min(img.naturalWidth, device * os)))));
             const h = Math.max(2, Math.round(w * box.height / box.width));
-            const frames = shineFrames(img, w, h, SHINE[kind], w / Math.max(1, device));
+            const frames = (SHINE[kind].gold ? goldFrames : shineFrames)(img, w, h, SHINE[kind], w / Math.max(1, device));
             // Paced (SHINE_PACE): each slice runs the generator for at most `slice` ms of browser idle time,
             // then rests `rest` ms, so the bake uses about a third of one core instead of all of it. The
             // plain art shows meanwhile, so a slower bake costs nothing visible; it keeps the CPU from
@@ -1021,10 +1032,14 @@
                 }
             }
         }
-        // The shape comes from the mask (--shine-mask), so each snapshot is opaque colour: just past the
-        // art's edge it takes the colour of the nearest art pixel (a few px out), so scaling and the
-        // mask's soft edge never blend in a dark rim.
-        const near = new Int32Array(n).fill(-1);
+        yield* fillShineEdges(outs, alpha, w, h);
+        return outs.map(px => new ImageData(px, w, h));
+    }
+    // The shape comes from the mask (--shine-mask), so each snapshot is opaque colour: just past the
+    // art's edge it takes the colour of the nearest art pixel (a few px out), so scaling and the
+    // mask's soft edge never blend in a dark rim.
+    function* fillShineEdges(outs, alpha, w, h) {
+        const n = w * h, near = new Int32Array(n).fill(-1);
         eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) if (alpha[i] > 0) near[i] = i; });
         for (let pass = 0; pass < 3; pass++) {
             const prev = near.slice();
@@ -1043,6 +1058,223 @@
                 px[i * 4] = px[s * 4]; px[i * 4 + 1] = px[s * 4 + 1]; px[i * 4 + 2] = px[s * 4 + 2]; px[i * 4 + 3] = 255;
             }
         } });
+    }
+    // R5 gold's snapshots (GOLD_SHINE, SHINE.goldcard / goldtext): snapshot k has the light at u from -1
+    // (bottom right) to 1 (top left) along GOLD_SHINE.axis. Same slicing contract as shineFrames().
+    function* goldFrames(img, w, h, o) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, w, h);
+        const src = ctx.getImageData(0, 0, w, h).data;
+        const Gd = GOLD_SHINE, n = w * h;
+        const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n);
+        const relief = new Float32Array(n), alpha = new Float32Array(n), ruby = new Float32Array(n);
+        eachRow(h, y => { for (let i = y * w, j = i * 4, e = i + w; i < e; i++, j += 4) {
+            const r = src[j] / 255, g = src[j + 1] / 255, b = src[j + 2] / 255;
+            R[i] = r; G[i] = g; B[i] = b;
+            relief[i] = .2126 * r + .7152 * g + .0722 * b;
+            alpha[i] = src[j + 3] / 255;
+            ruby[i] = smooth(.06, .18, r - 1.9 * Math.max(g, b));
+        } });
+        const surf = blurSeparable(relief, w, h, Gd.blur * w, Gd.blur * w);
+        yield 'setup + blur';
+        const nx = new Float32Array(n), ny = new Float32Array(n), nz = new Float32Array(n);
+        const ss = Gd.surfaceScale * w / 500;
+        eachRow(h, y => {
+            const ym = (y > 0 ? y - 1 : 0) * w, y0 = y * w, yp = (y < h - 1 ? y + 1 : y) * w;
+            for (let x = 0; x < w; x++) {
+                const xm = x > 0 ? x - 1 : 0, xp = x < w - 1 ? x + 1 : x;
+                const gx = surf[ym + xp] + 2 * surf[y0 + xp] + surf[yp + xp] - surf[ym + xm] - 2 * surf[y0 + xm] - surf[yp + xm];
+                const gy = surf[yp + xm] + 2 * surf[yp + x] + surf[yp + xp] - surf[ym + xm] - 2 * surf[ym + x] - surf[ym + xp];
+                const ax = -ss * .25 * gx, ay = -ss * .25 * gy, il = 1 / Math.sqrt(ax * ax + ay * ay + 1), i = y0 + x;
+                nx[i] = ax * il; ny[i] = ay * il; nz[i] = il;
+            }
+        });
+        yield 'normals';
+        const K = o.frames, T = Math.tan(Gd.tilt * Math.PI / 180), [axx, axy] = Gd.axis;
+        // Per snapshot: the light's half-vector with the view (straight on), and its sideways direction.
+        // Snapshot k sits at phase 2k / (K - 1): 0-1 the outward pass, 1-2 the return. pos is the band's
+        // place along the pass (0 bottom right, 1 top left); the middle snapshot is past the far corner, so
+        // the switch to the wider return band never shows.
+        const phase = k => 2 * k / (K - 1), posAt = k => phase(k) <= 1 ? phase(k) : 2 - phase(k);
+        const lights = [...Array(K).keys()].map(k => {
+            const u = -1 + 2 * posAt(k), lx = axx * u * T, ly = axy * u * T;
+            const il = 1 / Math.sqrt(lx * lx + ly * ly + 1);
+            const hx = lx * il, hy = ly * il, hz = il + 1, ih = 1 / Math.sqrt(hx * hx + hy * hy + hz * hz);
+            const sl = Math.hypot(lx, ly) || 1;
+            return { hx: hx * ih, hy: hy * ih, hz: hz * ih, sx: lx / sl, sy: ly / sl, side: Math.abs(u) };
+        });
+        // The sweep: each pixel's place along the axis (0 at the bottom-right corner, 1 at the top left), and
+        // per snapshot the band's centre, starting and ending a band-width past the corners so it enters and
+        // leaves clean.
+        const along = new Float32Array(n), ar = h / w;
+        const corner = (x, y) => x * axx + y * ar * axy;
+        const d0 = Math.min(corner(0, 0), corner(1, 0), corner(0, 1), corner(1, 1));
+        const d1 = Math.max(corner(0, 0), corner(1, 0), corner(0, 1), corner(1, 1));
+        eachRow(h, y => { for (let x = 0, i = y * w; x < w; x++, i++) along[i] = (corner(x / w, y / h) - d0) / (d1 - d0); });
+        // Each pass starts and ends past the box's corners by its own band width times `margin`. The crown
+        // never fills those corners, so the art is all but unlit at the turn without the band idling past
+        // the emblem.
+        const BK = Gd.back, wide = o.band * BK.band, mOut = o.band * 1.6, mBack = wide * BK.margin;
+        const marginAt = k => phase(k) <= 1 ? mOut : mBack;
+        const bandAt = k => -marginAt(k) + (1 + 2 * marginAt(k)) * posAt(k);
+        const widthAt = k => phase(k) <= 1 ? o.band : wide, gainAt = k => phase(k) <= 1 ? 1 : BK.gain;
+        // Bevel weight from each pixel's distance to the silhouette (two-pass 3-4 chamfer, in px / 3).
+        const RG2 = Gd.ring, ring = new Float32Array(n);
+        {
+            const dist = new Float32Array(n);
+            for (let i = 0; i < n; i++) dist[i] = alpha[i] < .5 ? 0 : 1e9;
+            eachRow(h, y => { for (let x = 0, i = y * w; x < w; x++, i++) {
+                if (!dist[i]) continue;
+                let d = dist[i];
+                if (x > 0) d = Math.min(d, dist[i - 1] + 3);
+                if (y > 0) {
+                    d = Math.min(d, dist[i - w] + 3);
+                    if (x > 0) d = Math.min(d, dist[i - w - 1] + 4);
+                    if (x < w - 1) d = Math.min(d, dist[i - w + 1] + 4);
+                }
+                dist[i] = d;
+            } });
+            const inner = RG2.width * w, fade = Math.max(1, RG2.fade * w);
+            eachRow(h, yy => { const y = h - 1 - yy; for (let x = w - 1, i = y * w + w - 1; x >= 0; x--, i--) {
+                if (!dist[i]) continue;
+                let d = dist[i];
+                if (x < w - 1) d = Math.min(d, dist[i + 1] + 3);
+                if (y < h - 1) {
+                    d = Math.min(d, dist[i + w] + 3);
+                    if (x < w - 1) d = Math.min(d, dist[i + w + 1] + 4);
+                    if (x > 0) d = Math.min(d, dist[i + w - 1] + 4);
+                }
+                dist[i] = d;
+                ring[i] = 1 - smooth(0, 1, (d / 3 - inner) / fade);
+            } });
+        }
+        yield 'ring';
+        const PS = powTable(o.exp), RG = Gd.ruby, knee = Gd.knee;
+        const outs = lights.map(() => new Uint8ClampedArray(n * 4));
+        function shadeRow(y, k) {
+            const L = lights[k], px = outs[k], bc = bandAt(k), ibw = 1 / widthAt(k), bg = gainAt(k), sh = RG2.sharp * RG2.sharp;
+            for (let i = y * w, e = i + w; i < e; i++) {
+                if (alpha[i] === 0) continue;
+                const bd = (along[i] - bc) * ibw, band = bg * Math.exp(-bd * bd);
+                const polish = ring[i] > 0 ? RG2.ks * ring[i] * bg * Math.exp(-bd * bd * sh) * (.4 + relief[i]) : 0;
+                const nh = nx[i] * L.hx + ny[i] * L.hy + nz[i] * L.hz;
+                const steep = 1 - nz[i];
+                const curve = o.flat + (1 - o.flat) * smooth(.002, .03, steep);
+                const spec = nh > 0 ? band * curve * PS[nh >= 1 ? POW_STEPS : nh * POW_STEPS + .5 | 0] : 0;
+                const facing = nx[i] * L.sx + ny[i] * L.sy;
+                const rim = facing > 0 ? band * o.rim * L.side * facing * Math.min(1, steep * 8) : 0;
+                const rw = ruby[i];
+                const m = 1 + o.gain * (spec + rim + polish), wh = (o.white * spec * spec + polish * .5) * (1 - rw);
+                const mr = m + rw * RG.gain * spec, mgb = m * (1 - rw * RG.deep * spec);
+                const j = i * 4;
+                px[j] = metalShoulder(Math.min(2, R[i] * mr + wh), knee) * 255 + .5;
+                px[j + 1] = metalShoulder(Math.min(2, G[i] * mgb + wh * .95), knee) * 255 + .5;
+                px[j + 2] = metalShoulder(Math.min(2, B[i] * mgb + wh * .82), knee) * 255 + .5;
+                px[j + 3] = 255;
+            }
+        }
+        let work = 0;
+        for (let y = 0; y < h; y++) for (let k = 0; k < K; k++) {
+            shadeRow(y, k);
+            if ((work += w) >= 3000) { work = 0; yield 'rows'; }
+        }
+        // Glint seeds: rubies (each connected ruby blob, star on its brightest pixel) and metal peaks (local
+        // maxima of brightness within `peak` px, in the top quantile), brightest first and spaced apart.
+        // Each flashes around the snapshot where its normal faces the light best.
+        const seeds = [], seen = new Uint8Array(n), stack = [], minGem = n * .0003;
+        for (let p0 = 0; p0 < n; p0++) {
+            if (ruby[p0] < .5 || alpha[p0] < .9 || seen[p0]) continue;
+            let cnt = 0, best = -1, bi = p0;
+            stack.push(p0);
+            seen[p0] = 1;
+            while (stack.length) {
+                const p = stack.pop(), x = p % w;
+                cnt++;
+                if (relief[p] > best) { best = relief[p]; bi = p; }
+                for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) {
+                    if (q >= 0 && q < n && ruby[q] >= .5 && !seen[q]) { seen[q] = 1; stack.push(q); }
+                }
+            }
+            if (cnt >= minGem) seeds.push({ i: bi, gem: true, r: Math.sqrt(cnt) / 2 });
+        }
+        yield 'gems';
+        const vals = [];
+        for (let i = 0; i < n; i++) if (alpha[i] > .9 && ruby[i] < .2) vals.push(relief[i]);
+        vals.sort((a, b) => a - b);
+        const floor = vals.length ? vals[Math.floor(vals.length * Gd.glint.quantile)] : 1, pr = o.peak, cand = [];
+        eachRow(h, y => { if (y < pr || y >= h - pr) return; for (let x = pr; x < w - pr; x++) {
+            const i = y * w + x, r = relief[i];
+            if (r < floor || ruby[i] >= .2 || alpha[i] < .9) continue;
+            let peak = true;
+            for (let v = -pr; v <= pr && peak; v++) for (let u = -pr; u <= pr; u++) {
+                if ((u || v) && relief[i + v * w + u] > r) { peak = false; break; }
+            }
+            if (peak) cand.push(i);
+        } });
+        cand.sort((a, b) => relief[b] - relief[a]);
+        const sep = o.sep * w;
+        let metal = 0;
+        for (const i of cand) {
+            if (metal >= o.glints) break;
+            const x = i % w, y = (i / w) | 0;
+            if (seeds.some(sd => Math.hypot(sd.i % w - x, ((sd.i / w) | 0) - y) < sep)) continue;
+            seeds.push({ i, gem: false });
+            metal++;
+        }
+        // Each glint flashes as the band's centre crosses it.
+        // Once on the way out, and softer on the way back.
+        for (const sd of seeds) {
+            const po = (along[sd.i] + mOut) / (1 + 2 * mOut), pb = (along[sd.i] + mBack) / (1 + 2 * mBack);
+            sd.ks = [[po * (K - 1) / 2, 1], [(2 - pb) * (K - 1) / 2, BK.gain]];
+        }
+        yield 'glint seeds';
+        const size = Math.max(1, o.size * w);
+        for (let k = 0; k < K; k++) {
+            if (k) yield 'glints';
+            const px = outs[k];
+            for (const sd of seeds) {
+                const a = sd.ks.reduce((m, [kk, amp]) => { const g = (k - kk) / Gd.glint.width; return Math.max(m, amp * Math.exp(-g * g)); }, 0);
+                if (a < .03) continue;
+                const cx = sd.i % w, cy = (sd.i / w) | 0, [tr, tg, tb] = sd.gem ? Gd.glint.gem : Gd.glint.color;
+                const sz = sd.gem ? Math.max(size * .8, sd.r * .9) : size, rc = Math.ceil(sz * 3);
+                for (let v = -rc; v <= rc; v++) for (let u = -rc; u <= rc; u++) {
+                    const x = cx + u, y = cy + v;
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    const i = y * w + x;
+                    if (alpha[i] === 0) continue;
+                    const rr = (u * u + v * v) / (sz * sz);
+                    let f = Math.exp(-rr * 3);
+                    if (!u || !v) f = Math.max(f, Math.exp(-Math.abs(u + v) / sz * 1.2) * .8);
+                    else if (Math.abs(u) === Math.abs(v)) f = Math.max(f, Math.exp(-Math.abs(u) * 2.8 / sz) * .35);
+                    f = Math.min(1, f * a);
+                    if (f < .004) continue;
+                    const j = i * 4;
+                    px[j] += (tr * 255 - px[j]) * f;
+                    px[j + 1] += (tg * 255 - px[j + 1]) * f;
+                    px[j + 2] += (tb * 255 - px[j + 2]) * f;
+                }
+                if (sd.gem) {
+                    // The ruby flares deep red around its star as the light comes through it.
+                    const fr = Math.ceil(sd.r * 1.4);
+                    for (let v = -fr; v <= fr; v++) for (let u = -fr; u <= fr; u++) {
+                        const x = cx + u, y = cy + v;
+                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                        const i = y * w + x;
+                        if (alpha[i] === 0 || ruby[i] < .3) continue;
+                        const f = a * ruby[i] * .55 * Math.exp(-(u * u + v * v) / (sd.r * sd.r));
+                        const j = i * 4;
+                        px[j] += (255 - px[j]) * f;
+                        px[j + 1] *= 1 - f * .4;
+                        px[j + 2] += (70 - px[j + 2]) * f * .5;
+                    }
+                }
+            }
+        }
+        yield* fillShineEdges(outs, alpha, w, h);
         return outs.map(px => new ImageData(px, w, h));
     }
     function blurSeparable(a, w, h, sx, sy) {

@@ -1888,11 +1888,6 @@ function computeAchievements(s) {
     };
 }
 
-// The titles page's SMIL-animated SVGs (the plate filter lights). Their timelines keep ticking after the
-// page is hidden, re-rasterizing filters nobody sees, so they're paused whenever the visit ends and
-// resumed (re-synced) by syncTitlesPageAnimationClock().
-const TITLES_SMIL_SVGS = '.bbgl-rank-surface-lighting';
-
 // R2's bulb (bbgl-rank-bulb-on) on the card plate and the bar's R2 name sits on the page clock like
 // everything else, so routine rebuilds find it already lit. It replays from the start when the art
 // it lights changes (reaching R2, another atrophy's plates) or on a new page visit. Call it right
@@ -1915,7 +1910,6 @@ function resetTitlesPageAnimationClock(container) {
     const el = container || document.getElementById('bbgl-achievements-container');
     if (el) {
         el.style.removeProperty('--bbgl-titles-animation-delay');
-        el.querySelectorAll(TITLES_SMIL_SVGS).forEach(svg => svg.pauseAnimations());
     }
 }
 
@@ -1924,13 +1918,6 @@ function resetTitlesPageAnimationClock(container) {
 // subtrees it replaced: re-stamping the container would restyle the whole page and re-time every
 // animation already running on it, when only the new nodes need the current elapsed time.
 function syncTitlesPageAnimationClock(container, targets = [container]) {
-    requestAnimationFrame(() => {
-        const elapsed = Math.max(0, performance.now() - runtime._titlesPageAnimationStartedAt) / 1000;
-        document.querySelectorAll(TITLES_SMIL_SVGS).forEach(svg => {
-            svg.unpauseAnimations();
-            svg.setCurrentTime(elapsed);
-        });
-    });
     const now = performance.now();
     if (!Number.isFinite(runtime._titlesPageAnimationStartedAt)) {
         runtime._titlesPageAnimationStartedAt = now;
@@ -2343,62 +2330,25 @@ function achPlatinumLampLightHTML() {
         `<circle class="bbgl-lamp-spot is-right" cx="104" cy="${ty}" r="30" fill="url(#bbgl-lamp-spot-${id})"/></svg>`;
 }
 
-function achGoldZingLighting(textOnly) {
-    const id = 'bbgl-gold-zing-' + (achGoldZingLighting.serial = (achGoldZingLighting.serial || 0) + 1);
-    const image = svg => 'data:image/svg+xml,' + encodeURIComponent(svg).replaceAll("'", '%27');
-    const beam = image('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2=".25"><stop offset=".2" stop-color="#ffcf62" stop-opacity="0"/><stop offset=".4" stop-color="#ffe5a0" stop-opacity=".48"/><stop offset=".5" stop-color="#fff7d8" stop-opacity="1"/><stop offset=".6" stop-color="#ffe5a0" stop-opacity=".48"/><stop offset=".8" stop-color="#ffcf62" stop-opacity="0"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/></svg>');
-    const inset = image('<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 0 192 118" preserveAspectRatio="none"><path d="M47 57H153L159 62V90L154 95H46L41 90V62Z" fill="white"/></svg>');
-    const x = textOnly ? -1.375 : -.7;
-    const end = textOnly ? 1.59375 : 1.2;
-    const glow = textOnly
-        ? '<feGaussianBlur in="reflection" stdDeviation=".055 .1" result="halo"/>'
-        : `<feImage href="${inset}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="windowMask"/>
-           <feComposite in="reflection" in2="windowMask" operator="in" result="letterLight"/>
-           <feGaussianBlur in="letterLight" stdDeviation=".026" result="letterBloom"/>
-           <feComposite in="letterBloom" in2="windowMask" operator="in" result="windowGlow"/>
-           <feComposite in="reflection" in2="windowMask" operator="out" result="metalLight"/>
-           <feGaussianBlur in="metalLight" stdDeviation=".025" result="metalBloom"/>
-           <feComposite in="metalBloom" in2="windowMask" operator="out" result="metalGlow"/>
-           <feMerge result="halo"><feMergeNode in="windowGlow"/><feMergeNode in="metalGlow"/></feMerge>`;
-    const html = `<svg class="bbgl-rank-surface-lighting" aria-hidden="true" width="0" height="0"><defs>
-        <filter id="${id}" x="-20%" y="-32%" width="140%" height="164%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
-            <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .2126 .7152 .0722 0 0" result="relief"/>
-            <feImage href="${beam}" x="${x}" y="${textOnly ? -.49 / .33 : 0}" width="${textOnly ? .6 / .64 : .6}" height="${textOnly ? 1 / .33 : 1}" preserveAspectRatio="none" result="beam">
-                <animate attributeName="x" values="${x};${end};${x};${x}" keyTimes="0;.3;.8;1" dur="6.353s" repeatCount="indefinite" calcMode="spline" keySplines=".25 0 .6 1;.4 0 .75 1;0 0 1 1"/>
-            </feImage>
-            <feComposite in="beam" in2="relief" operator="in" result="reflection"/>
-            ${glow}
-            <feColorMatrix in="halo" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 ${textOnly ? 2 : 1} 0" result="bloom"/>
-            <feFlood flood-color="#ff951e" flood-opacity="${textOnly ? .95 : .78}" result="orange"/>
-            <feComposite in="orange" in2="bloom" operator="in" result="softGlow"/>
-            <feComposite in="SourceGraphic" in2="reflection" operator="arithmetic" k1="0" k2="1" k3="1.15" k4="0" result="lit"/>
-            <feComposite in="lit" in2="SourceAlpha" operator="in" result="solid"/>
-            <feBlend in="solid" in2="softGlow" mode="screen" result="complete"/>
-        </filter>
-    </defs></svg>`;
-    return { html, style: `--bbgl-gold-light: url(#${id});` };
-}
-
 // The card's rank emblem. The label is sized to the emblem's own proportions (--rank-ar) inside the
 // plaque box, so overlays drawn in the plate's units (the lamps) and masks of the emblem (--rank-emblem)
-// line up with the art. Gold lights the whole label with an SVG filter; silver with baked light snapshots
+// line up with the art. Silver and gold use baked light snapshots
 // (shineHTML()); R2 adds its bulb light; bronze adds a light layer masked to its lit metal
 // (rankLightHTML(); both 04-section-iii-plaque.js); Fully Bricked adds its lamps.
 function achRankPlaqueHTML(cls, tip, finish, label, name) {
     const [w, h] = RANK_EMBLEM_SIZE[name];
     const src = rankArtSrc(name);
-    const shine = finish === 'silver' ? shineHTML('card', name) : '';
-    const lighting = finish === 'gold' ? achGoldZingLighting(false) : null;
+    const shineKind = finish === 'silver' ? 'card' : finish === 'gold' ? 'goldcard' : null;
+    const shine = shineKind ? shineHTML(shineKind, name) : '';
     const pearl = finish === 'pearl';
-    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');${lighting?.style || ''}`;
-    const inner = (lighting?.html || '') +
-        `<img class="bbgl-rank-emblem" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false">` +
+    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');`;
+    const inner = `<img class="bbgl-rank-emblem" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false">` +
         shine +
         (pearl ? achPlatinumLampLightHTML() : '') +
         (finish === 'machined' ? '<span class="bbgl-rank-bulb-light"></span>' : '') +
         rankLightHTML(finish, name) +
         (pearl ? achPlatinumLampsHTML() : '');
-    const host = shine ? ` data-shine-host="card:${name}"` : '';
+    const host = shine ? ` data-shine-host="${shineKind}:${name}"` : '';
     return `<div class="${cls}" style="${style}" data-tooltip="${achEsc(tip)}">${pearl ? achPlatinumBeamsHTML() : ''}` +
         `<span class="bbgl-rank-notch-label"${host} role="img" aria-label="${achEsc(label)}">${inner}</span></div>`;
 }
@@ -2599,14 +2549,14 @@ function achTitleLabelsHTML(atrophy, level) {
         });
         const art = rankArtName(atrophy, i);
         const textArt = art + '-txt';
-        const shine = b.unlocked && i === 3 ? shineHTML('text', textArt) : '';
-        const light = b.unlocked && i === 2 ? rankLightHTML('polished', textArt) : shine;
+        const shineKind = !b.unlocked ? null : i === 3 ? 'text' : i === 4 ? 'goldtext' : null;
+        const shine = shineKind ? shineHTML(shineKind, textArt) : '';
+        const light = !b.unlocked ? '' : i === 2 ? rankLightHTML('polished', textArt) : shine;
         const inner = b.unlocked ? achRankNameArtHTML(art, light) : ICONS.LOCK;
         // No inline left any more: the slot's own position on the grid IS the milestone coordinate,
         // so a hardcoded percentage here would be a second, silently divergent source for it.
-        const lighting = b.unlocked && i === 4 ? achGoldZingLighting(true) : null;
-        const label = (b.unlocked ? ` role="img" aria-label="${achEsc(b.label)}"` : '') + (shine ? ` data-shine-host="text:${textArt}"` : '');
-        return `<div class="bbgl-rank-title-slot"><div class="${cls}"${lighting ? ` style="${lighting.style}"` : ''}${rankNameMetricsAttrs(art)} data-tooltip="${achEsc(tip)}">${lighting?.html || ''}<span class="bbgl-rank-title-text"${label}>${inner}</span></div></div>`;
+        const label = (b.unlocked ? ` role="img" aria-label="${achEsc(b.label)}"` : '') + (shine ? ` data-shine-host="${shineKind}:${textArt}"` : '');
+        return `<div class="bbgl-rank-title-slot"><div class="${cls}"${rankNameMetricsAttrs(art)} data-tooltip="${achEsc(tip)}"><span class="bbgl-rank-title-text"${label}>${inner}</span></div></div>`;
     }).join('');
     // Locked, the capstone carries no numeral: XVI on a tier-0 bar would give away the ranks past V.
     const capTip = bricked
