@@ -151,7 +151,7 @@
     // that has them all and clear it. Per-file pins apply wherever a full file URL is known:
     // cdnize() of a file, or pinAsset() on a pinned root plus a file name.
     const CDN_PINS = {
-        'BigBlackHawk42069/BigBlackGymLog': 'e2a4a71b24a936906f14abbe2a6132f9b1f9902b'
+        'BigBlackHawk42069/BigBlackGymLog': '809f96e9ab5b0c17cfa57ecee3257d2d00b751d5'
     };
     const ASSET_PINS = {};
     const pinAsset = u => u.replace(
@@ -1443,16 +1443,13 @@
     }
 
     // ─── Progressive title plaque ───────────────────────────────────────────
-    // The identity card (achTitleIdentityHTML(), 06-section-v-logic.js) upgrades in 10 hidden steps
-    // as titles are unlocked, no popup. Each step needs this many unlocked titles across all four
-    // stats. A stat holds at most 10, which caps narrow builds on its own: one stat maxed reaches
-    // step 3, two step 6, three step 8 (the finished trophy), all four step 10.
-    const TITLE_PLAQUE_STEPS = [2, 4, 8, 12, 16, 20, 25, 30, 35, 40];
+    // The identity card (achTitleIdentityHTML(), 06-section-v-logic.js) upgrades one hidden step per
+    // title unlocked across all four stats, no popup: step = unlocked count, 0-40 (PLAQUE_STEPS,
+    // 04-section-iii-plaque.js). A stat holds at most 10, so narrow builds cap on their own.
+    const TITLE_PLAQUE_MAX = 40;
 
-    // 0 (nothing reached yet) through 10.
     function titlePlaqueStage(phases) {
-        const total = statTitleUnlockedCount(phases);
-        return TITLE_PLAQUE_STEPS.filter(n => total >= n).length;
+        return Math.min(TITLE_PLAQUE_MAX, statTitleUnlockedCount(phases));
     }
 
     // The word at a stored phase, clamped to the top of its stat's ladder. A negative phase is no
@@ -1684,27 +1681,59 @@
      *  The Big & Black Part of the script.
      */
     // ─── Progressive title plaque ───────────────────────────────────────────
-    // The identity card's 11 looks, step 0-10 (titlePlaqueStage(), 03-section-ii-utils.js). Split out of
-    // 04-section-iii-styles.js, which it loads just ahead of; both ship verbatim. Everything here is
-    // scoped to .bbgl-title-card.is-progressive, which the card always carries.
+    // The identity card's 41 looks, step 0-40: one step per unlocked title (titlePlaqueStage(),
+    // 03-section-ii-utils.js). Split out of 04-section-iii-styles.js, which it loads just ahead of; both
+    // ship verbatim. Everything here is scoped to .bbgl-title-card.is-progressive, which the card always carries.
     //
-    // PLAQUE_STEPS is the whole ladder: each step lists only what changes from the one before. The board
-    // (raw pine → pine → oak → walnut) and the cloth (canvas → felt → velvet) are images; the lettering
-    // and the cloth's fold lighting over it are drawn here. The fold lighting is a generated SVG built the
-    // first time a card at that step renders (ensurePlaqueArt), then baked to a bitmap.
+    // PLAQUE_STEPS is the whole ladder, indexed by step: each entry lists only what changes from the one
+    // before ({} = no change). Keys: board (PLAQUE_BOARD_ART), fabric (PLAQUE_DRAPE_ART), letters
+    // (PLAQUE_LETTERS), letterStroke. The board and cloth are images; the lettering and the cloth's fold
+    // lighting over it are drawn here. The fold lighting is a generated SVG built the first time a card at
+    // that step renders (ensurePlaqueArt), then baked to a bitmap. Steps that resolve to the same look
+    // share their CSS rules.
     const PLAQUE_STEPS = (() => {
         const steps = [
-            { fabric: 'canvas', board: 'pineRaw', letters: 'ink' },
-            {},
-            {},
-            { board: 'pine' },
-            {},
-            { fabric: 'felt', board: 'oak', letters: 'cream' },
-            {},
-            { fabric: 'velvet', board: 'walnut' },
-            { letters: 'gold' },
-            { letterStroke: true },
-            {}
+            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'ink' },
+            /*  1 */ {},
+            /*  2 */ {},
+            /*  3 */ { fabric: 'canvas' },
+            /*  4 */ {},
+            /*  5 */ {},
+            /*  6 */ { board: 'pine' },
+            /*  7 */ {},
+            /*  8 */ {},
+            /*  9 */ {},
+            /* 10 */ {},
+            /* 11 */ {},
+            /* 12 */ { fabric: 'felt' },
+            /* 13 */ {},
+            /* 14 */ {},
+            /* 15 */ {},
+            /* 16 */ {},
+            /* 17 */ {},
+            /* 18 */ { board: 'oak' },
+            /* 19 */ {},
+            /* 20 */ {},
+            /* 21 */ {},
+            /* 22 */ {},
+            /* 23 */ {},
+            /* 24 */ {},
+            /* 25 */ { board: 'walnut' },
+            /* 26 */ {},
+            /* 27 */ {},
+            /* 28 */ {},
+            /* 29 */ {},
+            /* 30 */ { fabric: 'velvet' },
+            /* 31 */ {},
+            /* 32 */ {},
+            /* 33 */ {},
+            /* 34 */ {},
+            /* 35 */ {},
+            /* 36 */ {},
+            /* 37 */ {},
+            /* 38 */ {},
+            /* 39 */ {},
+            /* 40 */ {}
         ];
         let prev = {};
         return steps.map(d => (prev = { ...prev, ...d }));
@@ -1715,7 +1744,7 @@
     const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
     const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/Achievements/web/');
     const PLAQUE_BOARD_ART = { pineRaw: 'board-pine-raw', pine: 'board-pine', oak: 'board-oak', walnut: 'board-walnut' };
-    const PLAQUE_DRAPE_ART = { canvas: 'drape-canvas', felt: 'drape-felt', velvet: 'drape-velvet' };
+    const PLAQUE_DRAPE_ART = { sheet: 'drape-sheet', canvas: 'drape-canvas', felt: 'drape-felt', velvet: 'drape-velvet' };
     // One art file by name, at its own pin if it has one (ASSET_PINS, 02).
     const plaqueArtSrc = name => pinAsset(`${PLAQUE_ART_ROOT}${name}.webp`);
     const plaqueArtUrl = name => `url("${plaqueArtSrc(name)}")`;
@@ -2256,6 +2285,7 @@ ${diamondCSS()}
     const plaqueArtCSS = (() => {
         // fold: the height map's blur, light strength, noise wrinkle and its frequency.
         const FOLDS = {
+            sheet: { blur: 3, scale: 3.2, wrinkle: .3, wf: '.04 .03' },
             canvas: { blur: 3, scale: 3.2, wrinkle: .3, wf: '.04 .03' },
             felt: { blur: 3.6, scale: 2.6, wrinkle: .05, wf: '.05 .05' },
             velvet: { blur: 3, scale: 5, wrinkle: .12, wf: '.03 .03' }
@@ -32517,7 +32547,7 @@ const BestGymController = {
         const refresh = () => {
             if (typeof refreshStatTitleUI === 'function') refreshStatTitleUI();
         };
-        const stageOptions = [0, ...TITLE_PLAQUE_STEPS].map((n, s) => [String(s), s ? `Step ${s} · ${n}+` : `Step 0 · <${TITLE_PLAQUE_STEPS[0]}`]);
+        const stageOptions = PLAQUE_STEPS.map((_, s) => [String(s), `Step ${s}`]);
         const stageSelect = buildSelect([['', 'Live'], ...stageOptions]);
         const setStage = s => {
             runtime._devPlaqueStage = s;
@@ -32527,7 +32557,7 @@ const BestGymController = {
         stageSelect.addEventListener('change', () => setStage(stageSelect.value === '' ? null : parseInt(stageSelect.value, 10)));
         const stageStep = dir => {
             const cur = Number.isFinite(runtime._devPlaqueStage) ? runtime._devPlaqueStage : getLivePlaqueStage();
-            setStage(Math.max(0, Math.min(TITLE_PLAQUE_STEPS.length, cur + dir)));
+            setStage(Math.max(0, Math.min(PLAQUE_STEPS.length - 1, cur + dir)));
         };
         const stepRow = buildRow([
             buildDevButton('◀', () => stageStep(-1), smallBtn + 'flex:0 0 20px;'),

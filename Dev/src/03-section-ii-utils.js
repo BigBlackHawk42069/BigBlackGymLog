@@ -823,16 +823,13 @@
     }
 
     // ─── Progressive title plaque ───────────────────────────────────────────
-    // The identity card (achTitleIdentityHTML(), 06-section-v-logic.js) upgrades in 10 hidden steps
-    // as titles are unlocked, no popup. Each step needs this many unlocked titles across all four
-    // stats. A stat holds at most 10, which caps narrow builds on its own: one stat maxed reaches
-    // step 3, two step 6, three step 8 (the finished trophy), all four step 10.
-    const TITLE_PLAQUE_STEPS = [2, 4, 8, 12, 16, 20, 25, 30, 35, 40];
+    // The identity card (achTitleIdentityHTML(), 06-section-v-logic.js) upgrades one hidden step per
+    // title unlocked across all four stats, no popup: step = unlocked count, 0-40 (PLAQUE_STEPS,
+    // 04-section-iii-plaque.js). A stat holds at most 10, so narrow builds cap on their own.
+    const TITLE_PLAQUE_MAX = 40;
 
-    // 0 (nothing reached yet) through 10.
     function titlePlaqueStage(phases) {
-        const total = statTitleUnlockedCount(phases);
-        return TITLE_PLAQUE_STEPS.filter(n => total >= n).length;
+        return Math.min(TITLE_PLAQUE_MAX, statTitleUnlockedCount(phases));
     }
 
     // The word at a stored phase, clamped to the top of its stat's ladder. A negative phase is no

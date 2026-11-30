@@ -4,27 +4,59 @@
      *  The Big & Black Part of the script.
      */
     // ─── Progressive title plaque ───────────────────────────────────────────
-    // The identity card's 11 looks, step 0-10 (titlePlaqueStage(), 03-section-ii-utils.js). Split out of
-    // 04-section-iii-styles.js, which it loads just ahead of; both ship verbatim. Everything here is
-    // scoped to .bbgl-title-card.is-progressive, which the card always carries.
+    // The identity card's 41 looks, step 0-40: one step per unlocked title (titlePlaqueStage(),
+    // 03-section-ii-utils.js). Split out of 04-section-iii-styles.js, which it loads just ahead of; both
+    // ship verbatim. Everything here is scoped to .bbgl-title-card.is-progressive, which the card always carries.
     //
-    // PLAQUE_STEPS is the whole ladder: each step lists only what changes from the one before. The board
-    // (raw pine → pine → oak → walnut) and the cloth (canvas → felt → velvet) are images; the lettering
-    // and the cloth's fold lighting over it are drawn here. The fold lighting is a generated SVG built the
-    // first time a card at that step renders (ensurePlaqueArt), then baked to a bitmap.
+    // PLAQUE_STEPS is the whole ladder, indexed by step: each entry lists only what changes from the one
+    // before ({} = no change). Keys: board (PLAQUE_BOARD_ART), fabric (PLAQUE_DRAPE_ART), letters
+    // (PLAQUE_LETTERS), letterStroke. The board and cloth are images; the lettering and the cloth's fold
+    // lighting over it are drawn here. The fold lighting is a generated SVG built the first time a card at
+    // that step renders (ensurePlaqueArt), then baked to a bitmap. Steps that resolve to the same look
+    // share their CSS rules.
     const PLAQUE_STEPS = (() => {
         const steps = [
-            { fabric: 'canvas', board: 'pineRaw', letters: 'ink' },
-            {},
-            {},
-            { board: 'pine' },
-            {},
-            { fabric: 'felt', board: 'oak', letters: 'cream' },
-            {},
-            { fabric: 'velvet', board: 'walnut' },
-            { letters: 'gold' },
-            { letterStroke: true },
-            {}
+            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'ink' },
+            /*  1 */ {},
+            /*  2 */ {},
+            /*  3 */ { fabric: 'canvas' },
+            /*  4 */ {},
+            /*  5 */ {},
+            /*  6 */ { board: 'pine' },
+            /*  7 */ {},
+            /*  8 */ {},
+            /*  9 */ {},
+            /* 10 */ {},
+            /* 11 */ {},
+            /* 12 */ { fabric: 'felt' },
+            /* 13 */ {},
+            /* 14 */ {},
+            /* 15 */ {},
+            /* 16 */ {},
+            /* 17 */ {},
+            /* 18 */ { board: 'oak' },
+            /* 19 */ {},
+            /* 20 */ {},
+            /* 21 */ {},
+            /* 22 */ {},
+            /* 23 */ {},
+            /* 24 */ {},
+            /* 25 */ { board: 'walnut' },
+            /* 26 */ {},
+            /* 27 */ {},
+            /* 28 */ {},
+            /* 29 */ {},
+            /* 30 */ { fabric: 'velvet' },
+            /* 31 */ {},
+            /* 32 */ {},
+            /* 33 */ {},
+            /* 34 */ {},
+            /* 35 */ {},
+            /* 36 */ {},
+            /* 37 */ {},
+            /* 38 */ {},
+            /* 39 */ {},
+            /* 40 */ {}
         ];
         let prev = {};
         return steps.map(d => (prev = { ...prev, ...d }));
@@ -35,7 +67,7 @@
     const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
     const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/Achievements/web/');
     const PLAQUE_BOARD_ART = { pineRaw: 'board-pine-raw', pine: 'board-pine', oak: 'board-oak', walnut: 'board-walnut' };
-    const PLAQUE_DRAPE_ART = { canvas: 'drape-canvas', felt: 'drape-felt', velvet: 'drape-velvet' };
+    const PLAQUE_DRAPE_ART = { sheet: 'drape-sheet', canvas: 'drape-canvas', felt: 'drape-felt', velvet: 'drape-velvet' };
     // One art file by name, at its own pin if it has one (ASSET_PINS, 02).
     const plaqueArtSrc = name => pinAsset(`${PLAQUE_ART_ROOT}${name}.webp`);
     const plaqueArtUrl = name => `url("${plaqueArtSrc(name)}")`;
@@ -576,6 +608,7 @@ ${diamondCSS()}
     const plaqueArtCSS = (() => {
         // fold: the height map's blur, light strength, noise wrinkle and its frequency.
         const FOLDS = {
+            sheet: { blur: 3, scale: 3.2, wrinkle: .3, wf: '.04 .03' },
             canvas: { blur: 3, scale: 3.2, wrinkle: .3, wf: '.04 .03' },
             felt: { blur: 3.6, scale: 2.6, wrinkle: .05, wf: '.05 .05' },
             velvet: { blur: 3, scale: 5, wrinkle: .12, wf: '.03 .03' }

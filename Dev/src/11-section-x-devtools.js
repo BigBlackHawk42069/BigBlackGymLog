@@ -527,7 +527,7 @@
         const refresh = () => {
             if (typeof refreshStatTitleUI === 'function') refreshStatTitleUI();
         };
-        const stageOptions = [0, ...TITLE_PLAQUE_STEPS].map((n, s) => [String(s), s ? `Step ${s} · ${n}+` : `Step 0 · <${TITLE_PLAQUE_STEPS[0]}`]);
+        const stageOptions = PLAQUE_STEPS.map((_, s) => [String(s), `Step ${s}`]);
         const stageSelect = buildSelect([['', 'Live'], ...stageOptions]);
         const setStage = s => {
             runtime._devPlaqueStage = s;
@@ -537,7 +537,7 @@
         stageSelect.addEventListener('change', () => setStage(stageSelect.value === '' ? null : parseInt(stageSelect.value, 10)));
         const stageStep = dir => {
             const cur = Number.isFinite(runtime._devPlaqueStage) ? runtime._devPlaqueStage : getLivePlaqueStage();
-            setStage(Math.max(0, Math.min(TITLE_PLAQUE_STEPS.length, cur + dir)));
+            setStage(Math.max(0, Math.min(PLAQUE_STEPS.length - 1, cur + dir)));
         };
         const stepRow = buildRow([
             buildDevButton('◀', () => stageStep(-1), smallBtn + 'flex:0 0 20px;'),
