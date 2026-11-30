@@ -236,7 +236,7 @@
     // R5 gold's sweep (GOLD_SHINE, 04-section-iii-plaque.js) as its snapshot phase, 0 to 2: a fast pass out
     // (0-1), a beat at the far end, a slower pass back (1-2), then rest. Snapshot order follows the phase,
     // so the cycle runs 0 to 2 and wraps; the band is off the art at both ends, where the wrap happens.
-    const GOLD_SWEEP = { out: .197, hold: .212, back: .894, ease: [cubicBezier(.35, 0, .45, 1), cubicBezier(.3, 0, .35, 1)] };
+    const GOLD_SWEEP = { out: .2172, hold: .221, back: .8951, ease: [cubicBezier(.35, 0, .45, 1), cubicBezier(.3, 0, .35, 1)] };
     const goldSweepPath = t => {
         const g = GOLD_SWEEP;
         if (t < g.out) return g.ease[0](t / g.out);
@@ -9576,7 +9576,11 @@
                             --bbgl-t-win-radius: 8.5px;
 
                             --bbgl-t-rank-h: 109.128px;
-                            --bbgl-t-rank-name-max: clamp(48px, 7.5cqi, 92px);
+                            /* Through a registered length (--bbgl-t-rank-name-px), so the cqi resolves to px
+                               here: layoutRankBarCenter() reads --bbgl-t-rank-name-max with parseFloat,
+                               which can't read a clamp() and fell back to no cap at all. */
+                            --bbgl-t-rank-name-px: clamp(27.8px, 4.17cqi, 50.5px);
+                            --bbgl-t-rank-name-max: var(--bbgl-t-rank-name-px);
                             --bbgl-t-rank-tag-pad-x: 5.47717px;
                             --bbgl-t-rank-tag-cut: 2.7386px;
                             --bbgl-t-display-w: 34px;
@@ -10065,6 +10069,14 @@
                         height: 100%;
                         min-width: 0;
                         min-height: 0;
+                    }
+
+                    /* Gold's crown: its sides are thin finials, so it can run nearly to the board's
+                       edges, and it sits a little higher off the board's bottom. */
+                    .bbgl-title-card[data-rank-finish="gold"] .bbgl-title-card-rank {
+                        box-sizing: border-box;
+                        width: calc(100% - 3px);
+                        padding-bottom: 5px;
                     }
 
                     .bbgl-title-card-rank-label,
@@ -12722,6 +12734,12 @@ ${TITLE_PLAQUE_CSS}
                        units still resolve against the board) and inherits as that length, instead of
                        re-resolving against the emblem area. It repeats the plaque's height formula, so
                        the stacks match the plaque whether it is height- or width-limited. */
+                    @property --bbgl-t-rank-name-px {
+                        syntax: '<length>';
+                        inherits: true;
+                        initial-value: 0px;
+                    }
+
                     @property --bbgl-tb-stack-h {
                         syntax: '<length>';
                         inherits: true;
@@ -12929,6 +12947,13 @@ ${TITLE_PLAQUE_CSS}
                     @container bbgl-page (min-width: 784px) {
                         #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page > .bbgl-titles-board {
                             translate: 0 var(--bbgl-tb-lift, -3px);
+                        }
+
+                        /* The rank lettering is smaller here (--bbgl-t-rank-name-max), so the board takes
+                           more of the height and the clusters and plaque grow into it. */
+                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page {
+                            --bbgl-tb-board-fr: 87fr;
+                            --bbgl-tb-rest-fr: 13fr;
                         }
                     }
 

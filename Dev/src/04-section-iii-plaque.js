@@ -216,7 +216,7 @@
     // Glints: the brightest metal peaks (top `quantile`, at least `sep` of the width apart, at most `glints`)
     // and every ruby each flash a star as the band's centre crosses them (Gaussian over `width` snapshots). Star size is `size` of the width.
     const GOLD_SHINE = {
-        dur: 13.2, tilt: 52, back: { band: 1.8, gain: 1.15, margin: 1 }, ring: { width: .012, fade: .008, ks: 1.6, sharp: 3.5 }, axis: [-.8, -.6], blur: .004, surfaceScale: 5, knee: .8, ruby: { gain: 1.6, deep: .45 },
+        dur: 13.35, tilt: 52, back: { band: 1.8, gain: 1.15, margin: 1 }, ring: { width: .012, fade: .008, ks: 1.6, sharp: 3.5 }, axis: [-.8, -.6], blur: .004, surfaceScale: 5, knee: .8, ruby: { gain: 2.6, deep: .5, flare: .95, flareR: 1.7, flareWidth: 1.4, shimmers: 5, shimmerWidth: .5, shimmerJitter: 1.6, shimmerSize: .35, shimmer: [1, .9, .93] },
         glint: { quantile: .9, width: .9, color: [1, .95, .82], gem: [1, .78, .84] }
     };
     Object.assign(SHINE, {
@@ -1118,7 +1118,7 @@
         // Each pass starts and ends past the box's corners by its own band width times `margin`. The crown
         // never fills those corners, so the art is all but unlit at the turn without the band idling past
         // the emblem.
-        const BK = Gd.back, wide = o.band * BK.band, mOut = o.band * 1.6, mBack = wide * BK.margin;
+        const BK = Gd.back, wide = o.band * BK.band, mOut = o.band * 1.25, mBack = wide * BK.margin;
         const marginAt = k => phase(k) <= 1 ? mOut : mBack;
         const bandAt = k => -marginAt(k) + (1 + 2 * marginAt(k)) * posAt(k);
         const widthAt = k => phase(k) <= 1 ? o.band : wide, gainAt = k => phase(k) <= 1 ? 1 : BK.gain;
@@ -1182,24 +1182,39 @@
             shadeRow(y, k);
             if ((work += w) >= 3000) { work = 0; yield 'rows'; }
         }
-        // Glint seeds: rubies (each connected ruby blob, star on its brightest pixel) and metal peaks (local
+        // Glint seeds: rubies (each connected ruby blob, star on its brightest pixel, plus shimmers) and metal peaks (local
         // maxima of brightness within `peak` px, in the top quantile), brightest first and spaced apart.
         // Each flashes around the snapshot where its normal faces the light best.
         const seeds = [], seen = new Uint8Array(n), stack = [], minGem = n * .0003;
         for (let p0 = 0; p0 < n; p0++) {
             if (ruby[p0] < .5 || alpha[p0] < .9 || seen[p0]) continue;
             let cnt = 0, best = -1, bi = p0;
+            const blob = [];
             stack.push(p0);
             seen[p0] = 1;
             while (stack.length) {
                 const p = stack.pop(), x = p % w;
                 cnt++;
+                blob.push(p);
                 if (relief[p] > best) { best = relief[p]; bi = p; }
                 for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) {
                     if (q >= 0 && q < n && ruby[q] >= .5 && !seen[q]) { seen[q] = 1; stack.push(q); }
                 }
             }
-            if (cnt >= minGem) seeds.push({ i: bi, gem: true, r: Math.sqrt(cnt) / 2 });
+            if (cnt < minGem) continue;
+            const r = Math.sqrt(cnt) / 2;
+            seeds.push({ i: bi, gem: true, r });
+            // Shimmers: the gem's brightest facet spots (spaced apart), each a quick twinkle a little before
+            // or after the main flash (deterministic jitter), so the stone sparkles as the light crosses it.
+            blob.sort((a, b) => relief[b] - relief[a]);
+            const picks = [], gap = Math.max(2, r * .45);
+            for (const p of blob) {
+                if (picks.length >= RG.shimmers) break;
+                const x = p % w, y = (p / w) | 0;
+                if (picks.some(q => Math.hypot(q % w - x, ((q / w) | 0) - y) < gap)) continue;
+                picks.push(p);
+            }
+            picks.slice(1).forEach((p, j) => seeds.push({ i: p, shimmer: true, r, jit: (((j * 0.618034 + bi * 1e-4) % 1) * 2 - 1) * RG.shimmerJitter }));
         }
         yield 'gems';
         const vals = [];
@@ -1229,7 +1244,8 @@
         // Once on the way out, and softer on the way back.
         for (const sd of seeds) {
             const po = (along[sd.i] + mOut) / (1 + 2 * mOut), pb = (along[sd.i] + mBack) / (1 + 2 * mBack);
-            sd.ks = [[po * (K - 1) / 2, 1], [(2 - pb) * (K - 1) / 2, BK.gain]];
+            const j = sd.jit || 0;
+            sd.ks = [[po * (K - 1) / 2 + j, 1], [(2 - pb) * (K - 1) / 2 - j, BK.gain]];
         }
         yield 'glint seeds';
         const size = Math.max(1, o.size * w);
@@ -1237,10 +1253,28 @@
             if (k) yield 'glints';
             const px = outs[k];
             for (const sd of seeds) {
-                const a = sd.ks.reduce((m, [kk, amp]) => { const g = (k - kk) / Gd.glint.width; return Math.max(m, amp * Math.exp(-g * g)); }, 0);
+                const amp = width => sd.ks.reduce((m, [kk, s]) => { const g = (k - kk) / width; return Math.max(m, s * Math.exp(-g * g)); }, 0);
+                const cx = sd.i % w, cy = (sd.i / w) | 0;
+                if (sd.gem) {
+                    // The ruby flares hot red as the light comes through it, lingering a little past the star.
+                    const af = amp(RG.flareWidth);
+                    const fr = Math.ceil(sd.r * RG.flareR);
+                    if (af >= .03) for (let v = -fr; v <= fr; v++) for (let u = -fr; u <= fr; u++) {
+                        const x = cx + u, y = cy + v;
+                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                        const i = y * w + x;
+                        if (alpha[i] === 0 || ruby[i] < .3) continue;
+                        const f = Math.min(1, af * ruby[i] * RG.flare * Math.exp(-(u * u + v * v) / (sd.r * sd.r * 1.3)));
+                        const j = i * 4;
+                        px[j] += (255 - px[j]) * f;
+                        px[j + 1] += (60 - px[j + 1]) * f * .5;
+                        px[j + 2] += (95 - px[j + 2]) * f * .6;
+                    }
+                }
+                const a = amp(sd.shimmer ? RG.shimmerWidth : Gd.glint.width);
                 if (a < .03) continue;
-                const cx = sd.i % w, cy = (sd.i / w) | 0, [tr, tg, tb] = sd.gem ? Gd.glint.gem : Gd.glint.color;
-                const sz = sd.gem ? Math.max(size * .8, sd.r * .9) : size, rc = Math.ceil(sz * 3);
+                const [tr, tg, tb] = sd.shimmer ? RG.shimmer : sd.gem ? Gd.glint.gem : Gd.glint.color;
+                const sz = sd.shimmer ? Math.max(1.5, sd.r * RG.shimmerSize) : sd.gem ? Math.max(size * .8, sd.r * .9) : size, rc = Math.ceil(sz * 3);
                 for (let v = -rc; v <= rc; v++) for (let u = -rc; u <= rc; u++) {
                     const x = cx + u, y = cy + v;
                     if (x < 0 || y < 0 || x >= w || y >= h) continue;
@@ -1256,21 +1290,6 @@
                     px[j] += (tr * 255 - px[j]) * f;
                     px[j + 1] += (tg * 255 - px[j + 1]) * f;
                     px[j + 2] += (tb * 255 - px[j + 2]) * f;
-                }
-                if (sd.gem) {
-                    // The ruby flares deep red around its star as the light comes through it.
-                    const fr = Math.ceil(sd.r * 1.4);
-                    for (let v = -fr; v <= fr; v++) for (let u = -fr; u <= fr; u++) {
-                        const x = cx + u, y = cy + v;
-                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
-                        const i = y * w + x;
-                        if (alpha[i] === 0 || ruby[i] < .3) continue;
-                        const f = a * ruby[i] * .55 * Math.exp(-(u * u + v * v) / (sd.r * sd.r));
-                        const j = i * 4;
-                        px[j] += (255 - px[j]) * f;
-                        px[j + 1] *= 1 - f * .4;
-                        px[j + 2] += (70 - px[j + 2]) * f * .5;
-                    }
                 }
             }
         }
