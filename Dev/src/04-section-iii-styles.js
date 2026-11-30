@@ -10540,75 +10540,11 @@
                         left: 0;
                     }
 
-                    /* Fully Bricked on the bar: the platinum lettering image, with an iridescent sheen travelling across
-                       it and a blurred white and colour glow behind it, both masked to the letters (--rank-name). Locked,
-                       the same image greyed out. */
+                    /* Fully Bricked on the bar: the platinum lettering image, lit in step with the card's lamps
+                       (diamondTextHTML(), 04-section-iii-plaque.js). Locked, the same image greyed out. */
                     .bbgl-rank-title.is-capstone.is-locked .bbgl-rank-name-img {
                         filter: grayscale(1) brightness(.62) contrast(.85);
                         opacity: .55;
-                    }
-
-                    .bbgl-rank-cap-glow,
-                    .bbgl-rank-cap-glow i {
-                        position: absolute;
-                        inset: 0;
-                        pointer-events: none;
-                    }
-
-                    .bbgl-rank-cap-glow {
-                        z-index: 0;
-                        filter: blur(6.5px);
-                    }
-
-                    .bbgl-rank-cap-glow i {
-                        -webkit-mask: var(--rank-name) center / 100% 100% no-repeat;
-                        mask: var(--rank-name) center / 100% 100% no-repeat;
-                    }
-
-                    .bbgl-rank-cap-glow.is-white {
-                        opacity: .68;
-                    }
-
-                    .bbgl-rank-cap-glow.is-white i {
-                        background-image: linear-gradient(105deg, #dcecf3 0%, #ffffff 22%, #e6f1f5 43%, #ffffff 55%, #d9e8f0 76%, #ffffff 100%);
-                    }
-
-                    .bbgl-rank-cap-glow.is-color {
-                        opacity: .8;
-                    }
-
-                    .bbgl-rank-cap-glow.is-color i,
-                    .bbgl-rank-title.is-capstone.is-revealed .bbgl-rank-name-art::after {
-                        background-size: 300% 100%;
-                        background-position: 100% 50%;
-                        animation: bbgl-rank-name-diamond-glow 4.2s step-end infinite alternate;
-                        animation-delay: var(--bbgl-titles-animation-delay, 0ms);
-                    }
-
-                    .bbgl-rank-cap-glow.is-color i {
-                        background-image: linear-gradient(105deg, #ff52bd 0%, #ffcb43 24%, #86ef82 43%, #36caff 63%, #a34dff 82%, #ff52bd 100%);
-                    }
-
-                    .bbgl-rank-title.is-capstone.is-revealed .bbgl-rank-name-art::after {
-                        content: '';
-                        background-image: linear-gradient(105deg,
-                            transparent 0%, transparent 24%,
-                            rgba(255, 159, 220, .16) 29%,
-                            rgba(255, 159, 220, .58) 34%,
-                            rgba(255, 233, 143, .48) 42%,
-                            rgba(124, 245, 207, .50) 50%,
-                            rgba(255, 255, 255, .88) 52%,
-                            rgba(70, 180, 255, .56) 57%,
-                            rgba(177, 101, 241, .58) 65%,
-                            rgba(177, 101, 241, .14) 70%,
-                            transparent 76%, transparent 100%);
-                        mix-blend-mode: screen;
-                    }
-
-                    #bbgl-panel.bbgl-no-animations .bbgl-rank-title.is-capstone .bbgl-rank-cap-glow i,
-                    #bbgl-panel.bbgl-no-animations .bbgl-rank-title.is-capstone .bbgl-rank-name-art::after {
-                        animation: none;
-                        background-position: 50% 50%;
                     }
 
                     .bbgl-rank-title.is-milestone .bbgl-rank-title-text {
@@ -10727,7 +10663,6 @@
                         }
                     }
 
-                    ${steppedKeyframes('bbgl-rank-name-diamond-glow', 4.2, [[0, [100]], [1, [0]]], EASE_IN_OUT, v => `background-position: ${v[0]}% 50%;`)}
 
                     /* Locked bar segments use a dim engraved glyph. The off-bar capstone is the one
                        exception: its gray name stays visible so the final destination is explicit. */

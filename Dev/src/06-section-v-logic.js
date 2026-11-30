@@ -2279,77 +2279,26 @@ function achRankNameArtHTML(name, under = '') {
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
 
-// Fully Bricked's two cylinder spot lamps on the board, in the plate box's own units (160 x 94):
-// one in each lower corner beside the diamond's point, aimed at the diamond. They sweep out of step,
-// and the highlights inside the face follow them, so the lamps make the plate's moving light.
-const PLATINUM_LAMPS = { left: [19.2, 76.5], right: [140.8, 76.5], target: [80, 41], scale: 1.75 };
-
-function achPlatinumLampAngle([x, y]) {
-    const [tx, ty] = PLATINUM_LAMPS.target;
-    return +(Math.atan2(ty - y, tx - x) * 180 / Math.PI).toFixed(1);
-}
-
-// Beams, under the plate image: soft cones that only show on the wood between lamp and plate.
-function achPlatinumBeamsHTML() {
-    const id = achPlatinumBeamsHTML.serial = (achPlatinumBeamsHTML.serial || 0) + 1;
-    const beam = (side, [x, y]) => `<g class="bbgl-lamp-sweep is-${side}" style="transform-origin:${x}px ${y}px">
-        <polygon transform="rotate(${achPlatinumLampAngle([x, y])} ${x} ${y})" points="${x},${y - 1.2} ${x + 78},${y - 15} ${x + 78},${y + 15} ${x},${y + 1.2}" fill="url(#bbgl-lamp-beam-${id})"/></g>`;
-    return '<svg class="bbgl-rank-lamps is-back" viewBox="0 0 160 94" preserveAspectRatio="none" aria-hidden="true"><defs>' +
-        `<linearGradient id="bbgl-lamp-beam-${id}"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#cfe6ff" stop-opacity=".28"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></linearGradient>` +
-        `</defs>${beam('left', PLATINUM_LAMPS.left)}${beam('right', PLATINUM_LAMPS.right)}</svg>`;
-}
-
-// The lamps themselves, over everything: a low base and stem, and a slim cylinder that pivots.
-function achPlatinumLampsHTML() {
-    const id = achPlatinumLampsHTML.serial = (achPlatinumLampsHTML.serial || 0) + 1;
-    const k = PLATINUM_LAMPS.scale;
-    const n = v => +(v * k).toFixed(2);
-    const lamp = (side, [x, y]) => `<g>
-        <rect x="${x - n(4)}" y="${y + n(4.5)}" width="${n(8)}" height="${n(1.8)}" rx="${n(.9)}" fill="#0c0d0f" opacity=".5" transform="translate(.3 .6)"/>
-        <rect x="${x - n(4)}" y="${y + n(4.5)}" width="${n(8)}" height="${n(1.8)}" rx="${n(.9)}" fill="url(#bbgl-lamp-metal-${id})"/>
-        <rect x="${x - n(.6)}" y="${y + n(1)}" width="${n(1.2)}" height="${n(3.8)}" fill="#24272b"/>
-        <g class="bbgl-lamp-sweep is-${side}" style="transform-origin:${x}px ${y}px"><g transform="rotate(${achPlatinumLampAngle([x, y])} ${x} ${y})">
-            <rect x="${x - n(4)}" y="${y - n(2.1)}" width="${n(11)}" height="${n(4.2)}" rx="${n(2.1)}" fill="url(#bbgl-lamp-metal-${id})" stroke="#08090a" stroke-width=".3"/>
-            <rect x="${x - n(1.5)}" y="${y - n(2.1)}" width="${n(.5)}" height="${n(4.2)}" fill="#08090a" opacity=".55"/>
-            <ellipse cx="${x + n(6.6)}" cy="${y}" rx="${n(.9)}" ry="${n(1.8)}" fill="#eef7ff"/>
-            <circle class="bbgl-lamp-glow" cx="${x + n(7)}" cy="${y}" r="${n(2.6)}" fill="#eef7ff" opacity=".35"/>
-        </g></g>
-    </g>`;
-    return '<svg class="bbgl-rank-lamps is-front" viewBox="0 0 160 94" preserveAspectRatio="none" aria-hidden="true"><defs>' +
-        `<linearGradient id="bbgl-lamp-metal-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e55"/><stop offset=".35" stop-color="#26292e"/><stop offset="1" stop-color="#101113"/></linearGradient>` +
-        `</defs>${lamp('left', PLATINUM_LAMPS.left)}${lamp('right', PLATINUM_LAMPS.right)}</svg>`;
-}
-
-// The light the lamps throw onto the diamond, inside the face (so the plate's mask clips it).
-function achPlatinumLampLightHTML() {
-    const id = achPlatinumLampLightHTML.serial = (achPlatinumLampLightHTML.serial || 0) + 1;
-    const [, ty] = PLATINUM_LAMPS.target;
-    return '<svg class="bbgl-rank-lamp-light" viewBox="0 0 160 94" preserveAspectRatio="none" aria-hidden="true"><defs>' +
-        `<radialGradient id="bbgl-lamp-spot-${id}"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#cfe6ff" stop-opacity=".25"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></radialGradient>` +
-        `</defs><circle class="bbgl-lamp-spot is-left" cx="70" cy="${ty}" r="30" fill="url(#bbgl-lamp-spot-${id})"/>` +
-        `<circle class="bbgl-lamp-spot is-right" cx="104" cy="${ty}" r="30" fill="url(#bbgl-lamp-spot-${id})"/></svg>`;
-}
-
 // The card's rank emblem. The label is sized to the emblem's own proportions (--rank-ar) inside the
 // plaque box, so overlays drawn in the plate's units (the lamps) and masks of the emblem (--rank-emblem)
-// line up with the art. Silver and gold use baked light snapshots
-// (shineHTML()); R2 adds its bulb light; bronze adds a light layer masked to its lit metal
-// (rankLightHTML(); both 04-section-iii-plaque.js); Fully Bricked adds its lamps.
+// line up with the art. Silver and gold use baked light snapshots (shineHTML()); R2 adds its bulb light;
+// bronze adds a light layer masked to its lit metal (rankLightHTML()); Fully Bricked adds its lamps and
+// spot lights (diamondPlaqueHTML()); all in 04-section-iii-plaque.js.
 function achRankPlaqueHTML(cls, tip, finish, label, name) {
     const [w, h] = RANK_EMBLEM_SIZE[name];
     const src = rankArtSrc(name);
     const shineKind = finish === 'silver' ? 'card' : finish === 'gold' ? 'goldcard' : null;
     const shine = shineKind ? shineHTML(shineKind, name) : '';
-    const pearl = finish === 'pearl';
+    const dia = finish === 'pearl' ? diamondPlaqueHTML(name) : null;
     const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');`;
-    const inner = `<img class="bbgl-rank-emblem" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false">` +
+    const inner = (dia ? dia.back : '') +
+        `<img class="bbgl-rank-emblem" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false">` +
         shine +
-        (pearl ? achPlatinumLampLightHTML() : '') +
+        (dia ? dia.front : '') +
         (finish === 'machined' ? '<span class="bbgl-rank-bulb-light"></span>' : '') +
-        rankLightHTML(finish, name) +
-        (pearl ? achPlatinumLampsHTML() : '');
+        rankLightHTML(finish, name);
     const host = shine ? ` data-shine-host="${shineKind}:${name}"` : '';
-    return `<div class="${cls}" style="${style}" data-tooltip="${achEsc(tip)}">${pearl ? achPlatinumBeamsHTML() : ''}` +
+    return `<div class="${cls}" style="${style}" data-tooltip="${achEsc(tip)}">` +
         `<span class="bbgl-rank-notch-label"${host} role="img" aria-label="${achEsc(label)}">${inner}</span></div>`;
 }
 
@@ -2551,7 +2500,7 @@ function achTitleLabelsHTML(atrophy, level) {
         const textArt = art + '-txt';
         const shineKind = !b.unlocked ? null : i === 3 ? 'text' : i === 4 ? 'goldtext' : null;
         const shine = shineKind ? shineHTML(shineKind, textArt) : '';
-        const light = !b.unlocked ? '' : i === 2 ? rankLightHTML('polished', textArt) : shine;
+        const light = !b.unlocked ? '' : i === 2 ? rankLightHTML('polished', textArt) : (shineKind === 'goldtext' ? goldGlowHTML(textArt) : '') + shine;
         const inner = b.unlocked ? achRankNameArtHTML(art, light) : ICONS.LOCK;
         // No inline left any more: the slot's own position on the grid IS the milestone coordinate,
         // so a hardcoded percentage here would be a second, silently divergent source for it.
@@ -2563,10 +2512,11 @@ function achTitleLabelsHTML(atrophy, level) {
         ? achRankTipHTML({ rank: rankNumber(atrophy, null), label: 'Fully Bricked', state: 'max' })
         : achRankTipHTML({ rank: null, label: 'Fully Bricked', state: 'locked', start: LEVEL_CAP });
     // The destination is always named, in its own lettering: greyed out while locked (a lock glyph
-    // would hide what the player is working toward), and with the iridescent sheen and the glows
-    // behind it once earned.
+    // would hide what the player is working toward), and lit by the card's lamps once earned.
+    const capText = RANK_CAP_ART + '-txt';
+    const capShine = bricked ? diamondTextHTML(capText) : '';
     const capInner = achRankNameArtHTML(RANK_CAP_ART, bricked
-        ? '<span class="bbgl-rank-cap-glow is-white"><i></i></span><span class="bbgl-rank-cap-glow is-color"><i></i></span>'
+        ? capShine
         : '');
     const capLabel = ' role="img" aria-label="Fully Bricked"';
     const cap = `<div class="bbgl-rank-title-slot"><div class="bbgl-rank-title is-milestone is-endpoint is-capstone material-diamond ${bricked ? 'is-revealed' : 'is-locked'}"${rankNameMetricsAttrs(RANK_CAP_ART)} data-tooltip="${achEsc(capTip)}"><span class="bbgl-rank-title-text"${capLabel}>${capInner}</span></div></div>`;

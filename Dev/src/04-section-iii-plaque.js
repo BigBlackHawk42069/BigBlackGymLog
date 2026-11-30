@@ -224,6 +224,138 @@
         goldtext: { gold: true, frames: 25, oversample: 1, exp: 24, gain: 1.8, flat: .5, band: .26, white: .45, rim: .4, glints: 3, sep: .25, size: .09, peak: 1 }
     });
 
+    // Fully Bricked. Nothing is crossfaded: each lamp's light is one baked image of the whole emblem fully
+    // lit from that lamp's side (diamondLit()), shown only through a small soft spot window that moves with
+    // the lamp. The window and the image inside it move in opposite directions by transform alone, so the
+    // lit image stays registered to the art while the spot travels, and the browser only composites.
+    // Lamp heads, beams and the spot windows all run on keyframes sampled from one route (diamondSpot()), so
+    // they stay in step at any speed.
+    // Route, in the plate's 160 x 94 units: the left lamp's spot keeps to the top 35%, the right lamp's to the
+    // bottom 65%. Each sweeps straight across once per cycle at height cy (ay bobs it, twice per cycle; 0 keeps it
+    // level), to `over` units past the emblem's edge at that height (diamondHalfWidth()), so the spot leaves the art
+    // entirely at each end (nothing shows on the board: the lit image is transparent there). R is the spot radius, big enough that
+    // each straight sweep covers its whole half.
+    // Text: the bar's lettering is the emblem's own lettering scaled, which sits at `text` (x, y, w, h in plate
+    // units, matched from the two images), so it gets the same spot windows on the same route, mapped into its
+    // box, and the same lighting and colour (the hue's place term is in plate units), so it mirrors the emblem.
+    // Shading (diamondLit()): normals from the art's brightness; metal = bright pixels. The light lives in the metal
+    // (gain, from its facets) and lifts the brick less (brickGain). Under the light the
+    // art's saturation rises by `pop` (on metal; a little on the brick), its colour is multiplied by
+    // 1 + gain * light, where light is that pixel's diffuse term, partly in an iridescent pastel tint (tint on
+    // metal, brickTint on the brick) whose hue follows the facet's tilt and place, and the metal adds a
+    // white glow (`glow` over the lit side, `white` * spec at facets facing the lamp) and the brick a fainter one (`brickWhite`); eased toward full past `knee`. Sparks: the brightest local
+    // peaks (top `quantile`, at most `sparks`, star size `size` of the width), shown through a tighter window
+    // inside each spot (.bbgl-dia-sp, `sparkCore`/`sparkEdge` of its radius), so each star flashes once as the
+    // spot's centre crosses it, on every pass. The two sets also twinkle in turn every `twinkle` seconds.
+    const DIAMOND = {
+        dur: 16, samples: 120, R: 45, sparkCore: .3, sparkEdge: .65, twinkle: 1.5,
+        lamps: { left: [28, 85], right: [132, 85] }, lampScale: 1.75,
+        // The light bar under the lamps, in plate units: x0-x1, centre height y, thickness h. It crosses the
+        // emblem's bottom point, where the art is clipped by the image edge, so the cut is hidden.
+        bar: { x0: 7, x1: 153, y: 92.4, h: 3.2 },
+        route: { left: { cy: 16.5, ay: 0, over: 9, snap: .5, phase: [0, 0] }, right: { cy: 62.5, ay: 0, over: 9, snap: .5, phase: [Math.PI / 2, 0] } },
+        text: { x: 33.92, y: 17.27, w: 96, h: 39.69 },
+        shade: { blur: .004, surfaceScale: 4, knee: .9, pastel: .5, hue0: .55, hueN: 1.5, quantile: .93, bloomR: .02 },
+        card: { lights: [[-.5, .45], [.5, .45]], z: .75, exp: 22, gain: .85, brickGain: .3, brickWhite: .085, pop: 2.4, tint: .5, shift: .65, minChroma: .16, pink: { sat: .22, dim: .1 }, brickTint: .15, white: .3, glow: .11, glowFrom: .65, bloom: .75, sparks: 48, peak: 6, size: .03, gemOnly: true }
+    };
+    DIAMOND.textShade = { ...DIAMOND.card, sparks: 20, peak: 2, size: .06, gemOnly: false };
+    // R5 gold's bar name glow (goldGlowCSS()): blur in px, and the band's solid core and fade in band widths.
+    const GOLD_GLOW = { blur: 3.5, opacity: .8, core: .5, fade: 1.4, samples: 160 };
+    const diamondHalfWidth = y => y < 28 ? 62 + 16 * Math.max(0, y - 4) / 24 : Math.max(4, 78 * (92 - y) / 64);
+    function diamondSpot(side, t) {
+        const r = DIAMOND.route[side], th = 2 * Math.PI * t / DIAMOND.dur + r.phase[0];
+        const y = r.cy + r.ay * Math.sin(2 * th + r.phase[1]);
+        // snap: how far the swing is blended from a sine toward a constant-speed back-and-forth, so it lingers
+        // less at each end before turning.
+        const sn = Math.sin(th), u = (1 - r.snap) * sn + r.snap * Math.asin(sn) * 2 / Math.PI;
+        return [80 + u * (diamondHalfWidth(y) + r.over), y];
+    }
+    // Geometry, animations and keyframes for every Fully Bricked layer, sampled from the route.
+    function diamondCSS() {
+        const D = DIAMOND, R = D.R, S = D.samples, T = D.text, P = ':is(#bbgl-panel, .bbgl-level-title-tooltip)';
+        const f = v => +v.toFixed(3), k = D.lampScale;
+        const anim = (sel, name) => `${P} ${sel} { animation: ${name} ${D.dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }\n`;
+        // The spot window and its lit image for a box showing the plate region [bx, by, bw, bh]: the window sits
+        // at the plate centre, 2R across, and its image covers the box.
+        const box = (cls, [bx, by, bw, bh]) => `${P} .bbgl-dia${cls} .bbgl-dia-win { left: ${f((80 - R - bx) / bw * 100)}%; top: ${f((47 - R - by) / bh * 100)}%; width: ${f(2 * R / bw * 100)}%; height: ${f(2 * R / bh * 100)}%; }
+${P} .bbgl-dia${cls} .bbgl-dia-win .bbgl-dia-lit { left: ${f((bx - 80 + R) / (2 * R) * 100)}%; top: ${f((by - 47 + R) / (2 * R) * 100)}%; width: ${f(bw / (2 * R) * 100)}%; height: ${f(bh / (2 * R) * 100)}%; }
+`;
+        let css = `
+${P} .bbgl-dia, ${P} .bbgl-dia-lamps, ${P} .bbgl-dia-beams, ${P} .bbgl-dia-lamps > svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+${P} .bbgl-dia { z-index: 2; opacity: 0; transition: opacity .5s ease-out; }
+${P} .bbgl-dia-beams { z-index: 0; }
+${P} .bbgl-dia-lamps { z-index: 4; }
+${P} .bbgl-dia-win {
+    position: absolute;
+    -webkit-mask: radial-gradient(closest-side, #000 0, #000 42%, rgba(0, 0, 0, .45) 72%, transparent);
+    mask: radial-gradient(closest-side, #000 0, #000 42%, rgba(0, 0, 0, .45) 72%, transparent);
+    will-change: transform;
+}
+${P} .bbgl-dia-lit { position: absolute; display: block; background: var(--dia-l) center / 100% 100% no-repeat; will-change: transform; }
+${P} .bbgl-dia-win.is-right .bbgl-dia-lit { background-image: var(--dia-r); }
+${P} .bbgl-dia-lit > b { position: absolute; inset: 0; background: var(--dia-gl) center / 100% 100% no-repeat; }
+${P} .bbgl-dia-win.is-right > .bbgl-dia-lit > b { background-image: var(--dia-gr); }
+${P} .bbgl-dia-sp {
+    position: absolute; inset: 0;
+    -webkit-mask: radial-gradient(closest-side, #000 0, #000 ${D.sparkCore * 100}%, transparent ${D.sparkEdge * 100}%);
+    mask: radial-gradient(closest-side, #000 0, #000 ${D.sparkCore * 100}%, transparent ${D.sparkEdge * 100}%);
+}
+${P} .bbgl-dia-win .bbgl-dia-sp > .bbgl-dia-lit { background-image: none; }
+${P} .bbgl-dia-lit > i {
+    position: absolute; inset: 0; background: var(--dia-a) center / 100% 100% no-repeat; opacity: 0; will-change: opacity;
+    animation: bbgl-dia-twinkle ${D.twinkle}s ease-in-out var(--bbgl-titles-animation-delay, 0ms) infinite;
+}
+${P} .bbgl-dia-lit > i.is-b { background-image: var(--dia-b); animation-delay: calc(var(--bbgl-titles-animation-delay, 0ms) - ${D.twinkle / 2}s); }
+@keyframes bbgl-dia-twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+${P} .bbgl-dia.is-glow { z-index: -1; }
+${P} .bbgl-dia-lit > s, ${P} .bbgl-dia-lit > s > u { position: absolute; inset: 0; display: block; }
+${P} .bbgl-dia-lit > s { filter: blur(4.5px); }
+${P} .bbgl-dia-lit > s > u { -webkit-mask: var(--rank-name) center / 100% 100% no-repeat; mask: var(--rank-name) center / 100% 100% no-repeat; }
+${P} .bbgl-dia-lit > s.is-white { opacity: .5; }
+${P} .bbgl-dia-lit > s.is-white > u { background: linear-gradient(105deg, #dcecf3 0%, #ffffff 22%, #e6f1f5 43%, #ffffff 55%, #d9e8f0 76%, #ffffff 100%); }
+${P} .bbgl-dia-lit > s.is-color { opacity: .6; }
+${P} .bbgl-dia-lit > s.is-color > u { background: linear-gradient(105deg, #ff52bd 0%, #ffcb43 24%, #86ef82 43%, #36caff 63%, #a34dff 82%, #ff52bd 100%); }
+${box('', [0, 0, 160, 94])}${box('.is-text', [T.x, T.y, T.w, T.h])}${P} .bbgl-dia-head, ${P} .bbgl-dia-beam { position: absolute; display: block; will-change: transform; }
+${P} :is(.bbgl-dia-head, .bbgl-dia-beam) > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+${P} .bbgl-dia-beam { width: 50%; height: ${f(40 / .94)}%; transform-origin: 0 50%; mix-blend-mode: screen; opacity: .55; filter: blur(1px); }
+${P} .bbgl-dia-head { width: ${f(26 / 1.6)}%; height: ${f(10 / .94)}%; transform-origin: ${f(8 / 26 * 100)}% 50%; }
+`;
+        const frames = (name, pts, fn) => `@keyframes ${name} {\n` + pts.map((p, j) => `${f(j / S * 100)}% { ${fn(p, j)} }`).join('\n') + '\n}\n';
+        for (const side of ['left', 'right']) {
+            const pts = [...Array(S + 1).keys()].map(j => diamondSpot(side, j / S * D.dur));
+            const [lx, ly] = D.lamps[side];
+            let prev = null;
+            const ang = pts.map(([x, y]) => {
+                let a = Math.atan2(y - ly, x - lx) * 180 / Math.PI;
+                if (prev !== null) a += 360 * Math.round((prev - a) / 360);
+                return prev = a;
+            });
+            const beam = pts.map(([x, y], j) => `rotate(${f(ang[j])}deg) scaleX(${f(Math.min(1.4, Math.max(.45, Math.hypot(x - lx, y - ly) / 78)))})`);
+            css += `${P} .bbgl-dia-head.is-${side} { left: ${f((lx - 8) / 1.6)}%; top: ${f((ly - 5) / .94)}%; transform: rotate(${f(ang[0])}deg); }
+${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94)}%; transform: ${beam[0]}; }
+`;
+            css += anim(`.bbgl-dia-win.is-${side}`, `bbgl-dia-win-${side}`) + anim(`.bbgl-dia-win.is-${side} .bbgl-dia-lit`, `bbgl-dia-lit-${side}`) +
+                anim(`.bbgl-dia-head.is-${side}`, `bbgl-dia-head-${side}`) + anim(`.bbgl-dia-beam.is-${side}`, `bbgl-dia-beam-${side}`) +
+                anim(`.bbgl-dia.is-text .bbgl-dia-win.is-${side} .bbgl-dia-lit`, `bbgl-dia-txt-${side}`);
+            css += frames(`bbgl-dia-win-${side}`, pts, ([x, y]) => `transform: translate(${f((x - 80) / (2 * R) * 100)}%, ${f((y - 47) / (2 * R) * 100)}%);`);
+            css += frames(`bbgl-dia-lit-${side}`, pts, ([x, y]) => `transform: translate(${f(-(x - 80) / 1.6)}%, ${f(-(y - 47) / .94)}%);`);
+            css += frames(`bbgl-dia-head-${side}`, pts, (p, j) => `transform: rotate(${f(ang[j])}deg);`);
+            css += frames(`bbgl-dia-beam-${side}`, pts, (p, j) => `transform: ${beam[j]};`);
+            css += frames(`bbgl-dia-txt-${side}`, pts, ([x, y]) => `transform: translate(${f(-(x - 80) / T.w * 100)}%, ${f(-(y - 47) / T.h * 100)}%);`);
+        }
+        css += `
+#bbgl-panel.bbgl-no-animations :is(.bbgl-dia, .bbgl-dia-beams) { display: none; }
+#bbgl-panel.bbgl-no-animations .bbgl-dia-head { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    :is(.bbgl-dia, .bbgl-dia-beams) { display: none; }
+    .bbgl-dia-head { animation: none; }
+}
+`;
+        return css;
+    }
+
     const RANK_EMBLEM_CSS = `
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque {
     position: relative;
@@ -418,72 +550,22 @@
     }
 }
 
-/* Fully Bricked's lamps: beams under the emblem, lamps over it, and the light they throw on it (masked
-   to the emblem). Lamp heads, beams and spots share one 7s sweep; the right lamp runs half a cycle behind. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-lamps,
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-lamp-light {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
+${diamondCSS()}
+
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-gold-glow {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .4s ease-out;
 }
-
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-lamps.is-back {
-    left: 50%;
-    top: 50%;
-    width: min(100cqw, 100cqh * var(--rank-ar));
-    height: min(100cqh, 100cqw / var(--rank-ar));
-    transform: translate(-50%, -50%);
-    z-index: 0;
-    mix-blend-mode: screen;
-    opacity: .55;
-    filter: blur(1px);
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-gg-band { position: absolute; left: -100%; width: 300%; will-change: transform; }
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-gg-in { position: absolute; display: block; left: 33.333%; width: 33.333%; will-change: transform; }
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-gg-in > s,
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-gg-in > s > u { position: absolute; inset: 0; display: block; }
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-gg-in > s { filter: blur(${GOLD_GLOW.blur}px); opacity: ${GOLD_GLOW.opacity}; }
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-gg-in > s > u {
+    -webkit-mask: var(--rank-name) center / 100% 100% no-repeat; mask: var(--rank-name) center / 100% 100% no-repeat;
+    background: linear-gradient(105deg, #fff4cc 0%, #ffd56a 30%, #fff8e0 52%, #ffc94a 74%, #fff1c2 100%);
 }
-
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-lamps.is-front {
-    z-index: 4;
-}
-
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-lamp-light {
-    z-index: 2;
-    mix-blend-mode: screen;
-    -webkit-mask: var(--rank-emblem) center / 100% 100% no-repeat;
-    mask: var(--rank-emblem) center / 100% 100% no-repeat;
-}
-
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-lamp-glow {
-    filter: blur(1.2px);
-}
-
-.bbgl-lamp-sweep,
-.bbgl-lamp-spot {
-    transform-box: view-box;
-    animation: bbgl-lamp-sweep 7s ease-in-out infinite alternate;
-    animation-delay: var(--bbgl-titles-animation-delay, 0ms);
-}
-
-.bbgl-lamp-spot.is-left { animation-name: bbgl-lamp-spot-left; }
-.bbgl-lamp-spot.is-right { animation-name: bbgl-lamp-spot-right; }
-
-.bbgl-lamp-sweep.is-right,
-.bbgl-lamp-spot.is-right {
-    animation-delay: calc(var(--bbgl-titles-animation-delay, 0ms) - 3.5s);
-}
-
-@keyframes bbgl-lamp-sweep { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
-@keyframes bbgl-lamp-spot-left { from { transform: translate(-26px, -6px); } to { transform: translate(14px, 8px); } }
-@keyframes bbgl-lamp-spot-right { from { transform: translate(-14px, 8px); } to { transform: translate(26px, -6px); } }
-
-#bbgl-panel.bbgl-no-animations :is(.bbgl-lamp-sweep, .bbgl-lamp-spot) {
-    animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    :is(.bbgl-lamp-sweep, .bbgl-lamp-spot) { animation: none; }
-}
-
+#bbgl-panel.bbgl-no-animations .bbgl-gold-glow { display: none; }
+@media (prefers-reduced-motion: reduce) { .bbgl-gold-glow { display: none; } }
 #bbgl-panel.bbgl-compact .bbgl-title-card-rank {
     width: calc(100% - 4px);
 }
@@ -715,6 +797,7 @@
             else st.busy = false;
         };
         const bake = box => {
+            st.ar = box.height / box.width;
             const device = box.width * (window.devicePixelRatio || 1);
             const os = SHINE[kind].oversample ?? SHINE_OVERSAMPLE;
             const w = Math.max(2, Math.round(Math.min(640, Math.max(device, Math.min(img.naturalWidth, device * os)))));
@@ -770,10 +853,39 @@
             shineRules.set(key, `@media (prefers-reduced-motion: no-preference) {\n` +
                 `${scope} .bbgl-shine[data-shine="${key}"] { opacity: 1; }\n` +
                 `${scope} [data-shine-host="${key}"] :is(.bbgl-rank-emblem, .bbgl-rank-name-img) { visibility: hidden; }\n}\n` +
-                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n');
+                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n' +
+                (kind === 'goldtext' ? goldGlowCSS(key, st.ar, scope) : ''));
             style.textContent = [...shineRules.values()].join('');
         };
         sized();
+    }
+    // R5 gold's bar name glow (goldGlowHTML()): a blurred gold halo behind the letters, seen only through a
+    // soft band that rides the baked light's sweep (goldFrames(): band centre per phase, along GOLD_SHINE.axis),
+    // so the name glows only where the light is. The band window is a square 3 box-widths across, centred on
+    // the box, masked to a strip across the axis and moved along it; the halo inside moves back by the same
+    // amount, so it stays on the letters. Its path depends on the box's proportions, so its keyframes are made
+    // per key at bake time (ar = height / width). GOLD_GLOW is with the other constants, before RANK_EMBLEM_CSS.
+    let goldGlowSerial = 0;
+    function goldGlowCSS(key, ar, scope) {
+        const o = SHINE.goldtext, G = GOLD_GLOW, [ux, uy] = GOLD_SHINE.axis, f = v => +v.toFixed(3);
+        const id = ++goldGlowSerial, span = Math.abs(ux) + Math.abs(uy) * ar, sigma = o.band * span, L = 3 * (Math.abs(ux) + Math.abs(uy));
+        const angle = f(Math.atan2(ux, -uy) * 180 / Math.PI), at = d => f(50 + d / L * 100);
+        const mask = `linear-gradient(${angle}deg, transparent ${at(-G.fade * sigma)}%, #000 ${at(-G.core * sigma)}%, #000 ${at(G.core * sigma)}%, transparent ${at(G.fade * sigma)}%)`;
+        const D = [...Array(G.samples + 1).keys()].map(j => {
+            const p = goldSweepPath(j / G.samples), pos = p <= 1 ? p : 2 - p, m = p <= 1 ? o.band * 1.25 : o.band * GOLD_SHINE.back.band * GOLD_SHINE.back.margin;
+            return (-m + (1 + 2 * m) * pos - .5) * span;
+        });
+        const frames = (name, fn) => `@keyframes ${name} {\n` + D.map((d, j) => `${f(j / G.samples * 100)}% { transform: ${fn(d)}; }`).join('\n') + '\n}\n';
+        const run = name => `animation: ${name} ${GOLD_SHINE.dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite;`;
+        const sel = `[data-gold-glow="${key}"]`;
+        return `${sel} .bbgl-gg-band { top: ${f(-(3 - ar) / 2 / ar * 100)}%; height: ${f(300 / ar)}%; -webkit-mask: ${mask}; mask: ${mask}; ${run(`bbgl-gg-${id}-w`)} }\n` +
+            `${sel} .bbgl-gg-in { top: ${f((3 - ar) / 2 / 3 * 100)}%; height: ${f(ar / 3 * 100)}%; ${run(`bbgl-gg-${id}-i`)} }\n` +
+            `@media (prefers-reduced-motion: no-preference) { ${scope} .bbgl-gold-glow${sel} { opacity: 1; } }\n` +
+            frames(`bbgl-gg-${id}-w`, d => `translate(${f(d * ux / 3 * 100)}%, ${f(d * uy / 3 * 100)}%)`) +
+            frames(`bbgl-gg-${id}-i`, d => `translate(${f(-d * ux * 100)}%, ${f(-d * uy / ar * 100)}%)`);
+    }
+    function goldGlowHTML(name) {
+        return `<span class="bbgl-gold-glow" data-gold-glow="goldtext:${name}" aria-hidden="true"><span class="bbgl-gg-band"><span class="bbgl-gg-in"><s><u></u></s></span></span></span>`;
     }
     // The filter, pixel by pixel (Filter Effects feSpecularLighting / feComposite), for each light position:
     // relief = the art's luminance; surface = relief blurred; normals from a Sobel of the surface times
@@ -1058,6 +1170,265 @@
                 px[i * 4] = px[s * 4]; px[i * 4 + 1] = px[s * 4 + 1]; px[i * 4 + 2] = px[s * 4 + 2]; px[i * 4 + 3] = 255;
             }
         } });
+    }
+    // Fully Bricked's art (DIAMOND): per key, the lit image for each lamp side and the two spark sets, baked
+    // once at the image's own size (static layers, so the browser's scaling is steady) and published as
+    // custom properties on [data-dia]. Until then the layers are transparent and the lamps still sweep.
+    const HUE_STEPS = 1024;
+    const HUE_TABLE = [0, 1, 2].map(c => Float32Array.from({ length: HUE_STEPS }, (_, k) => .5 + .5 * Math.cos(2 * Math.PI * (k / HUE_STEPS - c / 3))));
+    const diamondState = new Map(), diamondRules = new Map();
+    let diamondSerial = 0;
+    function ensureDiamond(key, mode, name) {
+        if (diamondState.has(key)) return;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = plaqueArtSrc(name);
+        diamondState.set(key, img);
+        img.decode().then(() => bakeDiamond(key, mode, img), () => diamondState.delete(key));
+    }
+    // One step per idle slot (setup, each light, its glow, sparks), so no single task runs long. Images come
+    // out in order: the lit image per light, the glow per light, then the two spark sets.
+    function bakeDiamond(key, mode, img) {
+        const o = mode === 'text' ? DIAMOND.textShade : DIAMOND.card;
+        const w = img.naturalWidth, h = img.naturalHeight, nl = o.lights.length;
+        const steps = [() => diamondSetup(img, w, h, mode === 'text' ? DIAMOND.text : { x: 0, y: 0, w: 160, h: 94 })];
+        o.lights.forEach(L => steps.push(base => diamondLit(base, o, L)));
+        o.lights.forEach((L, k) => steps.push(base => diamondGlow(base, out[k], o)));
+        steps.push(base => diamondSparks(base, o));
+        const out = [];
+        let base = null;
+        const idle = fn => setTimeout(() => typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 300 }) : fn(), 16);
+        const run = () => {
+            const step = steps.shift();
+            if (!base) base = step();
+            else { const r = step(base); if (Array.isArray(r)) out.push(...r); else out.push(r); }
+            if (steps.length) return idle(run);
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            Promise.all(out.map(px => {
+                ctx.putImageData(new ImageData(px, w, h), 0, 0);
+                return new Promise(res => c.toBlob(res, 'image/png'));
+            })).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : null).then(urls => {
+                if (!urls || !urls.every(Boolean)) return;
+                const l = urls[0], r = urls[nl - 1], gl = urls[nl], gr = urls[2 * nl - 1];
+                const [a, b] = urls.slice(-2);
+                const sel = `[data-dia="${key}"]`;
+                diamondRules.set(key, `${sel} { --dia-l: url("${l}"); --dia-r: url("${r}"); --dia-gl: url("${gl}"); --dia-gr: url("${gr}"); --dia-a: url("${a}"); --dia-b: url("${b}"); }\n` +
+                    `@media (prefers-reduced-motion: no-preference) { :is(#bbgl-panel:not(.bbgl-no-animations), .bbgl-level-title-tooltip) .bbgl-dia${sel} { opacity: 1; } }\n`);
+                let style = document.getElementById('bbgl-rank-diamond');
+                if (!style) {
+                    style = document.createElement('style');
+                    style.id = 'bbgl-rank-diamond';
+                    (document.head || document.documentElement).appendChild(style);
+                }
+                style.textContent = [...diamondRules.values()].join('');
+            });
+        };
+        idle(run);
+    }
+    // rect: the plate region the image shows (plate units), so the colour pattern and the relief's scale match
+    // between the emblem and the bar lettering.
+    function diamondSetup(img, w, h, rect) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const src = ctx.getImageData(0, 0, w, h).data, DS = DIAMOND.shade, n = w * h;
+        const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n), relief = new Float32Array(n);
+        const alpha = new Uint8ClampedArray(n), metal = new Float32Array(n), hue = new Uint16Array(n);
+        eachRow(h, y => { for (let i = y * w, j = i * 4, e = i + w; i < e; i++, j += 4) {
+            const r = src[j] / 255, g = src[j + 1] / 255, b = src[j + 2] / 255;
+            R[i] = r; G[i] = g; B[i] = b;
+            relief[i] = .2126 * r + .7152 * g + .0722 * b;
+            alpha[i] = src[j + 3];
+            metal[i] = smooth(.18, .5, relief[i]);
+        } });
+        const pw = w / rect.w * 160, surf = blurSeparable(relief, w, h, DS.blur * pw, DS.blur * pw);
+        const nx = new Float32Array(n), ny = new Float32Array(n), nz = new Float32Array(n), ss = DS.surfaceScale * pw / 500;
+        eachRow(h, y => {
+            const ym = (y > 0 ? y - 1 : 0) * w, y0 = y * w, yp = (y < h - 1 ? y + 1 : y) * w;
+            for (let x = 0; x < w; x++) {
+                const xm = x > 0 ? x - 1 : 0, xp = x < w - 1 ? x + 1 : x;
+                const gx = surf[ym + xp] + 2 * surf[y0 + xp] + surf[yp + xp] - surf[ym + xm] - 2 * surf[y0 + xm] - surf[yp + xm];
+                const gy = surf[yp + xm] + 2 * surf[yp + x] + surf[yp + xp] - surf[ym + xm] - 2 * surf[ym + x] - surf[ym + xp];
+                const ax = -ss * .25 * gx, ay = -ss * .25 * gy, il = 1 / Math.sqrt(ax * ax + ay * ay + 1), i = y0 + x;
+                nx[i] = ax * il; ny[i] = ay * il; nz[i] = il;
+                const hv = DS.hue0 + DS.hueN * (nx[i] + ny[i]) + .35 * (rect.x + x / w * rect.w) / 160 + .25 * (rect.y + y / h * rect.h) / 94;
+                hue[i] = ((hv - Math.floor(hv)) * HUE_STEPS) | 0;
+            }
+        });
+        return { w, h, n, R, G, B, relief, alpha, metal, hue, nx, ny, nz };
+    }
+    function diamondLit(base, o, [lx0, ly0]) {
+        const { w, h, n, R, G, B, relief, alpha, metal, hue, nx, ny, nz } = base, DS = DIAMOND.shade;
+        const il = 1 / Math.sqrt(lx0 * lx0 + ly0 * ly0 + o.z * o.z), lx = lx0 * il, ly = ly0 * il, lz = o.z * il;
+        const hz0 = lz + 1, ih = 1 / Math.sqrt(lx * lx + ly * ly + hz0 * hz0), hx = lx * ih, hy = ly * ih, hz = hz0 * ih;
+        const PS = powTable(o.exp), [H0, H1, H2] = HUE_TABLE, pa = DS.pastel, knee = DS.knee;
+        const px = new Uint8ClampedArray(n * 4);
+        eachRow(h, y => { for (let i = y * w, e = i + w; i < e; i++) {
+            const a = alpha[i];
+            if (!a) continue;
+            const Nx = nx[i], Ny = ny[i], Nz = nz[i], m = metal[i], lum = relief[i];
+            const nl = Nx * lx + Ny * ly + Nz * lz, nh = Nx * hx + Ny * hy + Nz * hz;
+            const diff = nl > 0 ? nl : 0;
+            const spec = nh > 0 ? PS[nh >= 1 ? POW_STEPS : nh * POW_STEPS + .5 | 0] : 0;
+            // The tint is divided by its own luminance, so it shifts hue without adding brightness.
+            const hk = hue[i];
+            let pr = 1 - pa + pa * H0[hk], pg = 1 - pa + pa * H1[hk], pb = 1 - pa + pa * H2[hk];
+            const pl = 1 / (.2126 * pr + .7152 * pg + .0722 * pb);
+            pr *= pl; pg *= pl; pb *= pl;
+            const ta = m * o.tint + (1 - m) * o.brickTint, pop = 1 + o.pop * m + .5 * (1 - m);
+            const lift = o.gain * m * (.35 + .65 * diff + .9 * spec) + o.brickGain * (1 - m) * diff;
+            // The light is white: a white glow on the metal (glow over the lit side, white at facets facing
+            // the lamp), only faintly tinted. The colour comes from the metal's own boosted saturation and
+            // iridescent tint, so the light reveals the colour rather than carrying it.
+            const ws = m * (o.white * spec + o.glow * (.5 + .5 * diff)) + (1 - m) * o.brickWhite * (.5 + .5 * diff);
+            // shift: on metal, the boosted colour is turned toward the iridescent hue at this pixel, keeping its
+            // strength (at least minChroma), so the facets show the whole spectrum instead of the metal's own
+            // pink amplified.
+            const k = o.shift * m, cr0 = (R[i] - lum) * pop, cg0 = (G[i] - lum) * pop, cb0 = (B[i] - lum) * pop;
+            const M = Math.max(Math.sqrt(cr0 * cr0 + cg0 * cg0 + cb0 * cb0), o.minChroma * m);
+            const tr = pr - 1, tg = pg - 1, tb = pb - 1, tk = M / (Math.sqrt(tr * tr + tg * tg + tb * tb) || 1);
+            const ch = (c0, tc, t) => { const v = lum + (1 - k) * c0 + k * tc * tk; return (v > 0 ? v : 0) * (1 + lift) * (1 - ta + ta * t) + ws * (.8 + .2 * t); };
+            let r = ch(cr0, tr, pr), g = ch(cg0, tg, pg), b = ch(cb0, tb, pb);
+            // pink: pinks and magentas (red and blue both clearly over green) lose `sat` of their colour and
+            // `dim` of their brightness, so they stop outshining the other hues.
+            const pk = o.pink, pw = smooth(.03, .16, Math.min(r, b * 1.15) - g);
+            if (pw > 0) {
+                const pl2 = .2126 * r + .7152 * g + .0722 * b, ks = pk.sat * pw, kd = 1 - pk.dim * pw;
+                r = (r + (pl2 - r) * ks) * kd; g = (g + (pl2 - g) * ks) * kd; b = (b + (pl2 - b) * ks) * kd;
+            }
+            // Eased toward full on the brightest channel, all three scaled alike, so highlights keep their colour.
+            const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+            if (mx > knee) { const k = metalShoulder(Math.min(2, mx), knee) / mx; r *= k; g *= k; b *= k; }
+            const j = i * 4;
+            px[j] = r * 255 + .5; px[j + 1] = g * 255 + .5; px[j + 2] = b * 255 + .5;
+            px[j + 3] = a;
+        } });
+        return px;
+    }
+    // The glow around whatever a light touches: the lit image's bright pixels (from `glowFrom` brightness up,
+    // weighted toward metal) blurred by shade.bloomR of the width, in their own colour eased a little toward
+    // white, at `bloom` strength. Not cut to the art, so it spills past the edges.
+    function diamondGlow(base, lit, o) {
+        const { w, h, n, metal } = base;
+        const cr = new Float32Array(n), cg = new Float32Array(n), cb = new Float32Array(n), ca = new Float32Array(n);
+        eachRow(h, y => { for (let i = y * w, j = i * 4, e = i + w; i < e; i++, j += 4) {
+            const a = lit[j + 3] / 255;
+            if (!a) continue;
+            const r = lit[j] / 255, g = lit[j + 1] / 255, b = lit[j + 2] / 255;
+            const k = smooth(o.glowFrom, 1, .2126 * r + .7152 * g + .0722 * b) * a * (.35 + .65 * metal[i]);
+            cr[i] = r * k; cg[i] = g * k; cb[i] = b * k; ca[i] = k;
+        } });
+        const s = DIAMOND.shade.bloomR * w;
+        const [br, bg, bb, ba] = [cr, cg, cb, ca].map(c => blurSeparable(c, w, h, s, s));
+        const px = new Uint8ClampedArray(n * 4);
+        for (let i = 0, j = 0; i < n; i++, j += 4) {
+            const a = ba[i];
+            if (a < .002) continue;
+            const ia = 1 / a;
+            px[j] = 255 * (.7 * br[i] * ia + .3); px[j + 1] = 255 * (.7 * bg[i] * ia + .3); px[j + 2] = 255 * (.7 * bb[i] * ia + .3);
+            px[j + 3] = 255 * Math.min(1, a * o.bloom);
+        }
+        return px;
+    }
+    // Two spark sets (alternate seeds), transparent outside the stars and cut to the art's alpha.
+    function diamondSparks(base, o) {
+        const { w, h, n, relief, alpha, hue, R, G, B } = base, pr = o.peak, [H0, H1, H2] = HUE_TABLE;
+        // gemOnly: just the diamonds, which are near-white (little spread between channels), not the tinted metal.
+        const ok = i => alpha[i] > 230 && (!o.gemOnly || Math.max(R[i], G[i], B[i]) - Math.min(R[i], G[i], B[i]) < .14);
+        const vals = [];
+        for (let i = 0; i < n; i++) if (ok(i)) vals.push(relief[i]);
+        vals.sort((a, b) => a - b);
+        const floor = vals.length ? vals[Math.floor(vals.length * DIAMOND.shade.quantile)] : 1;
+        const cand = [];
+        for (let y = pr; y < h - pr; y++) for (let x = pr; x < w - pr; x++) {
+            const i = y * w + x, r = relief[i];
+            if (!ok(i) || r < floor) continue;
+            let peak = true;
+            for (let v = -pr; v <= pr && peak; v++) for (let u = -pr; u <= pr; u++) {
+                if ((u || v) && relief[i + v * w + u] >= r && (v < 0 || (v === 0 && u < 0) || relief[i + v * w + u] > r)) { peak = false; break; }
+            }
+            if (peak) cand.push(i);
+        }
+        let st = 0x9e3779b9;
+        const rnd = () => (st = (Math.imul(st, 1664525) + 1013904223) >>> 0) / 4294967296;
+        for (let j = cand.length - 1; j > 0; j--) { const t = Math.floor(rnd() * (j + 1)); [cand[j], cand[t]] = [cand[t], cand[j]]; }
+        // rt: ray half-thickness, scaled with the star so the rays survive the art being shown smaller than baked.
+        const s = Math.max(1.2, o.size * w), reach = Math.ceil(s * 6), rt = Math.max(1, s * .2);
+        return [0, 1].map(set => {
+            const acc = new Float32Array(n), px = new Uint8ClampedArray(n * 4);
+            cand.slice(0, o.sparks).forEach((i, k) => {
+                if (k % 2 !== set) return;
+                const cx = i % w, cy = (i / w) | 0, amp = .85 + .15 * rnd();
+                for (let v = -reach; v <= reach; v++) for (let u = -reach; u <= reach; u++) {
+                    const x = cx + u, y = cy + v;
+                    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                    const au = Math.abs(u), av = Math.abs(v);
+                    // A small, hard core with a long horizontal flare, a vertical ray half as long, and shorter diagonals.
+                    let f = Math.exp(-(u * u + v * v) / (s * s) * 3);
+                    if (av < rt) f = Math.max(f, Math.exp(-au / (s * 2.6)) * (1 - av / rt));
+                    if (au < rt) f = Math.max(f, Math.exp(-av / (s * 1.3)) * (1 - au / rt));
+                    if (Math.abs(au - av) < rt * .7) f = Math.max(f, Math.exp(-au * 1.414 / (s * .8)) * .5 * (1 - Math.abs(au - av) / (rt * .7)));
+                    const q = y * w + x;
+                    acc[q] = 1 - (1 - acc[q]) * (1 - Math.min(1, f * amp * 1.3));
+                }
+            });
+            for (let i = 0; i < n; i++) {
+                if (acc[i] < .004 || !alpha[i]) continue;
+                const hk = hue[i], j = i * 4;
+                px[j] = 255 * (.8 + .2 * H0[hk]); px[j + 1] = 255 * (.8 + .2 * H1[hk]); px[j + 2] = 255 * (.8 + .2 * H2[hk]);
+                px[j + 3] = acc[i] * alpha[i];
+            }
+            return px;
+        });
+    }
+    // Card markup: `back` (beams, under the emblem image) and `front` (spot windows and lamps, over it).
+    function diamondPlaqueHTML(name) {
+        const key = `card:${name}`;
+        ensureDiamond(key, 'card', name);
+        const id = ++diamondSerial, k = DIAMOND.lampScale, n = v => +(v * k).toFixed(2), sides = ['left', 'right'];
+        const beams = sides.map(s => `<span class="bbgl-dia-beam is-${s}"><svg viewBox="0 -20 80 40" preserveAspectRatio="none"><defs>` +
+            `<linearGradient id="bbgl-dia-beam-${id}-${s}"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#e6dcff" stop-opacity=".3"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></linearGradient>` +
+            `</defs><polygon points="0,-1.2 78,-19 78,19 0,1.2" fill="url(#bbgl-dia-beam-${id}-${s})"/></svg></span>`).join('');
+        // The light bar (DIAMOND.bar): a chrome rail across the emblem's clipped bottom point, the lamps on
+        // short stems and mounts at its ends.
+        const B = DIAMOND.bar, by = B.y - B.h / 2, r = B.h / 2;
+        const bases = '<svg viewBox="0 0 160 94" preserveAspectRatio="none" overflow="visible"><defs>' +
+            `<linearGradient id="bbgl-dia-metal-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e55"/><stop offset=".35" stop-color="#26292e"/><stop offset="1" stop-color="#101113"/></linearGradient>` +
+            `<linearGradient id="bbgl-dia-bar-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a7079"/><stop offset=".18" stop-color="#3b3f45"/><stop offset=".55" stop-color="#1d1f23"/><stop offset="1" stop-color="#0d0e10"/></linearGradient></defs>` +
+            `<rect x="${B.x0}" y="${by}" width="${B.x1 - B.x0}" height="${B.h}" rx="${r}" fill="#050506" opacity=".55" transform="translate(.3 .9)"/>` +
+            `<rect x="${B.x0}" y="${by}" width="${B.x1 - B.x0}" height="${B.h}" rx="${r}" fill="url(#bbgl-dia-bar-${id})" stroke="#08090a" stroke-width=".35"/>` +
+            `<rect x="${B.x0 + r}" y="${by + .55}" width="${B.x1 - B.x0 - 2 * r}" height=".5" rx=".25" fill="#a9b0ba" opacity=".45"/>` +
+            sides.map(s => { const [x, y] = DIAMOND.lamps[s]; return `<rect x="${x - n(.5)}" y="${y + n(.6)}" width="${n(1)}" height="${by - y - n(.6)}" fill="#24272b"/>` +
+                `<rect x="${x - n(1.6)}" y="${by - n(1)}" width="${n(3.2)}" height="${n(1.2)}" rx="${n(.4)}" fill="url(#bbgl-dia-metal-${id})" stroke="#08090a" stroke-width=".25"/>`; }).join('') + '</svg>';
+        const heads = sides.map(s => `<span class="bbgl-dia-head is-${s}"><svg viewBox="-8 -5 26 10" preserveAspectRatio="none"><defs>` +
+            `<linearGradient id="bbgl-dia-hm-${id}-${s}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4e55"/><stop offset=".35" stop-color="#26292e"/><stop offset="1" stop-color="#101113"/></linearGradient>` +
+            `<radialGradient id="bbgl-dia-glow-${id}-${s}"><stop offset="0" stop-color="#f4f0ff" stop-opacity=".7"/><stop offset="1" stop-color="#eef7ff" stop-opacity="0"/></radialGradient></defs>` +
+            `<rect x="${-n(4)}" y="${-n(2.1)}" width="${n(11)}" height="${n(4.2)}" rx="${n(2.1)}" fill="url(#bbgl-dia-hm-${id}-${s})" stroke="#08090a" stroke-width=".3"/>` +
+            `<rect x="${-n(1.5)}" y="${-n(2.1)}" width="${n(.5)}" height="${n(4.2)}" fill="#08090a" opacity=".55"/>` +
+            `<ellipse cx="${n(6.6)}" cy="0" rx="${n(.9)}" ry="${n(1.8)}" fill="#eef7ff"/>` +
+            `<circle cx="${n(7)}" cy="0" r="${n(2.6)}" fill="url(#bbgl-dia-glow-${id}-${s})"/></svg></span>`).join('');
+        const win = s => `<span class="bbgl-dia-win is-${s}"><span class="bbgl-dia-lit"><b></b></span><span class="bbgl-dia-sp"><span class="bbgl-dia-lit"><i></i><i class="is-b"></i></span></span></span>`;
+        return {
+            back: `<span class="bbgl-dia-beams" aria-hidden="true">${beams}</span>`,
+            front: `<span class="bbgl-dia" data-dia="${key}" aria-hidden="true">${win('left')}${win('right')}</span>` +
+                `<span class="bbgl-dia-lamps" aria-hidden="true">${bases}${heads}</span>`
+        };
+    }
+    // Bar lettering markup: the same spot windows as the card, inside the lettering's box, plus a second set
+    // behind the lettering (is-glow) holding a blurred white and colour halo, so the text glows only where
+    // lit. The blur sits outside the letter mask, so the halo spreads past the letters.
+    function diamondTextHTML(name) {
+        const key = `text:${name}`;
+        ensureDiamond(key, 'text', name);
+        const win = s => `<span class="bbgl-dia-win is-${s}"><span class="bbgl-dia-lit"><b></b></span><span class="bbgl-dia-sp"><span class="bbgl-dia-lit"><i></i><i class="is-b"></i></span></span></span>`;
+        const glow = s => `<span class="bbgl-dia-win is-${s}"><span class="bbgl-dia-lit"><s class="is-white"><u></u></s><s class="is-color"><u></u></s></span></span>`;
+        return `<span class="bbgl-dia is-text is-glow" data-dia="${key}" aria-hidden="true">${glow('left')}${glow('right')}</span>` +
+            `<span class="bbgl-dia is-text" data-dia="${key}" aria-hidden="true">${win('left')}${win('right')}</span>`;
     }
     // R5 gold's snapshots (GOLD_SHINE, SHINE.goldcard / goldtext): snapshot k has the light at u from -1
     // (bottom right) to 1 (top left) along GOLD_SHINE.axis. Same slicing contract as shineFrames().
