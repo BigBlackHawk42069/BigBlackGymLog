@@ -335,7 +335,18 @@
         });
         const seasonRow = buildRow([seasonSelect]);
 
-        return buildDevSection('Calendar Preview', [newNoteRow, seasonRow]);
+        // Weekly bar override (runtime._devWeeklyBars, read by injectWeeklyBar() in 07).
+        const barsSelect = document.createElement('select');
+        barsSelect.style.cssText = selectStyle;
+        barsSelect.innerHTML = '<option value="">Weekly bars: Real</option><option value="off">Weekly bars: Diamond uncharged</option><option value="on">Weekly bars: Diamond charged</option><option value="mix">Weekly bars: Diamond 1-4 + charged</option><option value="all">Weekly bars: Every tube, 2 uncharged + 2 charged</option>';
+        barsSelect.value = runtime._devWeeklyBars || '';
+        barsSelect.addEventListener('change', () => {
+            runtime._devWeeklyBars = barsSelect.value || null;
+            if (dom.panel) renderPanelContent();
+        });
+        const barsRow = buildRow([barsSelect]);
+
+        return buildDevSection('Calendar Preview', [newNoteRow, seasonRow, barsRow]);
     }
 
     // ─── Rank Preview section (ranks, plaque steps, popups) ────────────────

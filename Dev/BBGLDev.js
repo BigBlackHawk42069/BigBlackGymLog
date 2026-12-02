@@ -11530,27 +11530,42 @@ ${diamondCSS()}
                        sweeps in, .bbgl-exp-final) and then stays lit for good. */
                     :is(.bbgl-exp-final, .bbgl-exp-bar[data-atrophy="2"][data-level="100"]) .bbgl-exp-charge {
                         background:
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .3) 100% no-repeat,
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) calc(45cqi + var(--bbgl-valve-w) * .3) 0 / 100% 100% no-repeat,
-                            linear-gradient(180deg, rgba(40, 20, 70, .85), transparent 32%, transparent 68%, rgba(40, 20, 70, .85)),
-                            linear-gradient(100deg, #ff6fbf, #a47bff 20%, #52d2ff 40%, #8dffd6 55%, #ffe36a 72%, #ff8fd0 88%, #ff6fbf);
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .3) 100% no-repeat,
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) calc(45cqi + var(--bbgl-valve-w) * .3) 0 / 100% 100% no-repeat,
+                            linear-gradient(180deg, rgba(18, 8, 36, .9), transparent 32%, transparent 68%, rgba(18, 8, 36, .9)),
+                            linear-gradient(100deg, #d83c94, #7646dc 20%, #2c86e4 40%, #22c09a 55%, #e0b42c 72%, #d850a8 88%, #d83c94);
                     }
                     :is(.bbgl-exp-final, .bbgl-exp-bar[data-atrophy="2"][data-level="100"]) .bbgl-exp-glow {
                         background:
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
-                            linear-gradient(180deg, rgba(40, 20, 70, .85), transparent 32%, transparent 68%, rgba(40, 20, 70, .85)) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
-                            linear-gradient(180deg, rgba(40, 20, 70, .85), transparent 32%, transparent 68%, rgba(40, 20, 70, .85)) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
-                            linear-gradient(100deg, #ff6fbf, #a47bff 20%, #52d2ff 40%, #8dffd6 55%, #ffe36a 72%, #ff8fd0 88%, #ff6fbf) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
-                            linear-gradient(100deg, #ff6fbf, #a47bff 20%, #52d2ff 40%, #8dffd6 55%, #ffe36a 72%, #ff8fd0 88%, #ff6fbf) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat;
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
+                            linear-gradient(180deg, rgba(18, 8, 36, .9), transparent 32%, transparent 68%, rgba(18, 8, 36, .9)) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
+                            linear-gradient(180deg, rgba(18, 8, 36, .9), transparent 32%, transparent 68%, rgba(18, 8, 36, .9)) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
+                            linear-gradient(100deg, #d83c94, #7646dc 20%, #2c86e4 40%, #22c09a 55%, #e0b42c 72%, #d850a8 88%, #d83c94) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
+                            linear-gradient(100deg, #d83c94, #7646dc 20%, #2c86e4 40%, #22c09a 55%, #e0b42c 72%, #d850a8 88%, #d83c94) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat;
                     }
                     .bbgl-exp-bar[data-atrophy="2"][data-level="100"] .bbgl-exp-charge {
                         opacity: 1;
                         -webkit-mask-position: 100% 0;
                         mask-position: 100% 0;
                     }
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"] :is(#bbgl-level-fill, #bbgl-gym-level-fill).level-full {
+                        filter: brightness(1.14) saturate(1.15);
+                    }
+                    /* The fill's clip-path cuts off any shadow, so the resting glow uses the halo layer:
+                       a blurred rainbow behind the glass, saturated so it tints rather than whitens. */
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"]:not(.bbgl-exp-charging):not(.bbgl-level-up-flash) .bbgl-exp-halo {
+                        opacity: .9;
+                        -webkit-mask-image: none;
+                        mask-image: none;
+                    }
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"]:not(.bbgl-flash-surge) .bbgl-exp-halo i {
+                        inset: 12px 8px;
+                        background: linear-gradient(90deg, #e04cff, #7a5cff 22%, #3f8cff 40%, #36d6e0 58%, #4dffa8 72%, #ffc04d 86%, #ff5cbf);
+                        filter: blur(5px) saturate(1.1) brightness(1.15);
+                    }
                     .bbgl-exp-bar[data-atrophy="2"][data-level="100"] .bbgl-exp-glow {
-                        opacity: .8;
+                        opacity: .85;
                         -webkit-mask-position: 100% 0;
                         mask-position: 100% 0;
                     }
@@ -11563,6 +11578,8 @@ ${diamondCSS()}
                     /* Gold charges from the top of the valve's gold ramp (valveMetalVars.gold). Its flash colour is the charge's own,
                        like every tier: the halo fades out while the tube's charge holds, so a different hue shows through as a late flash. */
                     .bbgl-exp-bar[data-atrophy="2"] { --bbgl-charge: #ffc23e; --bbgl-charge-hot: #ffe08f; --bbgl-charge-deep: #b97b0e; --bbgl-charge-core: #fff6dc; }
+                    /* Fully Bricked stays lit for good, so it brightens less than a passing charge: the iridescence stays readable. */
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"] { --bbgl-lit: 1.04; --bbgl-flick: 1.14; }
 
                     /* Level-up flash, arriving as the charge sweep. Each piece reaches its flash-lit state
                        as the front passes it: the bar's glow (.bbgl-exp-halo) and the fill's brightening
@@ -23167,6 +23184,7 @@ const BestGymController = {
         `<linearGradient id="bbc-term" x1="0" y1="${CAP_PAD_Y}" x2="0" y2="${CAP_PAD_Y + CAP_SLOT_H}" gradientUnits="userSpaceOnUse">` +
         BAR_TERMINAL_STOPS + `</linearGradient>` +
         `<linearGradient id="bbc-tube-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".48"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".23" stop-color="#fff" stop-opacity=".58"/><stop offset=".3" stop-color="#fff" stop-opacity=".32"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".58" stop-color="#000" stop-opacity=".08"/><stop offset=".76" stop-color="#000" stop-opacity=".22"/><stop offset=".9" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>` +
+        `<linearGradient id="bbc-glass-empty" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dcd8" stop-opacity=".5"/><stop offset=".08" stop-color="#9fb4b0" stop-opacity=".2"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#9fb4b0" stop-opacity=".08"/><stop offset=".95" stop-color="#c9dcd8" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>` +
         `<linearGradient id="bbc-glass-highlight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity=".52"/><stop offset=".7" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
         `<linearGradient id="bbc-recess-shadow" x1="0" y1="0" x2="0" y2="1">` +
         `<stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".5" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>` +
@@ -23185,11 +23203,11 @@ const BestGymController = {
         `<stop offset="0" stop-color="#f5b000"/><stop offset=".33" stop-color="#ffc832"/>` +
         `<stop offset=".66" stop-color="#ffe9b0"/><stop offset="1" stop-color="#c07400"/></linearGradient>` +
         `<linearGradient id="bbc-dD" x1="0" y1="1" x2="1" y2="0">` +
-        `<stop offset="0" stop-color="#882299"/><stop offset=".33" stop-color="#3366aa"/>` +
-        `<stop offset=".66" stop-color="#339966"/><stop offset="1" stop-color="#993366"/></linearGradient>` +
+        `<stop offset=".08" stop-color="#a63ad0"/><stop offset=".32" stop-color="#3f74e8"/><stop offset=".5" stop-color="#3fb4d8"/>` +
+        `<stop offset=".66" stop-color="#3fb87e"/><stop offset=".9" stop-color="#c84aa8"/></linearGradient>` +
         `<linearGradient id="bbc-dL" x1="0" y1="1" x2="1" y2="0">` +
-        `<stop offset="0" stop-color="#ee77ff"/><stop offset=".33" stop-color="#88bbff"/>` +
-        `<stop offset=".66" stop-color="#77ffcc"/><stop offset="1" stop-color="#ff77cc"/></linearGradient>` +
+        `<stop offset="0" stop-color="#e85cff"/><stop offset=".33" stop-color="#6aa8ff"/>` +
+        `<stop offset=".66" stop-color="#4dffc0"/><stop offset="1" stop-color="#ff5cbf"/></linearGradient>` +
         `<filter id="bbc-tube-glow" x="-5%" y="-15%" width="110%" height="130%" color-interpolation-filters="sRGB">` +
         `<feGaussianBlur stdDeviation="1.2 3"/>` +
         `<feComponentTransfer result="blur"><feFuncA type="linear" slope=".85"/></feComponentTransfer>` +
@@ -23326,7 +23344,8 @@ const BestGymController = {
             const fillId = fid === 's' ? 's' : (fid + (lit ? 'L' : 'D'));
 
             // Glow filter is safe to leave static — the sweep animation lives in the HTML overlay, not here.
-            if (color) {
+            // 'glass' is a fitted tube with no fill; null (above) is a bare bay with no tube.
+            if (color !== 'glass') {
                 out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#0b0e0c"/>`;
                 if (lit && color !== 'silver') out += `<g filter="url(#bbc-tube-glow${color === 'gold' ? '-gold' : ''})">`;
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-${fillId})"/>`;
@@ -23334,9 +23353,14 @@ const BestGymController = {
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)"/>`;
                 out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .19)}" width="${f(gw - 4)}" height="${f(fh * .055)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
             } else {
-                out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#acc5c0" fill-opacity=".06" stroke="#a2bab3" stroke-opacity=".35" stroke-width="1"/>`;
-                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)" opacity=".65"/>`;
-                out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .19)}" width="${f(gw - 4)}" height="${f(fh * .055)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
+                // Dark interior with light only on the curved walls and a back-wall reflection, so the
+                // tube reads as a hollow cylinder rather than a tinted panel.
+                out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#050706"/>`;
+                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-glass-empty)"/>`;
+                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)" opacity=".4"/>`;
+                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="none" stroke="#c9dcd8" stroke-opacity=".38" stroke-width=".9"/>`;
+                out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .17)}" width="${f(gw - 4)}" height="${f(fh * .06)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
+                out += `<rect x="${f(gx + 4)}" y="${f(fy + fh * .79)}" width="${f(gw - 8)}" height="${f(fh * .035)}" rx="1" fill="url(#bbc-glass-highlight)" opacity=".5"/>`;
             }
             out += `<path d="M${f(bx)} 27H${f(bx + slotW)}V34H${f(bx)}Z M${f(bx)} 66H${f(bx + slotW)}V73H${f(bx)}Z" fill="#050806" fill-opacity=".72"/>`;
             out += `<path d="M${f(bx)} 4H${f(bx + slotW)}V30H${f(bx)}Z M${f(bx)} 70H${f(bx + slotW)}V96H${f(bx)}Z" fill="url(#bbc-term)"/>`;
@@ -23352,8 +23376,8 @@ const BestGymController = {
                     <path d="M${f(tx + .8)} ${by + 5}v${slotH * .23}" stroke="#edf2f3" stroke-opacity=".5" stroke-width=".55"/>`;
                 out += `<rect x="${f(innerX)}" y="${by + 4}" width="1" height="${slotH - 8}" fill="#101310"/><path d="M${f(tx + 2)} ${by + 8}v${slotH - 16}" stroke="#b7bcb5" stroke-opacity=".28" stroke-width=".8"/>`;
             }
-            if (lit && color && color !== 'silver') {
-                const bloom = { green: '#a5ff52', gold: '#ffbe45', diamond: '#b7f3e2' }[color];
+            if (lit && color !== 'silver' && color !== 'glass') {
+                const bloom = { green: '#a5ff52', gold: '#ffbe45', diamond: '#c6a4ff' }[color];
                 if (color === 'gold') out += `<rect x="${f(gx + 2)}" y="38" width="${f(gw - 4)}" height="24" rx="3" ry="10" fill="${bloom}" opacity=".7" filter="url(#bbc-gold-halo)" mask="url(#bbc-gold-halo-mask)"/>`;
                 out += `<rect x="${f(gx + 1)}" y="32" width="${f(gw - 2)}" height="36" rx="3" ry="10" fill="${bloom}" opacity=".4" filter="url(#bbc-end-bloom)"/>`;
                 for (const edge of [gx + .5, gx + gw - .5]) {
@@ -23362,7 +23386,7 @@ const BestGymController = {
             }
             const clipX = bx + slotW * .35, clipW = slotW * .3;
             out += buildTubeBrackets(clipX, clipW);
-            if (animated && lit && color && color !== 'silver') {
+            if (animated && lit && color !== 'silver' && color !== 'glass') {
                 // Keep the sweep behind the retaining brackets.
                 const cl = f((clipX - 2 - gx) / gw * 100), cr = f((clipX + clipW + 2 - gx) / gw * 100);
                 const ct = f((43 - fy) / fh * 100), cb = f((57 - fy) / fh * 100);
@@ -24679,6 +24703,7 @@ const BestGymController = {
         // sweeps, the handle growing, the glow — and replaces the tab's instant is-scrub-hovered.
         bindHoverIntent(anchor, () => tr.classList.add('is-hover-intent'), () => tr.classList.remove('is-hover-intent'));
         const installWeekKey = runtime.demoMode ? null : getInstallWeekKey();
+        const devBars = runtime.devMode && runtime._devWeeklyBars;
         const addCenterTab = (slice) => {
             const tab = document.createElement('div');
             tab.className = 'bbgl-bar-handle';
@@ -24692,6 +24717,27 @@ const BestGymController = {
             tab.innerHTML = `<div class="bbgl-summary-inset">${buildChartSVG(slice)}</div>`;
             anchor.appendChild(tab);
         };
+        // Dev preview (Calendar Preview's Weekly bars select): 'off' all diamond unlit, 'on' all lit,
+        // 'mix' cycles 1-4 unlit diamonds then a full lit bar down the month's weeks.
+        // 'all' shows every tube kind (empty, steel, green, gold, diamond): two weeks unlit, then two lit.
+        if (devBars) {
+            const weekNo = Math.floor(Formatter.parse(sl._dailyList[0].date).getTime() / (7 * 86400000));
+            let slots, lit;
+            if (devBars === 'all') {
+                slots = ['glass', 'silver', 'green', 'gold', 'diamond'];
+                lit = weekNo % 4 >= 2;
+            } else {
+                const n = devBars === 'mix' ? weekNo % 5 + 1 : 5;
+                slots = Array.from({ length: 5 }, (_, i) => i < n ? 'diamond' : null);
+                lit = devBars === 'on' || (devBars === 'mix' && n === 5);
+            }
+            if (lit) tr.classList.add('track-polished');
+            tr.innerHTML = buildCapsuleBar(slots, lit, lit && userConfig.animations);
+            anchor.appendChild(tr);
+            addCenterTab(sl);
+            cont.appendChild(anchor);
+            return;
+        }
         // Archived / pre-install weeks: five silver placeholder capsules (no real reward data).
         if (installWeekKey && _wk < installWeekKey) {
             tr.innerHTML = buildCapsuleBar(['silver', 'silver', 'silver', 'silver', 'silver'], false, false);
@@ -24709,6 +24755,18 @@ const BestGymController = {
         // Display slots: days trained short of green show as steel, untrained slots stay empty glass.
         // Completion is decided above from the real capsules.
         const shown = isCompleted ? capsules : computeWeekCapsules(sl._dailyList, hjDaySet, true);
+        // Each past day with no training fills the next free slot with an unfilled glass tube, after
+        // every real unit, so glass never displaces anything. Slots left null are days still to come.
+        if (!isCompleted) {
+            const today = Formatter.dateLogical();
+            const trained = new Set(sl._dailyList.filter(d => d.eSpent && d.eSpent.total > 0).map(d => d.date));
+            for (const w of batch) {
+                if (w.date >= today || trained.has(w.date)) continue;
+                const free = shown.indexOf(null);
+                if (free === -1) break;
+                shown[free] = 'glass';
+            }
+        }
         tr.innerHTML = buildCapsuleBar(shown, isCompleted,isCompleted && userConfig.animations);
         anchor.appendChild(tr);
         addCenterTab(sl);
@@ -33136,7 +33194,18 @@ const BestGymController = {
         });
         const seasonRow = buildRow([seasonSelect]);
 
-        return buildDevSection('Calendar Preview', [newNoteRow, seasonRow]);
+        // Weekly bar override (runtime._devWeeklyBars, read by injectWeeklyBar() in 07).
+        const barsSelect = document.createElement('select');
+        barsSelect.style.cssText = selectStyle;
+        barsSelect.innerHTML = '<option value="">Weekly bars: Real</option><option value="off">Weekly bars: Diamond uncharged</option><option value="on">Weekly bars: Diamond charged</option><option value="mix">Weekly bars: Diamond 1-4 + charged</option><option value="all">Weekly bars: Every tube, 2 uncharged + 2 charged</option>';
+        barsSelect.value = runtime._devWeeklyBars || '';
+        barsSelect.addEventListener('change', () => {
+            runtime._devWeeklyBars = barsSelect.value || null;
+            if (dom.panel) renderPanelContent();
+        });
+        const barsRow = buildRow([barsSelect]);
+
+        return buildDevSection('Calendar Preview', [newNoteRow, seasonRow, barsRow]);
     }
 
     // ─── Rank Preview section (ranks, plaque steps, popups) ────────────────

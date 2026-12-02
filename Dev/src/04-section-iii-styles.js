@@ -7632,27 +7632,42 @@
                        sweeps in, .bbgl-exp-final) and then stays lit for good. */
                     :is(.bbgl-exp-final, .bbgl-exp-bar[data-atrophy="2"][data-level="100"]) .bbgl-exp-charge {
                         background:
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .3) 100% no-repeat,
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) calc(45cqi + var(--bbgl-valve-w) * .3) 0 / 100% 100% no-repeat,
-                            linear-gradient(180deg, rgba(40, 20, 70, .85), transparent 32%, transparent 68%, rgba(40, 20, 70, .85)),
-                            linear-gradient(100deg, #ff6fbf, #a47bff 20%, #52d2ff 40%, #8dffd6 55%, #ffe36a 72%, #ff8fd0 88%, #ff6fbf);
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .3) 100% no-repeat,
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) calc(45cqi + var(--bbgl-valve-w) * .3) 0 / 100% 100% no-repeat,
+                            linear-gradient(180deg, rgba(18, 8, 36, .9), transparent 32%, transparent 68%, rgba(18, 8, 36, .9)),
+                            linear-gradient(100deg, #d83c94, #7646dc 20%, #2c86e4 40%, #22c09a 55%, #e0b42c 72%, #d850a8 88%, #d83c94);
                     }
                     :is(.bbgl-exp-final, .bbgl-exp-bar[data-atrophy="2"][data-level="100"]) .bbgl-exp-glow {
                         background:
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
-                            linear-gradient(180deg, transparent 28%, rgba(255, 255, 255, .75) 44%, #fff 50%, rgba(255, 255, 255, .75) 56%, transparent 72%) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
-                            linear-gradient(180deg, rgba(40, 20, 70, .85), transparent 32%, transparent 68%, rgba(40, 20, 70, .85)) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
-                            linear-gradient(180deg, rgba(40, 20, 70, .85), transparent 32%, transparent 68%, rgba(40, 20, 70, .85)) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
-                            linear-gradient(100deg, #ff6fbf, #a47bff 20%, #52d2ff 40%, #8dffd6 55%, #ffe36a 72%, #ff8fd0 88%, #ff6fbf) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
-                            linear-gradient(100deg, #ff6fbf, #a47bff 20%, #52d2ff 40%, #8dffd6 55%, #ffe36a 72%, #ff8fd0 88%, #ff6fbf) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat;
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
+                            linear-gradient(180deg, transparent 36%, rgba(255, 255, 255, .22) 45%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .22) 55%, transparent 64%) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
+                            linear-gradient(180deg, rgba(18, 8, 36, .9), transparent 32%, transparent 68%, rgba(18, 8, 36, .9)) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
+                            linear-gradient(180deg, rgba(18, 8, 36, .9), transparent 32%, transparent 68%, rgba(18, 8, 36, .9)) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat,
+                            linear-gradient(100deg, #d83c94, #7646dc 20%, #2c86e4 40%, #22c09a 55%, #e0b42c 72%, #d850a8 88%, #d83c94) 0 0 / calc(45cqi - var(--bbgl-valve-w) * .45) 100% no-repeat,
+                            linear-gradient(100deg, #d83c94, #7646dc 20%, #2c86e4 40%, #22c09a 55%, #e0b42c 72%, #d850a8 88%, #d83c94) calc(45cqi + var(--bbgl-valve-w) * .45) 0 / 100% 100% no-repeat;
                     }
                     .bbgl-exp-bar[data-atrophy="2"][data-level="100"] .bbgl-exp-charge {
                         opacity: 1;
                         -webkit-mask-position: 100% 0;
                         mask-position: 100% 0;
                     }
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"] :is(#bbgl-level-fill, #bbgl-gym-level-fill).level-full {
+                        filter: brightness(1.14) saturate(1.15);
+                    }
+                    /* The fill's clip-path cuts off any shadow, so the resting glow uses the halo layer:
+                       a blurred rainbow behind the glass, saturated so it tints rather than whitens. */
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"]:not(.bbgl-exp-charging):not(.bbgl-level-up-flash) .bbgl-exp-halo {
+                        opacity: .9;
+                        -webkit-mask-image: none;
+                        mask-image: none;
+                    }
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"]:not(.bbgl-flash-surge) .bbgl-exp-halo i {
+                        inset: 12px 8px;
+                        background: linear-gradient(90deg, #e04cff, #7a5cff 22%, #3f8cff 40%, #36d6e0 58%, #4dffa8 72%, #ffc04d 86%, #ff5cbf);
+                        filter: blur(5px) saturate(1.1) brightness(1.15);
+                    }
                     .bbgl-exp-bar[data-atrophy="2"][data-level="100"] .bbgl-exp-glow {
-                        opacity: .8;
+                        opacity: .85;
                         -webkit-mask-position: 100% 0;
                         mask-position: 100% 0;
                     }
@@ -7665,6 +7680,8 @@
                     /* Gold charges from the top of the valve's gold ramp (valveMetalVars.gold). Its flash colour is the charge's own,
                        like every tier: the halo fades out while the tube's charge holds, so a different hue shows through as a late flash. */
                     .bbgl-exp-bar[data-atrophy="2"] { --bbgl-charge: #ffc23e; --bbgl-charge-hot: #ffe08f; --bbgl-charge-deep: #b97b0e; --bbgl-charge-core: #fff6dc; }
+                    /* Fully Bricked stays lit for good, so it brightens less than a passing charge: the iridescence stays readable. */
+                    .bbgl-exp-bar[data-atrophy="2"][data-level="100"] { --bbgl-lit: 1.04; --bbgl-flick: 1.14; }
 
                     /* Level-up flash, arriving as the charge sweep. Each piece reaches its flash-lit state
                        as the front passes it: the bar's glow (.bbgl-exp-halo) and the fill's brightening
