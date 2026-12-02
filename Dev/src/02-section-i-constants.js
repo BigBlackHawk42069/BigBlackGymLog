@@ -84,7 +84,6 @@
     const ASSET_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': {
             'Assets/Achievements/web/drape-sheet.webp': '998da55c26e92a03785e910a351da55aa872b6cb',
-            'Assets/Achievements/web/drape-twill.webp': '4c0c783a83a1028dddf0ab891c0a960a7a3e573d',
             'Assets/Achievements/web/R5T3-CoBr.webp': '4c0c783a83a1028dddf0ab891c0a960a7a3e573d'
         }
     };
