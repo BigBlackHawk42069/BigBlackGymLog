@@ -177,6 +177,9 @@
         runtime.careerLevelExp = Math.max(0, target - todayReal);
         const newTotal = getLiveLevelExp();
         runtime._lastLevelExp = newTotal;
+        // A jump beats the plaque step's rank EXP until the step is changed again (setStage).
+        delete runtime._rankDisplayExp;
+        if (typeof refreshRankDisplays === 'function') refreshRankDisplays();
         getLevelBars().forEach(b => {
             b.fill._gainBase = null;
             renderLevelBarInstant(b, newTotal);

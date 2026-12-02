@@ -151,12 +151,11 @@
     // that has them all and clear it. Per-file pins apply wherever a full file URL is known:
     // cdnize() of a file, or pinAsset() on a pinned root plus a file name.
     const CDN_PINS = {
-        'BigBlackHawk42069/BigBlackGymLog': '809f96e9ab5b0c17cfa57ecee3257d2d00b751d5'
+        'BigBlackHawk42069/BigBlackGymLog': 'c32fea9a8822762474f118624c310df169abad5c'
     };
     const ASSET_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': {
             'Assets/Achievements/web/drape-sheet.webp': '998da55c26e92a03785e910a351da55aa872b6cb',
-            'Assets/Achievements/web/drape-twill.webp': '4c0c783a83a1028dddf0ab891c0a960a7a3e573d',
             'Assets/Achievements/web/R5T3-CoBr.webp': '4c0c783a83a1028dddf0ab891c0a960a7a3e573d'
         }
     };
@@ -1743,7 +1742,7 @@
     // (PLAQUE_LETTERS), letterStroke, paint (PLAQUE_PAINT, the lettering's handwork; null = clean),
     // boardDirt and clothDirt (0-1, PLAQUE_GRIME), grime (the cloth's dirt kind, default 'cloth'), fray
     // (plaqueFray(): true = ragged cut edges and loose threads, 'frizz' = hem frizz only, 'hem' = stitched
-    // hem, 'folded' = turned-under stitched hem), rivets (along the cloth's top), wash (CSS filter on the cloth), corners (PLAQUE_CORNERS caps on
+    // hem, 'folded' = turned-under stitched hem), rivets (along the cloth's top), cord and fringe (navy rope trim down the side flaps and bullion fringe on the hem, plaqueTrim), curlHem (a rolled 'velvet' navy hem on the curls only, painted like the folded hem), wash (CSS filter on the cloth), corners (PLAQUE_CORNERS caps on
     // the board), flair (small ink accents around the lettering). Board keys (board, boardDirt, corners) only ever upgrade; each new fabric resets the cloth keys to a plain baseline and works up again. The board and cloth are images; the lettering and the cloth's fold
     // lighting over it are drawn here. The fold lighting is a generated SVG built the first time a card at
     // that step renders (ensurePlaqueArt), then baked to a bitmap. Steps that resolve to the same look
@@ -1756,21 +1755,21 @@
             /*  3 */ { boardDirt: 0, clothDirt: 0 },
             /*  4 */ { fabric: 'canvas', letters: 'stencil', paint: 'stamped', fray: true, clothDirt: .75, grime: 'dust' },
             /*  5 */ { fray: 'frizz', clothDirt: 0 },
-            /*  6 */ { board: 'pine', fray: false, paint: 'pressed', wash: 'sepia(.3) saturate(1.35) brightness(1.07) contrast(.96)' },
+            /*  6 */ { fray: false, paint: 'pressed', wash: 'sepia(.3) saturate(1.35) brightness(1.07) contrast(.96)' },
             /*  7 */ { fray: 'hem', rivets: 'plain' },
-            /*  8 */ {},
+            /*  8 */ { board: 'pine' },
             /*  9 */ { fray: 'folded', leather: 'tan', rivets: 'polished' },
             /* 10 */ { flair: true, corners: 'rusty' },
             /* 11 */ { rivets: 'grommets', leather: 'dark' },
             /* 12 */ { fabric: 'twill', letters: 'screen', paint: null, fray: false, rivets: false, leather: null, flair: false, wash: null, corners: 'polished' },
-            /* 13 */ { fray: 'hems', corners: 'riveted' },
-            /* 14 */ { rivets: 'rosettes', flair: 'starsThe' },
-            /* 15 */ { board: 'oak', casing: true, lining: [26, 36, 68] },
-            /* 16 */ { flair: 'stars', rivets: 'garland' },
-            /* 17 */ {},
-            /* 18 */ {},
-            /* 19 */ {},
-            /* 20 */ { fabric: 'felt', letters: 'varsity', paint: null, flair: false, fray: false, rivets: false, wash: null, lining: null, leather: null, clothDirt: 0, grime: null },
+            /* 13 */ { fray: 'hem' },
+            /* 14 */ { fray: 'hems', lining: [26, 36, 68] },
+            /* 15 */ { rivets: 'rosettes', corners: 'riveted' },
+            /* 16 */ { board: 'oak' },
+            /* 17 */ { flair: 'stars' },
+            /* 18 */ { rivets: 'garland' },
+            /* 19 */ { fringe: true, curlHem: 'velvet' },
+            /* 20 */ { casing: true, fabric: 'felt', letters: 'varsity', paint: null, flair: false, cord: false, fringe: false, curlHem: null, fray: false, rivets: false, wash: null, lining: null, leather: null, clothDirt: 0, grime: null },
             /* 21 */ {},
             /* 22 */ {},
             /* 23 */ {},
@@ -1842,8 +1841,8 @@
             label: "font-family: 'Rye', 'Rockwell', serif;\nfont-style: normal;\ncolor: rgba(60, 30, 16, .8);\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(60, 30, 16, .35);"
         },
         screen: {
-            words: "font-family: 'Fjalla One', 'Arial Narrow', sans-serif;\nfont-weight: 400;\nfont-size: 1.04em;\ntext-transform: uppercase;\nletter-spacing: .05em;\ncolor: rgba(24, 34, 62, .92);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: none;",
-            label: "font-family: 'Fjalla One', 'Arial Narrow', sans-serif;\nfont-style: normal;\ntext-transform: uppercase;\nletter-spacing: .06em;\ncolor: rgba(24, 34, 62, .85);\nmix-blend-mode: multiply;\ntext-shadow: none;"
+            words: "font-family: 'Fjalla One', 'Arial Narrow', sans-serif;\nfont-weight: 400;\nfont-size: 1.04em;\nposition: relative;\ntop: 3cqh;\ntext-transform: uppercase;\nletter-spacing: .05em;\ncolor: rgba(24, 34, 62, .92);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: none;",
+            label: "font-family: 'Fjalla One', 'Arial Narrow', sans-serif;\nfont-style: normal;\nposition: relative;\ntop: 3cqh;\ntext-transform: uppercase;\nletter-spacing: .06em;\ncolor: rgba(24, 34, 62, .85);\nmix-blend-mode: multiply;\ntext-shadow: none;"
         },
         varsity: {
             words: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-weight: 400;\nfont-size: 1em;\ntext-transform: none;\nletter-spacing: .01em;\ncolor: #dacce2;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\n-webkit-text-stroke: .055em #310047;\npaint-order: stroke fill;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .75);",
@@ -3832,10 +3831,103 @@ ${diamondCSS()}
     const plaqueFrays = new Map();
     // mode 'frizz': the drape's clean edge with only the hem frizz, shorter (a cleaned-up canvas).
     // The twill curls' open insides (face units, left curl; the right is mirrored), traced from the art.
-    const PLAQUE_LINING_PTS = [[8.2, 92.5], [14.9, 88.6], [24.5, 86.5], [37.2, 87.1], [47.2, 91], [49.4, 93.4],
-        [47.6, 96.1], [39.4, 99.1], [28.3, 102.1], [20.9, 105.2], [17.8, 100], [13.3, 96.1]];
-    function plaqueFray(fabric, map, mode, rivets, leather, lining) {
-        const cacheKey = `${fabric}|${mode}|${rivets || 0}|${leather || ''}|${lining || ''}`, frizzOnly = mode === 'frizz', hemmed = mode === 'hem' || mode === 'hems' || mode === 'folded' || mode === 'tape', banded = mode === 'folded' || mode === 'tape', cleanEdge = mode === 'frizz' || hemmed;
+    const PLAQUE_LINING_PTS = [[7.9,92.5], [13.1,88.6], [20.5,86.5], [30.3,87.1], [38,91], [39.6,93.4], [38.3,96.1], [31.9,99.1], [23.4,102.1], [17.7,105.2], [15.3,100], [11.9,96.1]];
+    // Trim sewn onto the cloth, drawn into both the cloth (tctx) and its mask (mctx) so it can hang past the art.
+    // cord: a twisted navy rope along each side flap's outer edge, from the top corner down round the curl's
+    // outer side. fringe: a navy bullion fringe hung along the bottom hem between the curls, on a woven header.
+    // Edges are measured off the art's alpha, so they follow whichever drape it is.
+    function plaqueTrim(tctx, mctx, alpha, soft, w, h, P, k, cord, fringe) {
+        const navy = '#1c264a', dark = '#0d1328', sheen = 'rgba(150,166,214,.75)';
+        if (cord) {
+            const r = 1.6 * k;
+            for (const side of [0, 1]) {
+                // The silhouette's outermost opaque pixel per row, smoothed, set in by the cord's radius.
+                const raw = [];
+                for (let y = 0; y < h; y++) {
+                    let ex = -1;
+                    if (side === 0) { for (let x = 0; x < w / 3; x++) if (alpha[y * w + x] > .5) { ex = x; break; } }
+                    else for (let x = w - 1; x > w * 2 / 3; x--) if (alpha[y * w + x] > .5) { ex = x; break; }
+                    if (ex >= 0) raw.push([ex, y]);
+                }
+                if (raw.length < 4) continue;
+                const n2 = Math.max(1, Math.round(2.5 * k)), pts = raw.map((_, i) => {
+                    let sx = 0, c = 0;
+                    for (let j = -n2; j <= n2; j++) { const q = raw[i + j]; if (q) { sx += q[0]; c++; } }
+                    return [sx / c + (side ? -r * .9 : r * .9), raw[i][1]];
+                }).filter((_, i) => i % 2 === 0);
+                const trace = c => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); };
+                for (const c of [tctx, mctx]) { c.lineCap = c.lineJoin = 'round'; }
+                mctx.strokeStyle = '#fff'; mctx.lineWidth = r * 2.4; trace(mctx); mctx.stroke();
+                tctx.save();
+                tctx.strokeStyle = 'rgba(0,0,0,.4)'; tctx.lineWidth = r * 2.5; tctx.translate(side ? -.4 * k : .4 * k, .5 * k); trace(tctx); tctx.stroke();
+                tctx.restore();
+                tctx.strokeStyle = dark; tctx.lineWidth = r * 2.1; trace(tctx); tctx.stroke();
+                tctx.strokeStyle = navy; tctx.lineWidth = r * 1.6; trace(tctx); tctx.stroke();
+                // The twist: short lit diagonals across the rope at even spacing.
+                let run = 0;
+                tctx.strokeStyle = sheen; tctx.lineWidth = .55 * k;
+                for (let i = 1; i < pts.length; i++) {
+                    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], d = Math.hypot(x1 - x0, y1 - y0);
+                    run += d;
+                    if (run < 1.7 * k || d === 0) continue;
+                    run = 0;
+                    const tx = (x1 - x0) / d, ty = (y1 - y0) / d, nx = -ty, ny = tx;
+                    tctx.beginPath();
+                    tctx.moveTo(x1 - nx * r * .7 - tx * r * .5, y1 - ny * r * .7 - ty * r * .5);
+                    tctx.lineTo(x1 + nx * r * .7 + tx * r * .5, y1 + ny * r * .7 + ty * r * .5);
+                    tctx.stroke();
+                }
+            }
+        }
+        if (fringe) {
+            // Hung along the bottom hem (E) only: down-facing pixels of the drape's lowest edge (so not up the
+            // curls' inner sides) past the side flaps' fold line continued down (art px of the 600 x 206 drape:
+            // x = 15.5 + .425y, Misc. Documents/drape-parts-reference.png).
+            // Strands hang mostly down, swung out a little along the
+            // edge's outward normal (soft alpha's downhill direction). Edge pixels are thinned to one per pitch.
+            const len = Math.min(P - 1, 6.5 * k), band = 2 * k, pitch = 2.3 * k;
+            const colBot = new Int32Array(w).fill(-1);
+            for (let x = 0; x < w; x++) for (let y = h - 1; y >= 0; y--) if (alpha[y * w + x] > .6) { colBot[x] = y; break; }
+            const edge = [];
+            for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+                const i = y * w + x;
+                if (alpha[i] <= .6 || (alpha[i - 1] > .6 && alpha[i + 1] > .6 && alpha[i - w] > .6 && (y + 1 >= h || alpha[i + w] > .6))) continue;
+                const nx = soft[i - 1] - soft[i + 1], ny = soft[i - w] - soft[i + w], nl = Math.hypot(nx, ny);
+                if (nl < 1e-4) continue;
+                const ux = nx / nl, uy = ny / nl;
+                const xm = Math.min(x, w - 1 - x) * 600 / w, hem = xm >= 15.5 + .425 * y * 206 / h;
+                if (hem) { if (uy >= .25 && y >= colBot[x] - 1.5 * k) edge.push([x, y, ux, uy]); }
+            }
+            const picked = [];
+            for (const e of edge) if (picked.every(q => (q[0] - e[0]) ** 2 + (q[1] - e[1]) ** 2 >= pitch * pitch)) picked.push(e);
+            // Strands first, so the header covers their tops.
+            for (const [x, y0, ux, uy] of picked) {
+                let dx = ux * .45, dy = 1;
+                const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+                const L = len * (.92 + .16 * plqHash(x, y0, 91)), sway = (plqHash(x, y0, 93) - .5) * .8 * k;
+                const ex = x + dx * L + sway * .6, ey = y0 + dy * L, mx = x + dx * L * .5 + sway, my = y0 + dy * L * .5;
+                for (const [c, col, lw] of [[mctx, '#fff', 1.9 * k], [tctx, dark, 1.9 * k], [tctx, navy, 1.35 * k]]) {
+                    c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round';
+                    c.beginPath(); c.moveTo(x, y0); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+                }
+                // Each bullion strand is a twisted cord: lit diagonals down its length.
+                tctx.strokeStyle = sheen; tctx.lineWidth = .4 * k;
+                for (let t = 1.2 * k; t < L - .6 * k; t += 1.3 * k) {
+                    const f = t / L, u = 1 - f, cx = u * u * x + 2 * u * f * mx + f * f * ex, cy = u * u * y0 + 2 * u * f * my + f * f * ey;
+                    tctx.beginPath(); tctx.moveTo(cx - .55 * k, cy - .35 * k); tctx.lineTo(cx + .55 * k, cy + .35 * k); tctx.stroke();
+                }
+            }
+            // Header: a woven navy band traced over every edge pixel, lit on its upper side.
+            const dot = (c, col, rad, ox, oy) => { c.fillStyle = col; for (const [x, y, ux, uy] of edge) { c.beginPath(); c.arc(x - ux * band * .2 + ox, y - uy * band * .2 + oy, rad, 0, Math.PI * 2); c.fill(); } };
+            dot(mctx, '#fff', band * .65, 0, 0);
+            dot(tctx, 'rgba(0,0,0,.12)', band * .7, .3 * k, .5 * k);
+            dot(tctx, dark, band * .6, 0, 0);
+            dot(tctx, navy, band * .42, 0, 0);
+            dot(tctx, 'rgba(150,166,214,.35)', band * .18, 0, -band * .3);
+        }
+    }
+    function plaqueFray(fabric, map, mode, rivets, leather, lining, cord, fringe, curlHem) {
+        const cacheKey = `${fabric}|${mode}|${rivets || 0}|${leather || ''}|${lining || ''}|${cord ? 1 : 0}|${fringe ? 1 : 0}|${curlHem || ''}`, frizzOnly = mode === 'frizz', hemmed = mode === 'hem' || mode === 'hems' || mode === 'folded' || mode === 'tape', banded = mode === 'folded' || mode === 'tape', cleanEdge = mode === 'frizz' || hemmed;
         if (plaqueFrays.has(cacheKey)) return plaqueFrays.get(cacheKey);
         const { w, h, alpha, R, G, B } = map, k = w / 228, n = w * h;
         const soft = blurSeparable(alpha, w, h, 3 * k, 3 * k);
@@ -3864,7 +3956,16 @@ ${diamondCSS()}
             const t = .5 + (plqFbm(x / (2 * k), y / (2 * k), 61, 3) - .5) * 2.1;
             const j = i * 4;
             d[j] = d[j + 1] = d[j + 2] = 255;
-            d[j + 3] = Math.round(cut * (cleanEdge ? alpha[i] : Math.min(alpha[i], smooth(t - .07, t + .07, soft[i]))) * 255);
+            // Ragged cut everywhere except the top edge (up-facing) and the side flaps' (B) side-facing edges, top to bottom. B ends at its fold shadow, a straight line
+            // continued down past the curl (Misc. Documents/drape-parts-reference.png); past it the hem (E) stays ragged.
+            let ragged = cleanEdge ? 0 : 1;
+            if (ragged && x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+                const nx = soft[i - 1] - soft[i + 1], ny = soft[i - w] - soft[i + w], nl = Math.hypot(nx, ny);
+                if (nl > 1e-4) ragged = 1 - smooth(.55, .75, Math.abs(nx) / nl) * (1 - smooth(-.012, .012, Math.min(x, w - 1 - x) / w - (.03 + .141 * y / h)));
+                if (nl > 1e-4) ragged *= 1 - smooth(.55, .75, -ny / nl);
+            }
+            const a = ragged > 0 ? alpha[i] + (Math.min(alpha[i], smooth(t - .07, t + .07, soft[i])) - alpha[i]) * ragged : alpha[i];
+            d[j + 3] = Math.round(cut * a * 255);
         }
         mctx.putImageData(img, 0, 0);
         mctx.strokeStyle = '#fff';
@@ -3897,7 +3998,7 @@ ${diamondCSS()}
             if (nl < 1e-4) continue;
             const ux = nx / nl, uy = ny / nl;
             if (uy < .55) continue;
-            const len = (2 + 8 * plqHash(x, y, 83) ** 1.4) * k * (frizzOnly ? .5 : 1), curl = (plqHash(x, y, 85) - .5) * 2.4 * k;
+            const len = (2 + 8 * plqHash(x, y, 83) ** 1.4) * k * (frizzOnly ? .5 : .65), curl = (plqHash(x, y, 85) - .5) * 2.4 * k;
             const ci = Math.max(0, Math.min(n - 1, Math.round(y - uy * 2 * k) * w + Math.round(x - ux * 2 * k)));
             tctx.strokeStyle = `rgb(${Math.round(R[ci] * 235)},${Math.round(G[ci] * 235)},${Math.round(B[ci] * 235)})`;
             const x0 = x - ux * .5 * k, y0 = y - uy * .5 * k;
@@ -3976,17 +4077,13 @@ ${diamondCSS()}
                 for (let j = -fr; j <= fr; j++) { const v = yb[x + j]; if (v < 0) { cnt = 0; break; } sum += v; cnt++; }
                 if (cnt) fy[x] = sum / cnt - lift;
             }
-            // The twill's side drapes hang wider and its curls are deeper, so it has its own outline.
-            const FOLDS = fabric === 'twill' ? new Path2D('M12 4C14 30 30 60 49 86C37 80 18 81 7 89C10 64 11 34 12 4Z' +
-                'M7 89C18 81 37 80 49 86C52 92 42 100 22 103C14 100 8 95 7 89Z' +
-                'M228 4C226 30 210 60 191 86C203 80 222 81 233 89C230 64 229 34 228 4Z' +
-                'M233 89C222 81 203 80 191 86C188 92 198 100 218 103C226 100 232 95 233 89Z') : new Path2D('M17 5C17 31 30 58 40 87C29 80.5 14.5 82.5 6 89.5C10 66 14 36 17 5Z' +
+            const FOLDS = new Path2D('M17 5C17 31 30 58 40 87C29 80.5 14.5 82.5 6 89.5C10 66 14 36 17 5Z' +
                 'M6 89.5C14.5 82.5 29 80.5 40 87C44.5 91 35 97 19.5 100.5C13 97.5 7.4 94 6 89.5Z' +
                 'M223 5C223 31 210 58 200 87C211 80.5 225.5 82.5 234 89.5C230 66 226 36 223 5Z' +
                 'M234 89.5C225.5 82.5 211 80.5 200 87C195.5 91 205 97 220.5 100.5C227 97.5 232.6 94 234 89.5Z');
             const dash = 3.4 * k, gap = 3.2 * k;
             // Brown thread with a faint lighter edge under it, so it reads sunk into the weave.
-            const stitch = (line, clip) => {
+            const stitch = (line, clip, silver) => {
                 const sc = document.createElement('canvas');
                 sc.width = w; sc.height = h + P;
                 const sctx = sc.getContext('2d');
@@ -4000,7 +4097,8 @@ ${diamondCSS()}
                         if ((run % (dash + gap)) < dash) {
                             const ci = Math.max(0, Math.min(h - 1, Math.round(line[x] - 2 * k))) * w + x;
                             sctx.strokeStyle = pass
-                                ? (mode === 'tape' ? `rgb(${Math.round(R[ci] * 30 + 205)},${Math.round(G[ci] * 30 + 202)},${Math.round(B[ci] * 30 + 192)})`
+                                ? (silver ? `rgb(${Math.round(R[ci] * 30 + 178)},${Math.round(G[ci] * 30 + 184)},${Math.round(B[ci] * 30 + 200)})`
+                                    : mode === 'tape' ? `rgb(${Math.round(R[ci] * 30 + 205)},${Math.round(G[ci] * 30 + 202)},${Math.round(B[ci] * 30 + 192)})`
                                     : fabric === 'twill' ? `rgb(${Math.round(R[ci] * 14 + 22)},${Math.round(G[ci] * 16 + 32)},${Math.round(B[ci] * 26 + 70)})`
                                     : mode === 'folded' ? `rgb(${Math.round(R[ci] * 18 + 46)},${Math.round(G[ci] * 14 + 26)},${Math.round(B[ci] * 10 + 14)})`
                                     : `rgb(${Math.round(R[ci] * 40 + 92)},${Math.round(G[ci] * 34 + 56)},${Math.round(B[ci] * 26 + 26)})`)
@@ -4026,8 +4124,8 @@ ${diamondCSS()}
             // on each curl it runs along the curl's upper arch, where the hem rolls over, and the curl's own
             // stitch line follows it there.
             let foldLine = fy;
-            if (banded) {
-                const band = Math.round(6 * k), sh = Math.round(3.5 * k), H2 = h + P;
+            if (banded || curlHem) {
+                const band = Math.round((curlHem ? 9 : 6) * k), sh = Math.round(3.5 * k), H2 = h + P;
                 const fc = document.createElement('canvas');
                 fc.width = w; fc.height = H2;
                 const fctx = fc.getContext('2d');
@@ -4048,11 +4146,15 @@ ${diamondCSS()}
                 }
                 const bi = tctx.getImageData(0, 0, w, H2), bd = bi.data;
                 const mi = mctx.getImageData(0, 0, w, H2), md = mi.data;
-                const [tr, tg, tb] = PLAQUE_FOLD_TINTS[leather] || PLAQUE_FOLD_TINTS.tan;
+                const [tr, tg, tb] = curlHem ? PLAQUE_FOLD_TINTS.navy : PLAQUE_FOLD_TINTS[leather] || PLAQUE_FOLD_TINTS.tan;
+                // curlHem 'velvet': the curls' rolled edge only, in navy velvet: no weave (the pile hides it), deep
+                // in the crease, a soft wide sheen where the pile turns to the light, dark again at the lip.
+                const velvet = curlHem === 'velvet';
                 // mode 'tape': sewn-on binding tape rather than a fold, so it's flat, darkening only at its
                 // two edges, with a cream stripe woven down its middle.
                 const tape = mode === 'tape';
-                const shade = tape ? t => (t < .1 ? .7 + t * 3 : t > .9 ? 1 - (t - .9) * 3 : 1) : t => t < .12 ? .5 + t / .12 * .38
+                const shade = velvet ? t => t < .12 ? .3 + t / .12 * .35 : t < .45 ? .65 + Math.sin((t - .12) / .33 * Math.PI / 2) * .3 : t < .85 ? .95 + Math.sin((t - .45) / .4 * Math.PI) * .55 : .95 - (t - .85) / .15 * .45
+                    : tape ? t => (t < .1 ? .7 + t * 3 : t > .9 ? 1 - (t - .9) * 3 : 1) : t => t < .12 ? .5 + t / .12 * .38
                     : t < .24 ? .88 + Math.sin((t - .12) / .12 * Math.PI) * .2
                     : t < .66 ? .9
                     : t < .9 ? .9 + Math.sin((t - .66) / .24 * Math.PI / 2) * .24
@@ -4061,14 +4163,17 @@ ${diamondCSS()}
                 const paint = (x, y, t, sy) => {
                     const si = Math.max(0, Math.min(h - 1, sy)) * w + x, o = (y * w + x) * 4;
                     let lum = (R[si] + G[si] + B[si]) / 3;
-                    if (!tape && t > .62) lum += (.72 - lum) * (t - .62) / .38 * .65;
+                    if (velvet) lum = .5 + (lum - .5) * .15 + (plqHash(x, y, 97) - .5) * .03;
+                    if (!tape && !velvet && t > .62) lum += (.72 - lum) * (t - .62) / .38 * .65;
                     const f = shade(t) * lum * 1.35 * 255;
                     const stripe = tape && t > .4 && t < .56;
                     const [cr, cg, cb] = stripe ? [1.25, 1.22, 1.12] : [tr, tg, tb];
-                    bd[o] = Math.min(255, cr * f); bd[o + 1] = Math.min(255, cg * f); bd[o + 2] = Math.min(255, cb * f);
+                    // Velvet's highlights go pale and silvery where the pile turns to the light.
+                    const glow = velvet ? Math.max(0, shade(t) - 1.05) * 150 : 0;
+                    bd[o] = Math.min(255, cr * f + glow); bd[o + 1] = Math.min(255, cg * f + glow); bd[o + 2] = Math.min(255, cb * f + glow * 1.15);
                     bd[o + 3] = 255;
                 };
-                for (let x = 1; x < w - 1; x++) {
+                for (let x = 1; x < w - 1 && banded; x++) {
                     const e = yb[x];
                     if (e < 0) continue;
                     const jump = Math.abs(yb[x + 1] - e) > 2 * k || Math.abs(yb[x - 1] - e) > 2 * k;
@@ -4091,7 +4196,8 @@ ${diamondCSS()}
                 for (let x = 0; x < w; x++) {
                     const a = arch[x];
                     if (isNaN(a)) continue;
-                    foldLine[x] = a + band * .5;
+                    // The velvet's stitch runs along its top, through both it and the twill above.
+                    foldLine[x] = a + band * (curlHem ? .3 : .5);
                     for (let y = Math.max(0, Math.ceil(a)); y <= Math.min(H2 - 1, Math.floor(a + band)); y++) {
                         if (!inFold(x, y) || md[(y * w + x) * 4 + 3] < 40) continue;
                         paint(x, y, 1 - (y - a) / band, y + band);
@@ -4101,7 +4207,21 @@ ${diamondCSS()}
                 mctx.putImageData(mi, 0, 0);
             }
             stitch(ys, 'destination-out');
-            stitch(foldLine, 'destination-in');
+            stitch(foldLine, 'destination-in', !!curlHem);
+            // A plain hem also runs over each curl's upper arch, where the cloth rolls over (the FOLDS curls' top
+            // edge, face units), a little below it on the curl.
+            if (!banded && !curlHem) {
+                const archLine = new Float32Array(w).fill(NaN), sxu = w / (240 * .95), syu = h / (106 * .9948);
+                const bez = (a, b, c, d, t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+                const arches = [[6, 14.5, 29, 40, 89.5, 82.5, 80.5, 87], [234, 225.5, 211, 200, 89.5, 82.5, 80.5, 87]];
+                for (const [x0, x1, x2, x3, y0, y1, y2, y3] of arches) {
+                    for (let i = 0; i <= 400; i++) {
+                        const t = i / 400, px = Math.round((bez(x0, x1, x2, x3, t) - 6) * sxu);
+                        if (px >= 0 && px < w) archLine[px] = (bez(y0, y1, y2, y3, t) + 2.2 - 1.1) * syu;
+                    }
+                }
+                stitch(archLine, 'destination-in');
+            }
             // mode 'hems': a matching stitch line just under the top edge too, on the face only.
             if (mode === 'hems') {
                 const yt = new Float32Array(w).fill(-1), tl = new Float32Array(w).fill(NaN);
@@ -4175,6 +4295,7 @@ ${diamondCSS()}
             }
             }
         }
+        if (cord || fringe) plaqueTrim(tctx, mctx, alpha, soft, w, h, P, k, cord, fringe);
         const out = { mask: `url("${mc.toDataURL()}")`, threads: `url("${tc.toDataURL()}")`,
             artPct: h / (h + P) * 100, extendPct: 99.48 * P / h };
         plaqueFrays.set(cacheKey, out);
@@ -4317,13 +4438,13 @@ ${diamondCSS()}
         if (!step.fray) return;
         const sel = `.bbgl-title-card.is-progressive.is-progressive[data-sign-stage="${stage}"] .bbgl-title-card-sign-face`;
         const build = () => {
-            const f = plaqueFray(step.fabric, drapeMaps.get(step.fabric), step.fray, step.rivets, step.leather, step.lining);
+            const f = plaqueFray(step.fabric, drapeMaps.get(step.fabric), step.fray, step.rivets, step.leather, step.lining, step.cord, step.fringe, step.curlHem);
             const src = plaqueArtUrl(PLAQUE_DRAPE_ART[step.fabric]);
             const grime = step.clothDirt > 0 ? `${plaqueGrimeUrl(step.grime || 'cloth', step.clothDirt)}, ` : '';
             style.textContent += `${sel}::before {\n` +
                 `bottom: ${(-0.52 - f.extendPct).toFixed(3)}%;\n` +
                 `background-image: ${grime}${f.threads}, ${src};\n` +
-                `background-position: top;\nbackground-size: ${grime ? `100% ${f.artPct.toFixed(3)}%, ` : ''}100% 100%, 100% ${f.artPct.toFixed(3)}%;\n` +
+                `background-position: top;\nbackground-size: ${grime ? '100% 100%, ' : ''}100% 100%, 100% ${f.artPct.toFixed(3)}%;\n` +
                 `-webkit-mask: ${f.mask} top / 100% 100% no-repeat;\nmask: ${f.mask} top / 100% 100% no-repeat;\n}\n`;
         };
         if (ensureDrapeMap(step.fabric, build)) build();
@@ -34172,6 +34293,9 @@ const BestGymController = {
         runtime.careerLevelExp = Math.max(0, target - todayReal);
         const newTotal = getLiveLevelExp();
         runtime._lastLevelExp = newTotal;
+        // A jump beats the plaque step's rank EXP until the step is changed again (setStage).
+        delete runtime._rankDisplayExp;
+        if (typeof refreshRankDisplays === 'function') refreshRankDisplays();
         getLevelBars().forEach(b => {
             b.fill._gainBase = null;
             renderLevelBarInstant(b, newTotal);
