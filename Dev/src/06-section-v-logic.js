@@ -2228,7 +2228,7 @@ const RANK_EMBLEM_SIZE = {
 // Card emblem scale per band, [x, y] (the whole label, overlays included): the solid rectangular plates
 // read heavier than the shaped ones, so they sit shorter, and wider so the board shows as much at the
 // sides as below.
-const RANK_EMBLEM_SCALE = { R1: [.96, .88], R2: [.96, .88], R3: [.98, .94]
+const RANK_EMBLEM_SCALE = { R1: [.96, .88], R2: [.96, .88], R3: [.98, .88]
 };
 const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],

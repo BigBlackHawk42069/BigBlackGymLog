@@ -38,7 +38,7 @@
             /* 17 */ {},
             /* 18 */ {},
             /* 19 */ {},
-            /* 20 */ { fabric: 'felt', letters: 'varsity' },
+            /* 20 */ { fabric: 'felt', letters: 'varsity', paint: null, fray: false, clothDirt: 0, grime: null },
             /* 21 */ {},
             /* 22 */ {},
             /* 23 */ {},
@@ -2009,16 +2009,18 @@ ${diamondCSS()}
     const plaqueFrays = new Map();
     function plaqueFray(fabric, map) {
         if (plaqueFrays.has(fabric)) return plaqueFrays.get(fabric);
-        const { w, h, alpha, R, G, B } = map, k = w / 228;
-        const soft = blurSeparable(alpha, w, h, 1.1 * k, 1.1 * k);
+        const { w, h, alpha, R, G, B } = map, k = w / 228, n = w * h;
+        const soft = blurSeparable(alpha, w, h, 3 * k, 3 * k);
         const mc = document.createElement('canvas'), tc = document.createElement('canvas');
-        mc.width = tc.width = w; mc.height = tc.height = h;
+        // P blank rows under the art, so hanging threads and frizz can run past the drape's own bottom edge.
+        const P = Math.round(14 * k);
+        mc.width = tc.width = w; mc.height = tc.height = h + P;
         const mctx = mc.getContext('2d'), tctx = tc.getContext('2d');
         const img = mctx.createImageData(w, h), d = img.data;
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
             const i = y * w + x;
             if (alpha[i] <= 0) continue;
-            const t = .5 + (plqFbm(x / (1.2 * k), y / (1.2 * k), 61, 3) - .5) * 1.3;
+            const t = .5 + (plqFbm(x / (2 * k), y / (2 * k), 61, 3) - .5) * 2.1;
             const j = i * 4;
             d[j] = d[j + 1] = d[j + 2] = 255;
             d[j + 3] = Math.round(Math.min(alpha[i], smooth(t - .07, t + .07, soft[i])) * 255);
@@ -2026,13 +2028,13 @@ ${diamondCSS()}
         mctx.putImageData(img, 0, 0);
         mctx.strokeStyle = '#fff';
         mctx.lineCap = tctx.lineCap = 'round';
-        mctx.lineWidth = tctx.lineWidth = .4 * k;
+        mctx.lineWidth = tctx.lineWidth = .6 * k;
         for (let x = 2; x < w - 2; x++) {
-            if (plqHash(x, 0, 71) > .035) continue;
+            if (plqHash(x, 0, 71) > .085) continue;
             let yb = -1;
             for (let y = h - 1; y >= 0; y--) if (alpha[y * w + x] > .6) { yb = y; break; }
             if (yb < 0) continue;
-            const len = Math.min((2 + 7 * plqHash(x, 1, 73)) * k, h - yb - 2);
+            const len = Math.min((3 + 11 * plqHash(x, 1, 73)) * k, h + P - yb - 2);
             if (len < 1.5 * k) continue;
             const ci = Math.max(0, yb - Math.round(2 * k)) * w + x;
             tctx.strokeStyle = `rgb(${Math.round(R[ci] * 230)},${Math.round(G[ci] * 230)},${Math.round(B[ci] * 230)})`;
@@ -2044,19 +2046,45 @@ ${diamondCSS()}
                 ctx.stroke();
             }
         }
-        const out = { mask: `url("${mc.toDataURL()}")`, threads: `url("${tc.toDataURL()}")` };
+        // Frizz: fine fibres poking out of the cut bottom hem only (downward-facing edge), along the outward normal (the soft alpha's
+        // downhill direction), each curling a little.
+        mctx.lineWidth = tctx.lineWidth = .35 * k;
+        for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+            const i = y * w + x;
+            if (soft[i] < .35 || soft[i] > .7 || plqHash(x, y, 81) > .6) continue;
+            const nx = soft[i - 1] - soft[i + 1], ny = soft[i - w] - soft[i + w], nl = Math.hypot(nx, ny);
+            if (nl < 1e-4) continue;
+            const ux = nx / nl, uy = ny / nl;
+            if (uy < .55) continue;
+            const len = (2 + 8 * plqHash(x, y, 83) ** 1.4) * k, curl = (plqHash(x, y, 85) - .5) * 2.4 * k;
+            const ci = Math.max(0, Math.min(n - 1, Math.round(y - uy * 2 * k) * w + Math.round(x - ux * 2 * k)));
+            tctx.strokeStyle = `rgb(${Math.round(R[ci] * 235)},${Math.round(G[ci] * 235)},${Math.round(B[ci] * 235)})`;
+            const x0 = x - ux * .5 * k, y0 = y - uy * .5 * k;
+            for (const ctx of [mctx, tctx]) {
+                ctx.beginPath();
+                ctx.moveTo(x0, y0);
+                ctx.quadraticCurveTo(x0 + ux * len * .5 - uy * curl, y0 + uy * len * .5 + ux * curl, x0 + ux * len - uy * curl * .4, y0 + uy * len + ux * curl * .4);
+                ctx.stroke();
+            }
+        }
+        const out = { mask: `url("${mc.toDataURL()}")`, threads: `url("${tc.toDataURL()}")`,
+            artPct: h / (h + P) * 100, extendPct: 99.48 * P / h };
         plaqueFrays.set(fabric, out);
         return out;
     }
     function applyPlaqueFray(stage, style) {
         const step = PLAQUE_STEPS[stage];
         if (!step.fray) return;
+        const sel = `.bbgl-title-card.is-progressive.is-progressive[data-sign-stage="${stage}"] .bbgl-title-card-sign-face`;
         const build = () => {
             const f = plaqueFray(step.fabric, drapeMaps.get(step.fabric));
             const src = plaqueArtUrl(PLAQUE_DRAPE_ART[step.fabric]);
             const grime = step.clothDirt > 0 ? `${plaqueGrimeUrl(step.grime || 'cloth', step.clothDirt)}, ` : '';
-            style.textContent += `.bbgl-title-card.is-progressive.is-progressive[data-sign-stage="${stage}"] .bbgl-title-card-sign-face::before {\n` +
-                `background-image: ${grime}${f.threads}, ${src};\n-webkit-mask: ${f.mask} center / 100% 100% no-repeat;\nmask: ${f.mask} center / 100% 100% no-repeat;\n}\n`;
+            style.textContent += `${sel}::before {\n` +
+                `bottom: ${(-0.52 - f.extendPct).toFixed(3)}%;\n` +
+                `background-image: ${grime}${f.threads}, ${src};\n` +
+                `background-position: top;\nbackground-size: ${grime ? `100% ${f.artPct.toFixed(3)}%, ` : ''}100% 100%, 100% ${f.artPct.toFixed(3)}%;\n` +
+                `-webkit-mask: ${f.mask} top / 100% 100% no-repeat;\nmask: ${f.mask} top / 100% 100% no-repeat;\n}\n`;
         };
         if (ensureDrapeMap(step.fabric, build)) build();
     }
@@ -2077,9 +2105,9 @@ ${diamondCSS()}
         // Wood type pressed by hand: letters take uneven ink, coverage goes patchy, and a few letters
         // were stamped twice slightly off.
         stamped: {
-            jitterAlpha: .4,
+            jitterAlpha: .25, weaveMin: .45,
             overpaint: { offset: 1.1, alpha: .3, chance: .15 },
-            splotch: { size: 5, amt: .35, pool: .1 }
+            splotch: { size: 5, amt: .28, pool: .1 }
         }
     };
     const PLAQUE_DRAPE_BOX = { x0: .025, y0: .0104, w: .95, h: .9948 };
@@ -2104,6 +2132,9 @@ ${diamondCSS()}
         }
     };
     const drapeMaps = new Map();
+    const drapeOrphans = new Map();
+    // Font specs bakePlaqueTitle() has already waited on once.
+    const plaqueFontTried = new Set();
     function ensureDrapeMap(fabric, onReady) {
         let entry = drapeMaps.get(fabric);
         if (entry) {
@@ -2111,7 +2142,8 @@ ${diamondCSS()}
             if (entry.status === 'loading' && onReady) entry.waiters.add(onReady);
             return null;
         }
-        entry = { status: 'loading', waiters: new Set(onReady ? [onReady] : []) };
+        entry = { status: 'loading', waiters: new Set([...(drapeOrphans.get(fabric) || []), ...(onReady ? [onReady] : [])]) };
+        drapeOrphans.delete(fabric);
         drapeMaps.set(fabric, entry);
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -2191,7 +2223,11 @@ ${diamondCSS()}
             entry.waiters.clear();
             cbs.forEach(cb => cb());
         }).catch(() => {
-            entry.status = 'err';
+            // Dropped rather than kept as an error, so the next layout tries the image again. Until
+            // then the card shows its plain DOM lettering.
+            // Its waiters (the fray rule, which nothing else re-requests) carry over to that next try.
+            drapeMaps.delete(fabric);
+            drapeOrphans.set(fabric, [...entry.waiters]);
             entry.waiters.clear();
         });
         return null;
@@ -2215,12 +2251,30 @@ ${diamondCSS()}
         const fullKey = `${fabric}|${step.paint || ''}|${cw}x${ch}|${key}`;
         if (face._plqBakeKey === fullKey && face.classList.contains('has-baked-title')) return;
 
-        const map = ensureDrapeMap(fabric, () => {
-            if (!face.isConnected) return;
-            const val = face.querySelector('.bbgl-title-card-value');
-            if (val && typeof layoutPlaqueTitle === 'function') layoutPlaqueTitle(val);
-        });
+        // Re-lays out every card on screen, not just this face: the card is often rebuilt while the
+        // image loads (boot renders, then the first sync re-renders), and this face is gone by then.
+        const relayoutAll = () => {
+            if (typeof layoutPlaqueTitle !== 'function') return;
+            document.querySelectorAll('.bbgl-title-card-sign-face .bbgl-title-card-value').forEach(layoutPlaqueTitle);
+        };
+        const map = ensureDrapeMap(fabric, relayoutAll);
         if (!map) return;
+
+        // Chrome can draw canvas text in a web font that hasn't finished loading as nothing at all,
+        // and the bake would then be kept as done. So the lettering's fonts are loaded first; the
+        // plain DOM lettering shows until then. A font that won't load (blocked, offline) is tried
+        // once, then baked with whatever the browser falls back to.
+        if (document.fonts && document.fonts.check) {
+            const specs = [...new Set(items.map(it => `${it.fontStyle} ${it.fontWeight} ${it.fontSize}px ${it.fontFamily}`))]
+                .filter(s => !plaqueFontTried.has(s) && !document.fonts.check(s));
+            if (specs.length) {
+                specs.forEach(s => plaqueFontTried.add(s));
+                face.classList.remove('has-baked-title');
+                face._plqBakeKey = '';
+                Promise.all(specs.map(s => document.fonts.load(s).catch(() => {}))).then(relayoutAll);
+                return;
+            }
+        }
 
         // Scratch canvas for crisp vector text at device pixels.
         const txtC = document.createElement('canvas');
@@ -2464,6 +2518,22 @@ ${diamondCSS()}
                 }
             }
         }
+        // An empty bake (text drawn before its font was usable) must not hide the DOM lettering or be kept.
+        // A near-empty one means the letters were measured mid-animation and landed off the cloth: retry shortly.
+        let ink = 0;
+        for (let i = 3; i < out.length; i += 4) if (out[i]) ink++;
+        // Low bar on purpose: patchy paint (stamped) is still real lettering; the failure case is a handful of pixels.
+        if (ink < items.length * 4 * dpr * dpr) {
+            face.classList.remove('has-baked-title');
+            face._plqBakeKey = '';
+            face._plqRetries = (face._plqRetries || 0) + 1;
+            if (face._plqRetries <= 20) setTimeout(() => {
+                const v = face.isConnected && face.querySelector('.bbgl-title-card-value');
+                if (v && typeof layoutPlaqueTitle === 'function') layoutPlaqueTitle(v);
+            }, 150);
+            return;
+        }
+        face._plqRetries = 0;
         octx.putImageData(outImg, 0, 0);
         face._plqBakeKey = fullKey;
         face.classList.add('has-baked-title');

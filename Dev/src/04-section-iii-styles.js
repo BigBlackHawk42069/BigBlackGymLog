@@ -570,17 +570,42 @@
                         margin-top: 8px;
                     }
 
-                    /* Gym page: sits in the empty top-left of the EXP bar top margin (30px, see
-                       #bbgl-gym-level-container). Absolute, so the bar layout and size never move;
-                       top -24px sits the 24px pill just above the bar. The container clip-path only
-                       clips the sides and bottom, so the pill shows above the bar. */
-                    #bbgl-gym-level-container .bbgl-bestgym {
+                    /* Gym page: in the left corner of the message block under the stat cards,
+                       vertically centred, out of the flow so the block keeps its size. */
+                    #gymroot .bbgl-bestgym {
                         position: absolute;
-                        top: -28px;
-                        left: 0;
+                        left: 10px;
+                        top: 50%;
+                        transform: translateY(-50%);
                         justify-content: flex-start;
-                        z-index: 4;
-                        margin-top: 0;
+                        margin: 0;
+                        z-index: 1;
+                        color: inherit;
+                    }
+
+                    /* Inside the tooltip area, so it shares the label's tooltip (hover or tap). */
+                    .bbgl-help-dot {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 15px;
+                        height: 15px;
+                        margin-left: 5px;
+                        border: 1px solid currentColor;
+                        border-radius: 50%;
+                        font-size: 11px;
+                        font-weight: 700;
+                        line-height: 1;
+                        opacity: .75;
+                        vertical-align: 1px;
+                        box-sizing: border-box;
+                    }
+
+                    /* The crown and the label share one tooltip area. */
+                    .bbgl-bestgym-tip {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 5px;
                     }
 
                     .bbgl-bestgym-logo {

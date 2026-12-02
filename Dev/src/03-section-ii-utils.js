@@ -783,12 +783,12 @@
 
     // Per-stat cumulative-E thresholds, index = phase. Nothing is free: a stat with less than the
     // first threshold has no word yet (phase -1), so a new player starts with no titles at all and
-    // the placeholder below stands in. 1M E across all four stats at the top tier: quick early titles
-    // (+5k), then backloaded (+10k, 15k, 25k, 35k, 25k, 50k, 75k).
+    // the placeholder below stands in. 740k E across all four stats at the top tier (about 2 years at
+    // 1000 E/day, a little after Fully Bricked): quick early titles (+5k), then gaps that only grow.
     //
     // Ten tiers, indexed 0-9 internally but displayed as 1-10 everywhere the player sees them
     // (achTitleStarHTML(), 06-section-v-logic.js).
-    const STAT_TITLE_THRESHOLDS = [5000, 10000, 15000, 25000, 40000, 65000, 100000, 125000, 175000, 250000];
+    const STAT_TITLE_THRESHOLDS = [5000, 10000, 15000, 20000, 30000, 50000, 70000, 100000, 140000, 185000];
 
     // Shown only while no stat has unlocked a word. One unlock is enough to replace it outright
     // (that stat fills both slots), so it never has to mix with a real word.

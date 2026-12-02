@@ -2433,10 +2433,25 @@
     // PLAQUE_BEND, 04-section-iii-plaque.js), and bakes the title onto the face's overlay canvas against
     // the real drape image (bakePlaqueTitle()). Measured with the bend switched off (is-measuring), in
     // the face's own px (k undoes any scaling above the card). Skipped while the card isn't laid out.
+    // A card rendered before it has a size (panel still opening, page hidden) is watched and laid
+    // out once it gets one; otherwise nothing would retry, since cached fonts fire no loadingdone.
+    const plaqueSizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
+        entries.forEach(({ target }) => {
+            if (!target.offsetWidth) return;
+            plaqueSizeWatch.unobserve(target);
+            const value = target.isConnected && target.querySelector('.bbgl-title-card-value');
+            if (value) layoutPlaqueTitle(value);
+        });
+    }) : null;
+
     function layoutPlaqueTitle(value) {
         const face = value.closest('.bbgl-title-card-sign-face');
         const words = Array.from(value.querySelectorAll('.bbgl-title-word'));
-        if (!face || !face.offsetWidth) return;
+        if (!face) return;
+        if (!face.offsetWidth) {
+            if (plaqueSizeWatch) plaqueSizeWatch.observe(face);
+            return;
+        }
         const fr = face.getBoundingClientRect();
         const k = fr.width / face.offsetWidth || 1;
         const items = [];
@@ -2540,10 +2555,13 @@
     function markTitleWrappedWords(root = document) {
         if (!markTitleWrappedWords._fontHook && document.fonts && document.fonts.addEventListener) {
             markTitleWrappedWords._fontHook = true;
-            document.fonts.addEventListener('loadingdone', () => {
+            const refit = () => {
                 document.querySelectorAll('.bbgl-title-card-sign-face').forEach(f => { f._plqBakeKey = ''; });
                 markTitleWrappedWords();
-            });
+            };
+            document.fonts.addEventListener('loadingdone', refit);
+            // Fonts already in the cache on a reload may load without a loadingdone event.
+            if (document.fonts.ready) document.fonts.ready.then(refit, () => {});
         }
         root.querySelectorAll('.bbgl-title-card-value').forEach(value => {
             const words = value.querySelectorAll('.bbgl-title-word');
@@ -3989,20 +4007,22 @@
             dom.bestGym = existing;
             return;
         }
-        // Lives in the empty top-right of the gym EXP bar's top margin, absolutely positioned
-        // (#bbgl-gym-level-container .bbgl-bestgym, 04-section-iii-styles.js) so the bar's sizing
-        // is untouched. handleDomMutation() injects the bar first; if it isn't there yet, the
-        // next mutation retries.
-        const levelContainer = document.getElementById('bbgl-gym-level-container');
-        if (!levelContainer) return;
+        // Sits in the empty left corner of Torn's message block under the stat cards ("What would
+        // you like to train today?", centred), absolutely positioned so nothing else moves. If the
+        // block isn't rendered yet, or Torn re-renders and drops it, the next mutation retries.
+        const gymRoot = document.getElementById('gymroot');
+        const properties = gymRoot && gymRoot.querySelector('[class*="properties___"]');
+        const host = properties && properties.nextElementSibling;
+        if (!host) return;
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
         const pill = document.createElement('div');
         pill.id = 'bbgl-bestgym';
         pill.className = 'bbgl-bestgym';
-        pill.innerHTML = `<label class="bbgl-switch bbgl-switch-purple"><input type="checkbox" id="bbgl-bestgym-input"><span class="slider"></span></label><svg class="bbgl-bestgym-logo" xmlns="http://www.w3.org/2000/svg" viewBox="60 20 280 215"><g transform="scale(1, 1.15)"><path fill="currentColor" d="${ICONS.LOGO_PATH}"></path></g></svg><span class="bbgl-bestgym-label" data-tooltip-html="${TOOLTIPS.BEST_GYM}">BB Best Gym</span>`;
+        pill.innerHTML = `<label class="bbgl-switch bbgl-switch-purple"><input type="checkbox" id="bbgl-bestgym-input"><span class="slider"></span></label><span class="bbgl-bestgym-tip" data-tooltip-html="${TOOLTIPS.BEST_GYM}"><svg class="bbgl-bestgym-logo" xmlns="http://www.w3.org/2000/svg" viewBox="60 20 280 215"><g transform="scale(1, 1.15)"><path fill="currentColor" d="${ICONS.LOGO_PATH}"></path></g></svg><span class="bbgl-bestgym-label">BB Best Gym<span class="bbgl-help-dot" aria-hidden="true">?</span></span></span>`;
         const cb = pill.querySelector('#bbgl-bestgym-input');
         cb.checked = !!userConfig.bestGym;
         cb.onchange = () => setBestGym(cb.checked);
-        levelContainer.appendChild(pill);
+        host.appendChild(pill);
         dom.bestGym = pill;
     }
 
