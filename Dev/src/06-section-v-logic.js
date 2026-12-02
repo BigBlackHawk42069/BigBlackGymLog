@@ -2244,6 +2244,8 @@ const RANK_TEXT_SIZE = {
 const RANK_TEXT_BOX = 125;
 const RANK_TEXT_BASELINE = 99;
 const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
+// A last per-name nudge in px, after the layout pass (- is up).
+const RANK_TEXT_NUDGE = { 'R3T1-HaStCl': -1, 'R3T2-FoPuCl': -1, 'R3T3-VaSuCl': -1 };
 // Visual size tweaks, scaled about the baseline so layout and baselines don't move.
 const RANK_TEXT_SCALE = { 'R4T2-ScFiCl': 1.06 };
 // How far long names may narrow (height kept) before the bar shrinks any name: layoutRankBarCenter()
@@ -2275,7 +2277,7 @@ function achRankNameArtHTML(name, under = '') {
     const [w, h, top] = RANK_TEXT_SIZE[name];
     const k = RANK_TEXT_SCALE[name];
     const src = rankArtSrc(name + '-txt');
-    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}');--rank-name-hk:${(h / RANK_TEXT_BOX).toFixed(4)}${k ? `;--rank-name-k:${k};transform-origin:50% ${((RANK_TEXT_BASELINE - top) / h * 100).toFixed(1)}%` : ''}">${under}` +
+    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}');--rank-name-hk:${(h / RANK_TEXT_BOX).toFixed(4)}${RANK_TEXT_NUDGE[name] ? `;--rank-name-nudge:${RANK_TEXT_NUDGE[name]}px` : ''}${k ? `;--rank-name-k:${k};transform-origin:50% ${((RANK_TEXT_BASELINE - top) / h * 100).toFixed(1)}%` : ''}">${under}` +
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
 
@@ -2369,12 +2371,15 @@ function achCurrentRankPlaqueData(atrophy, level) {
 
 // data-sign-stage is the progressive plaque step (titlePlaqueStage(), 03-section-ii-utils.js). The
 // step's cloth lighting is built on first use (ensurePlaqueArt, 04-section-iii-plaque.js).
-function achTitleIdentityHTML(currentRank, titleValue, labelExtra = '') {
+// `drapeTip`: the drape gets its title-data tooltip (achDrapeTooltipHTML()); off for the copy inside
+// the level-bar tooltip.
+function achTitleIdentityHTML(currentRank, titleValue, labelExtra = '', drapeTip = false) {
     const stage = getLivePlaqueStage();
     ensurePlaqueArt(stage);
+    const tip = drapeTip ? ` data-tooltip="${achEsc(achDrapeTooltipHTML())}"` : '';
     return `<div class="bbgl-titles-center">` +
         `<div class="bbgl-title-card is-progressive" data-sign-stage="${stage}" data-rank-finish="${currentRank.finish}" data-rank-material="${currentRank.material}">` +
-        `<div class="bbgl-title-card-sign"><div class="bbgl-title-card-sign-face">` +
+        `<div class="bbgl-title-card-sign"${tip}><div class="bbgl-title-card-sign-face">` +
         `<span class="bbgl-title-card-title-label">The${labelExtra}</span><span class="bbgl-title-card-value">${titleValue}</span>` +
         `</div></div><div class="bbgl-title-card-connector" aria-hidden="true"></div>` +
         `<div class="bbgl-title-card-rank"><span class="bbgl-title-card-rank-label">Rank</span>${currentRank.html}</div>` +
@@ -2430,6 +2435,26 @@ function achRankTrackHTML(level, pct) {
     return `<div class="bbgl-tooltip-rank-progress is-ticked"><div class="bbgl-rank-track-head"><span>Lv ${start}</span><span class="bbgl-tooltip-rank-caption">Progress to next rank</span><span>Lv ${end}</span></div>` +
         `<div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="${start}" aria-valuemax="${end}" aria-valuenow="${(level + pct / 100).toFixed(2)}" style="${grid}">${cells}</div>` +
         `<div class="bbgl-rank-tick-labels" style="${grid}">${labels}</div></div>`;
+}
+
+// The drape's tooltip. Top: the title on the board (follows a custom pick). Under a rule: the next
+// unlock for each of the earned pair (the two best stats, resolveStatTitleSelection()'s earned order,
+// whatever title is showing), adjective stat first as the title reads. Short of a pair (one or no stat unlocked), the rest come from the most E spent.
+function achDrapeTooltipHTML() {
+    const eByStat = getLiveStatTitleE();
+    const sel = getLiveStatTitleSelection();
+    const phases = statTitlePhases(eByStat);
+    const parts = composeStatTitleParts(sel) || [];
+    const head = parts.map(p => achEsc(p.text)).join(' ');
+    const ranked = rankTitleStats(phases, userConfig.titleAutoReached, eByStat);
+    const byE = STAT_KEYS.slice().sort((a, b) => (eByStat[b] || 0) - (eByStat[a] || 0));
+    const pair = ranked.concat(byE.filter(k => !ranked.includes(k))).slice(0, 2);
+    const next = [pair[1], pair[0]].map(k => achTooltipStatEmblemHTML(k, phases[k] ?? -1, eByStat[k] || 0)).join('');
+    return `<div class="bbgl-drape-tip"><div class="bbgl-drape-tip-head"><span class="bbgl-drape-tip-the">The</span>` +
+        `<span class="bbgl-drape-tip-title">${head}</span></div>` +
+        `<div class="bbgl-drape-tip-rule"></div><span class="bbgl-drape-tip-caption">Progress to next title</span>` +
+        `<div class="bbgl-drape-tip-row">${next}</div>` +
+        `<span class="bbgl-drape-tip-note">Your title comes from the two stats you've trained most since you started using the Gym Log.</span></div>`;
 }
 
 // The level-bar tooltip's per-stat emblem: the in-progress tier (the one right after the highest
@@ -2665,7 +2690,7 @@ function achBuildPageTitles() {
     const side = (a, b) => `<div class="bbgl-tb-emblems"><div class="bbgl-tb-groups">${titleBlockHTML(a)}${titleBlockHTML(b)}</div></div>`;
 
     const { titleValue, labelExtra } = achTitleCardTitleParts(sel, pending);
-    const head = achTitleIdentityHTML(currentRank, titleValue, labelExtra);
+    const head = achTitleIdentityHTML(currentRank, titleValue, labelExtra, true);
 
     // Engraved rank scale: no shared backing plate. The thin groove is cut directly into the panel;
     // the live level rides the channel as the low-profile slider knob. rankBarProgressCSS()

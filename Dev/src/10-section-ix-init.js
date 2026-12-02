@@ -2542,17 +2542,17 @@
                 const wantNav = needsNavGym() && !_navGymDone,
                     wantNotes = needsNotesBtn() && !_notesBtnDone;
                 if (!wantNav && !wantNotes) return;
-                if (wantNav && n.id === 'nav-gym') handleNavGym();
+                if (wantNav && (n.id === 'nav-gym' || n.id === 'nav-calendar')) handleNavGym();
                 if (wantNotes && n.id === 'notes_panel_button') handleNotesBtn(n);
                 if (!n.firstElementChild) return;
                 const stillWantNav = needsNavGym() && !_navGymDone,
                     stillWantNotes = needsNotesBtn() && !_notesBtnDone;
                 if (!stillWantNav && !stillWantNotes) return;
                 if (n.id && !n.id.startsWith('nav-') && n.id !== 'sidebar') return;
-                const sel = (stillWantNav && stillWantNotes) ? '#nav-gym, #notes_panel_button' : stillWantNav ? '#nav-gym' : '#notes_panel_button';
+                const sel = (stillWantNav && stillWantNotes) ? '#nav-gym, #nav-calendar, #notes_panel_button' : stillWantNav ? '#nav-gym, #nav-calendar' : '#notes_panel_button';
                 const hit = n.querySelector(sel);
                 if (!hit) return;
-                if (hit.id === 'nav-gym') handleNavGym();
+                if (hit.id === 'nav-gym' || hit.id === 'nav-calendar') handleNavGym();
                 else if (hit.id === 'notes_panel_button') handleNotesBtn(hit);
             } catch (e) {}
         }

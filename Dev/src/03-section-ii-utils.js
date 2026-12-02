@@ -528,7 +528,8 @@
     }
 
     // Overflow ranking — a higher tier overwrites a lower one. diamond > gold > green.
-    const CAPSULE_RANK = { green: 1, gold: 2, diamond: 3 };
+    // silver (steel) is display-only: a trained day short of green, overwritten by any tier.
+    const CAPSULE_RANK = { silver: 0, green: 1, gold: 2, diamond: 3 };
 
     // Capsule units a tier is worth when placed (diamond counts double).
     const TIER_UNITS = { green: 1, gold: 1, diamond: 2 };
@@ -559,7 +560,9 @@
     // as upgrade credit on that jump's own units first, so a naturally gold/diamond HJ day still
     // gets credit instead of defaulting to green. Everything feeds the same rank-based overflow
     // above, so this composes correctly with unrelated diamond days elsewhere in the week.
-    function computeWeekCapsules(days, hjDaySet = null) {
+    // steel: display only, never for completion or rewards. A trained day short of green takes an
+    // empty slot as steel, which any tier unit overwrites before it would bump a real tier.
+    function computeWeekCapsules(days, hjDaySet = null, steel = false) {
         const slots = [null, null, null, null, null];
         const hjDays = hjDaySet ? days.filter(d => hjDaySet.has(d.date)) : [];
         const jumpGold = hjDays.length >= GAME.GOLD_WEEK_JUMPS;
@@ -574,7 +577,10 @@
                 for (let i = 0; i < jumpUnits - upgradeUnits; i++) placeCapsuleUnit(slots, jumpGold ? 'gold' : 'green');
             } else {
                 const tier = classifyDay(d);
-                if (!tier) return;
+                if (!tier) {
+                    if (steel && d.eSpent && d.eSpent.total > 0) placeCapsuleUnit(slots, 'silver');
+                    return;
+                }
                 placeCapsuleUnit(slots, tier);
                 if (tier === 'diamond') placeCapsuleUnit(slots, tier);
             }

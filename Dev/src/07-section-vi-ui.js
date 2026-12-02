@@ -72,7 +72,6 @@
         `<linearGradient id="bbc-cast-shoulder" x1="0" y1="0" x2="0" y2="1">${CAST_SHOULDER_STOPS}</linearGradient>` +
         `<linearGradient id="bbc-term" x1="0" y1="${CAP_PAD_Y}" x2="0" y2="${CAP_PAD_Y + CAP_SLOT_H}" gradientUnits="userSpaceOnUse">` +
         BAR_TERMINAL_STOPS + `</linearGradient>` +
-        `<linearGradient id="bbc-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".65"/><stop offset=".23" stop-color="#fff" stop-opacity=".28"/><stop offset=".38" stop-color="#fff" stop-opacity=".06"/><stop offset=".7" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>` +
         `<linearGradient id="bbc-tube-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".48"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".23" stop-color="#fff" stop-opacity=".58"/><stop offset=".3" stop-color="#fff" stop-opacity=".32"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".58" stop-color="#000" stop-opacity=".08"/><stop offset=".76" stop-color="#000" stop-opacity=".22"/><stop offset=".9" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>` +
         `<linearGradient id="bbc-glass-highlight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity=".52"/><stop offset=".7" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
         `<linearGradient id="bbc-recess-shadow" x1="0" y1="0" x2="0" y2="1">` +
@@ -86,11 +85,11 @@
         `<stop offset="0" stop-color="#008844"/><stop offset=".33" stop-color="#66bb22"/>` +
         `<stop offset=".66" stop-color="#00cc88"/><stop offset="1" stop-color="#44aa00"/></linearGradient>` +
         `<linearGradient id="bbc-oD" x1="0" y1="1" x2="1" y2="0">` +
-        `<stop offset="0" stop-color="#886600"/><stop offset=".33" stop-color="#aa7700"/>` +
-        `<stop offset=".66" stop-color="#ddbb66"/><stop offset="1" stop-color="#774400"/></linearGradient>` +
+        `<stop offset="0" stop-color="#6e4a0c"/><stop offset=".33" stop-color="#946618"/>` +
+        `<stop offset=".66" stop-color="#c9a14a"/><stop offset="1" stop-color="#5a3606"/></linearGradient>` +
         `<linearGradient id="bbc-oL" x1="0" y1="1" x2="1" y2="0">` +
-        `<stop offset="0" stop-color="#ffcc00"/><stop offset=".33" stop-color="#ffdd44"/>` +
-        `<stop offset=".66" stop-color="#fff8cc"/><stop offset="1" stop-color="#cc8800"/></linearGradient>` +
+        `<stop offset="0" stop-color="#f5b000"/><stop offset=".33" stop-color="#ffc832"/>` +
+        `<stop offset=".66" stop-color="#ffe9b0"/><stop offset="1" stop-color="#c07400"/></linearGradient>` +
         `<linearGradient id="bbc-dD" x1="0" y1="1" x2="1" y2="0">` +
         `<stop offset="0" stop-color="#882299"/><stop offset=".33" stop-color="#3366aa"/>` +
         `<stop offset=".66" stop-color="#339966"/><stop offset="1" stop-color="#993366"/></linearGradient>` +
@@ -102,10 +101,24 @@
         `<feComponentTransfer result="blur"><feFuncA type="linear" slope=".85"/></feComponentTransfer>` +
         `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
         `</filter>` +
-        `<linearGradient id="bbc-s" x1="0" y1="0" x2="0" y2="1">` +
-        `<stop offset="0" stop-color="#1e1e1e"/><stop offset=".35" stop-color="#484848"/>` +
-        `<stop offset=".5" stop-color="#686868"/><stop offset=".65" stop-color="#484848"/>` +
-        `<stop offset="1" stop-color="#161616"/></linearGradient>` +
+        // Gold stands out over green: a wider, fuller glow.
+        `<filter id="bbc-tube-glow-gold" x="-10%" y="-35%" width="120%" height="170%" color-interpolation-filters="sRGB">` +
+        `<feGaussianBlur stdDeviation="2.8 6.5"/>` +
+        `<feComponentTransfer result="blur"><feFuncA type="linear" slope="1.8"/></feComponentTransfer>` +
+        `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+        `</filter>` +
+        // Gold's halo, drawn over the plates so it bleeds past the window's top and bottom as well as its ends.
+        `<filter id="bbc-gold-halo" x="-40%" y="-250%" width="180%" height="600%" color-interpolation-filters="sRGB">` +
+        `<feGaussianBlur stdDeviation="8 15"/>` +
+        `<feComponentTransfer><feFuncA type="linear" slope="1.6"/></feComponentTransfer></filter>` +
+        // Keeps the halo off the tube's own window (rows 34-66), so the fill keeps its colours under it.
+        `<linearGradient id="bbc-gold-halo-band" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">` +
+        `<stop offset=".3" stop-color="#fff"/><stop offset=".36" stop-color="#000"/><stop offset=".64" stop-color="#000"/><stop offset=".7" stop-color="#fff"/></linearGradient>` +
+        `<mask id="bbc-gold-halo-mask" maskUnits="userSpaceOnUse" x="-1000" y="-100" width="5000" height="300"><rect x="-1000" y="-100" width="5000" height="300" fill="url(#bbc-gold-halo-band)"/></mask>` +
+        // Archived tubes: the A0 steel level fill, drawn like the other tubes (same glass and highlight).
+        `<linearGradient id="bbc-s" x1="0" y1="1" x2="1" y2="0">` +
+        `<stop offset="0" stop-color="#4d565d"/><stop offset=".33" stop-color="#545d64"/>` +
+        `<stop offset=".66" stop-color="#5a636b"/><stop offset="1" stop-color="#4f585f"/></linearGradient>` +
         `</defs>`;
 
     // Sweep overlay geometry (HTML, not SVG — see .bbgl-cap-sweep in CSS_STYLES for why). The
@@ -221,13 +234,11 @@
             // Glow filter is safe to leave static — the sweep animation lives in the HTML overlay, not here.
             if (color) {
                 out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#0b0e0c"/>`;
-                if (lit && color !== 'silver') out += `<g filter="url(#bbc-tube-glow)">`;
+                if (lit && color !== 'silver') out += `<g filter="url(#bbc-tube-glow${color === 'gold' ? '-gold' : ''})">`;
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-${fillId})"/>`;
                 if (lit && color !== 'silver') out += `</g>`;
-                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#${color === 'silver' ? 'bbc-glass' : 'bbc-tube-glass'})"/>`;
-                if (color !== 'silver') {
-                    out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .19)}" width="${f(gw - 4)}" height="${f(fh * .055)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
-                }
+                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)"/>`;
+                out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .19)}" width="${f(gw - 4)}" height="${f(fh * .055)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
             } else {
                 out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#acc5c0" fill-opacity=".06" stroke="#a2bab3" stroke-opacity=".35" stroke-width="1"/>`;
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)" opacity=".65"/>`;
@@ -248,7 +259,8 @@
                 out += `<rect x="${f(innerX)}" y="${by + 4}" width="1" height="${slotH - 8}" fill="#101310"/><path d="M${f(tx + 2)} ${by + 8}v${slotH - 16}" stroke="#b7bcb5" stroke-opacity=".28" stroke-width=".8"/>`;
             }
             if (lit && color && color !== 'silver') {
-                const bloom = { green: '#a5ff52', gold: '#ffda61', diamond: '#b7f3e2' }[color];
+                const bloom = { green: '#a5ff52', gold: '#ffbe45', diamond: '#b7f3e2' }[color];
+                if (color === 'gold') out += `<rect x="${f(gx + 2)}" y="38" width="${f(gw - 4)}" height="24" rx="3" ry="10" fill="${bloom}" opacity=".7" filter="url(#bbc-gold-halo)" mask="url(#bbc-gold-halo-mask)"/>`;
                 out += `<rect x="${f(gx + 1)}" y="32" width="${f(gw - 2)}" height="36" rx="3" ry="10" fill="${bloom}" opacity=".4" filter="url(#bbc-end-bloom)"/>`;
                 for (const edge of [gx + .5, gx + gw - .5]) {
                     out += `<ellipse cx="${f(edge)}" cy="50" rx="3" ry="24" fill="${bloom}" opacity="1" filter="url(#bbc-end-bloom)"/>`;
@@ -1600,8 +1612,9 @@
         }
         const { capsules, isCompleted } = computeWeekCompletion(sl._dailyList, hjDaySet);
         if (isCompleted) tr.classList.add('track-polished');
-        // A finished week's unearned slots show as archived silver; completion is decided above.
-        const shown = _wk < getWeekKey(Formatter.dateLogical()) ? capsules.map(c => c || 'silver') : capsules;
+        // Display slots: days trained short of green show as steel, untrained slots stay empty glass.
+        // Completion is decided above from the real capsules.
+        const shown = isCompleted ? capsules : computeWeekCapsules(sl._dailyList, hjDaySet, true);
         tr.innerHTML = buildCapsuleBar(shown, isCompleted,isCompleted && userConfig.animations);
         anchor.appendChild(tr);
         addCenterTab(sl);
@@ -1721,6 +1734,8 @@
         const { titleValue, labelExtra } = achTitleCardTitleParts(sel, pending);
         label.innerHTML = `The${labelExtra}`;
         value.innerHTML = titleValue;
+        const sign = page.querySelector('.bbgl-title-card-sign[data-tooltip]');
+        if (sign) sign.dataset.tooltip = achDrapeTooltipHTML();
         // Only the dev stage override can move this without new E (which fails the fingerprint
         // check above and rebuilds instead).
         const card = page.querySelector('.bbgl-title-card');
@@ -2321,15 +2336,135 @@
     }
 
 
-    // Marks the plaque title's words that wrapped onto a later line, so CSS can drop just those a
-    // touch (relative offset, no layout change) without raising "The" or the first line. Also run on
-    // the level card's copy of the plaque (fillLevelCardTip()).
+    // Fits the plaque title to its line spans, bends its letters onto the drape (PLAQUE_FIT,
+    // PLAQUE_BEND, 04-section-iii-plaque.js), and bakes the title onto the face's overlay canvas against
+    // the real drape image (bakePlaqueTitle()). Measured with the bend switched off (is-measuring), in
+    // the face's own px (k undoes any scaling above the card). Skipped while the card isn't laid out.
+    function layoutPlaqueTitle(value) {
+        const face = value.closest('.bbgl-title-card-sign-face');
+        const words = Array.from(value.querySelectorAll('.bbgl-title-word'));
+        if (!face || !face.offsetWidth) return;
+        const fr = face.getBoundingClientRect();
+        const k = fr.width / face.offsetWidth || 1;
+        const items = [];
+        const addLabelEl = (el, textNodeOnly) => {
+            if (!el) return '';
+            let text = '', rect = null;
+            if (textNodeOnly) {
+                const tn = el.firstChild;
+                if (!tn || tn.nodeType !== 3 || !tn.nodeValue.trim()) return '';
+                text = tn.nodeValue.trim();
+                const rng = document.createRange();
+                rng.selectNodeContents(tn);
+                rect = rng.getBoundingClientRect();
+            } else {
+                text = el.textContent.trim();
+                if (!text) return '';
+                rect = el.getBoundingClientRect();
+            }
+            if (!rect || !(rect.width > 0 && rect.height > 0)) return '';
+            const cs = getComputedStyle(el);
+            const txt = cs.textTransform === 'uppercase' ? text.toUpperCase() : text;
+            items.push({
+                text: txt, isLabel: true,
+                cx: ((rect.left + rect.right) / 2 - fr.left) / k,
+                top: (rect.top - fr.top) / k,
+                bh: rect.height / k,
+                dx: 0, dy: 0, rot: 0, sx: 1, dim: 1, seed: 0,
+                fontStyle: cs.fontStyle, fontWeight: cs.fontWeight,
+                fontSize: parseFloat(cs.fontSize) || 12, fontFamily: cs.fontFamily
+            });
+            return txt;
+        };
+
+        const labelText = addLabelEl(face.querySelector('.bbgl-title-card-title-label'), true);
+        if (!words.length) {
+            const emptyText = addLabelEl(value.querySelector('.bbgl-title-card-empty'), false);
+            bakePlaqueTitle(face, items, `${labelText}|${emptyText}`);
+            return;
+        }
+
+        const short = value.classList.contains('is-short');
+        const lines = short ? [words] : [words.slice(0, 1), words.slice(1)];
+        const charsOf = line => line.flatMap(w => Array.from(w.children));
+        value.classList.add('is-measuring');
+        value.style.setProperty('--plq-fit', '1');
+        const span = chs => chs.length ? (chs[chs.length - 1].getBoundingClientRect().right - chs[0].getBoundingClientRect().left) / k : 0;
+        let fit = 1;
+        lines.forEach((line, i) => {
+            const w = span(charsOf(line));
+            const max = face.offsetWidth * (i === 0 ? PLAQUE_FIT.top : PLAQUE_FIT.bottom);
+            if (w > max) fit = Math.min(fit, max / w);
+        });
+        value.style.setProperty('--plq-fit', fit.toFixed(4));
+        const B = PLAQUE_BEND;
+        let seed = 1;
+        const keyParts = [labelText, fit.toFixed(4), short ? '1' : '0'];
+        lines.forEach((line, i) => {
+            const chs = charsOf(line);
+            if (!chs.length) return;
+            const rs = chs.map(c => c.getBoundingClientRect());
+            const left = rs[0].left, right = rs[rs.length - 1].right;
+            const mid = (left + right) / 2, half = Math.max(1, (right - left) / 2 / k);
+            const cs0 = getComputedStyle(chs[0]);
+            const fs0 = parseFloat(cs0.fontSize) || 14;
+            const upper = cs0.textTransform === 'uppercase';
+            const sag = (short ? B.sagShort : (i === 0 ? B.sagTop : B.sagBottom)) * fs0;
+            chs.forEach((c, j) => {
+                const r = rs[j];
+                const t = Math.max(-1, Math.min(1, ((r.left + r.right) / 2 - mid) / k / half));
+                const t2 = t * t;
+                const dx = -B.wrap * t * t2 * half;
+                const dy = sag * (1 - t2);
+                const rotRad = Math.atan2(-2 * sag * t, half);
+                const sx = 1 - 3 * B.wrap * t2;
+                const dim = 1 - B.dim * t2 * t2;
+                c.style.cssText = `--dx:${dx.toFixed(2)}px;--dy:${dy.toFixed(2)}px;` +
+                    `--rot:${(rotRad * 180 / Math.PI).toFixed(2)}deg;--sx:${sx.toFixed(3)};--dim:${dim.toFixed(3)}`;
+                const rawCh = c.textContent;
+                if (rawCh && rawCh.trim()) {
+                    const txt = upper ? rawCh.toUpperCase() : rawCh;
+                    items.push({
+                        text: txt, isLabel: false,
+                        cx: ((r.left + r.right) / 2 - fr.left) / k,
+                        top: (r.top - fr.top) / k,
+                        bh: r.height / k,
+                        dx, dy, rot: rotRad, sx, dim, seed: seed++,
+                        fontStyle: cs0.fontStyle, fontWeight: cs0.fontWeight,
+                        fontSize: fs0, fontFamily: cs0.fontFamily
+                    });
+                }
+            });
+            keyParts.push(chs.map(c => c.textContent).join(''));
+        });
+        value.classList.remove('is-measuring');
+        bakePlaqueTitle(face, items, keyParts.join('|'));
+    }
+
+    // Plaque title: each letter its own span, one word per line (the placeholder keeps one line), then
+    // fitted and bent by layoutPlaqueTitle(). Also run on the level card's copy (fillLevelCardTip()), and
+    // again once web fonts finish loading, since the fit depends on the font's real widths.
     function markTitleWrappedWords(root = document) {
+        if (!markTitleWrappedWords._fontHook && document.fonts && document.fonts.addEventListener) {
+            markTitleWrappedWords._fontHook = true;
+            document.fonts.addEventListener('loadingdone', () => {
+                document.querySelectorAll('.bbgl-title-card-sign-face').forEach(f => { f._plqBakeKey = ''; });
+                markTitleWrappedWords();
+            });
+        }
         root.querySelectorAll('.bbgl-title-card-value').forEach(value => {
             const words = value.querySelectorAll('.bbgl-title-word');
-            if (!words.length) return;
-            const firstTop = words[0].offsetTop;
-            words.forEach(w => w.classList.toggle('is-wrapped', w.offsetTop > firstTop + 1));
+            if (words.length) {
+                words.forEach(w => {
+                    if (!w.firstElementChild) w.innerHTML = Array.from(w.textContent).map(c => `<span class="bbgl-plq-ch">${c}</span>`).join('');
+                });
+                // The placeholder title (no title unlocked yet) keeps one line, sat a quarter of the way down
+                // toward the second line; every real title puts each word on its own line.
+                const short = value.textContent.trim() === `${STAT_TITLE_PLACEHOLDER.adj} ${STAT_TITLE_PLACEHOLDER.noun}`;
+                value.classList.toggle('is-short', short);
+                words.forEach((w, wi) => w.classList.toggle('is-wrapped', short || wi > 0));
+            }
+            layoutPlaqueTitle(value);
         });
     }
 
@@ -3228,15 +3363,22 @@
                 }
                 if (showSidebar) {
                     syncSidebarState();
+                    if (sbReleaseFallback(SB_MOBILE, dom.sbMobile)) dom.sbMobile = null;
+                    if (sbReleaseFallback(SB_FLYOUT, dom.sbFlyout)) dom.sbFlyout = null;
+                    if (sbReleaseFallback(SB_DESKTOP, dom.sbDesktop)) {
+                        dom.sbDesktop = null;
+                        injectSidebarButton(SB_DESKTOP, false);
+                        dom.sbDesktop = document.getElementById(SB_DESKTOP.id);
+                    }
                     if (!dom.sbMobile || !dom.sbMobile.isConnected) {
-                        const mt = document.querySelector(SB_MOBILE.target);
+                        const mt = sbAnchorNode(SB_MOBILE);
                         if (mt) {
                             injectSidebarButton(SB_MOBILE, true);
                             dom.sbMobile = document.getElementById(SB_MOBILE.id);
                         }
                     }
                     if (!dom.sbFlyout || !dom.sbFlyout.isConnected) {
-                        const ft = document.querySelector(SB_FLYOUT.target);
+                        const ft = sbAnchorNode(SB_FLYOUT);
                         if (ft) {
                             injectSidebarButton(SB_FLYOUT, true);
                             dom.sbFlyout = document.getElementById(SB_FLYOUT.id);
@@ -3262,11 +3404,11 @@
         if (!dom.sbMobile || !dom.sbMobile.isConnected) dom.sbMobile = document.getElementById(SB_MOBILE.id);
         if (!dom.sbFlyout || !dom.sbFlyout.isConnected) dom.sbFlyout = document.getElementById(SB_FLYOUT.id);
         if (showSidebar && (!dom.sbDesktop || !dom.sbMobile)) {
-            if (!dom.sbDesktopTarget || !dom.sbDesktopTarget.isConnected) dom.sbDesktopTarget = document.querySelector(SB_DESKTOP.target);
-            if (!dom.sbMobileTarget || !dom.sbMobileTarget.isConnected) dom.sbMobileTarget = document.querySelector(SB_MOBILE.target);
+            if (!dom.sbDesktopTarget || !dom.sbDesktopTarget.isConnected) dom.sbDesktopTarget = sbAnchorNode(SB_DESKTOP);
+            if (!dom.sbMobileTarget || !dom.sbMobileTarget.isConnected) dom.sbMobileTarget = sbAnchorNode(SB_MOBILE);
         }
         if (showSidebar && !dom.sbFlyout) {
-            if (!dom.sbFlyoutTarget || !dom.sbFlyoutTarget.isConnected) dom.sbFlyoutTarget = document.querySelector(SB_FLYOUT.target);
+            if (!dom.sbFlyoutTarget || !dom.sbFlyoutTarget.isConnected) dom.sbFlyoutTarget = sbAnchorNode(SB_FLYOUT);
         }
         const nb = dom.notesBtn;
         if (showFooter && nb && !mb) {
@@ -3319,6 +3461,7 @@
     }
     const SB_DESKTOP = {
             target: '#nav-gym[class*="area-desktop"]',
+            fallback: '#nav-calendar[class*="area-desktop"]',
             container: 'area-desktop___vZLI8',
             link: 'desktopLink___SG2RU',
             row: 'area-row___iBD8N',
@@ -3326,6 +3469,7 @@
         },
         SB_MOBILE = {
             target: '#nav-gym[class*="area-mobile"]:not(#fly-out-panel *)',
+            fallback: '#nav-calendar[class*="area-mobile"]:not(#fly-out-panel *)',
             container: 'area-mobile___sx8BQ',
             link: 'mobileLink___xTgRa sidebarMobileLink',
             row: 'area-row___iBD8N',
@@ -3334,6 +3478,7 @@
         },
         SB_FLYOUT = {
             target: '#fly-out-panel [id="nav-gym"]',
+            fallback: '#fly-out-panel [id="nav-calendar"]',
             container: 'area-mobile___AK1cR notList___jrp60',
             link: 'link___tg6eQ mobileLink___NbSV4',
             row: 'areaRow___Eheay',
@@ -3768,6 +3913,29 @@
         dom.bestGym = pill;
     }
 
+    // Where the Gym Log button goes: right after Torn's Gym button, or right before Calendar when Gym
+    // isn't in the sidebar (hospital, jail, travelling).
+    function sbAnchor(cfg) {
+        const gym = document.querySelector(cfg.target);
+        if (gym) return { node: gym, before: false };
+        const cal = document.querySelector(cfg.fallback);
+        return cal ? { node: cal, before: true } : null;
+    }
+    const sbAnchorNode = cfg => { const a = sbAnchor(cfg); return a ? a.node : null; };
+
+    // A button pinned above Calendar moves back under Gym once Gym is in the sidebar again. Returns
+    // true when it removed the button, so the caller re-injects it.
+    function sbReleaseFallback(cfg, el) {
+        if (!el || !el.isConnected || !document.querySelector(cfg.target)) return false;
+        const slot = el.closest('.swiper-slide') || el;
+        const prev = slot.previousElementSibling;
+        const gymSlot = document.querySelector(cfg.target);
+        const gymHost = gymSlot.closest('.swiper-slide') || gymSlot;
+        if (prev === gymHost) return false;
+        slot.remove();
+        return true;
+    }
+
     function injectSidebarButton(cfg, mob) {
         if (document.getElementById(cfg.id)) return;
         const c = document.createElement('div');
@@ -3803,7 +3971,8 @@
         });
         r.appendChild(l);
         c.appendChild(r);
-        document.querySelectorAll(cfg.target).forEach(n => {
+        const anchor = sbAnchor(cfg);
+        (anchor ? [anchor.node] : []).forEach(n => {
             const _liveContainer = Array.from(n.classList).filter(cl => !cl.startsWith('active___') && !cl.startsWith('attention___')).join(' ');
             if (_liveContainer) {
                 const hasNotif = c.classList.contains('bbgl-sb-notif');
@@ -3837,7 +4006,7 @@
                 s.appendChild(c);
                 const _wr = n.parentNode.parentNode;
                 if (_wr) {
-                    _wr.insertBefore(s, n.parentNode.nextSibling);
+                    _wr.insertBefore(s, anchor.before ? n.parentNode : n.parentNode.nextSibling);
                     _wr.classList.add('bbgl-swiper-wr');
                     if (_wr.parentNode) _wr.parentNode.classList.add('bbgl-swiper-cont');
                     if (!n.parentNode.style.width) {
@@ -3863,7 +4032,7 @@
                     }
                 }
             } else {
-                n.parentNode.insertBefore(c, n.nextSibling);
+                n.parentNode.insertBefore(c, anchor.before ? n : n.nextSibling);
             }
         });
         syncSidebarState();

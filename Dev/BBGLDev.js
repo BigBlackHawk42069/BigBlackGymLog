@@ -153,7 +153,11 @@
     const CDN_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': '809f96e9ab5b0c17cfa57ecee3257d2d00b751d5'
     };
-    const ASSET_PINS = {};
+    const ASSET_PINS = {
+        'BigBlackHawk42069/BigBlackGymLog': {
+            'Assets/Achievements/web/drape-sheet.webp': '998da55c26e92a03785e910a351da55aa872b6cb'
+        }
+    };
     const pinAsset = u => u.replace(
         /^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/,
         (m, head, repo, path) => ASSET_PINS[repo]?.[path] ? `${head}${ASSET_PINS[repo][path]}/${path}` : m
@@ -1148,7 +1152,8 @@
     }
 
     // Overflow ranking — a higher tier overwrites a lower one. diamond > gold > green.
-    const CAPSULE_RANK = { green: 1, gold: 2, diamond: 3 };
+    // silver (steel) is display-only: a trained day short of green, overwritten by any tier.
+    const CAPSULE_RANK = { silver: 0, green: 1, gold: 2, diamond: 3 };
 
     // Capsule units a tier is worth when placed (diamond counts double).
     const TIER_UNITS = { green: 1, gold: 1, diamond: 2 };
@@ -1179,7 +1184,9 @@
     // as upgrade credit on that jump's own units first, so a naturally gold/diamond HJ day still
     // gets credit instead of defaulting to green. Everything feeds the same rank-based overflow
     // above, so this composes correctly with unrelated diamond days elsewhere in the week.
-    function computeWeekCapsules(days, hjDaySet = null) {
+    // steel: display only, never for completion or rewards. A trained day short of green takes an
+    // empty slot as steel, which any tier unit overwrites before it would bump a real tier.
+    function computeWeekCapsules(days, hjDaySet = null, steel = false) {
         const slots = [null, null, null, null, null];
         const hjDays = hjDaySet ? days.filter(d => hjDaySet.has(d.date)) : [];
         const jumpGold = hjDays.length >= GAME.GOLD_WEEK_JUMPS;
@@ -1194,7 +1201,10 @@
                 for (let i = 0; i < jumpUnits - upgradeUnits; i++) placeCapsuleUnit(slots, jumpGold ? 'gold' : 'green');
             } else {
                 const tier = classifyDay(d);
-                if (!tier) return;
+                if (!tier) {
+                    if (steel && d.eSpent && d.eSpent.total > 0) placeCapsuleUnit(slots, 'silver');
+                    return;
+                }
                 placeCapsuleUnit(slots, tier);
                 if (tier === 'diamond') placeCapsuleUnit(slots, tier);
             }
@@ -1693,10 +1703,10 @@
     // share their CSS rules.
     const PLAQUE_STEPS = (() => {
         const steps = [
-            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'ink' },
+            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'marker' },
             /*  1 */ {},
             /*  2 */ {},
-            /*  3 */ { fabric: 'canvas' },
+            /*  3 */ { fabric: 'canvas', letters: 'stencil' },
             /*  4 */ {},
             /*  5 */ {},
             /*  6 */ { board: 'pine' },
@@ -1705,15 +1715,15 @@
             /*  9 */ {},
             /* 10 */ {},
             /* 11 */ {},
-            /* 12 */ { fabric: 'felt' },
+            /* 12 */ {},
             /* 13 */ {},
             /* 14 */ {},
-            /* 15 */ {},
+            /* 15 */ { board: 'oak' },
             /* 16 */ {},
             /* 17 */ {},
-            /* 18 */ { board: 'oak' },
+            /* 18 */ {},
             /* 19 */ {},
-            /* 20 */ {},
+            /* 20 */ { fabric: 'felt', letters: 'varsity' },
             /* 21 */ {},
             /* 22 */ {},
             /* 23 */ {},
@@ -1723,7 +1733,7 @@
             /* 27 */ {},
             /* 28 */ {},
             /* 29 */ {},
-            /* 30 */ { fabric: 'velvet' },
+            /* 30 */ { fabric: 'velvet', letters: 'gold' },
             /* 31 */ {},
             /* 32 */ {},
             /* 33 */ {},
@@ -1740,8 +1750,7 @@
     })();
     // The valance runs on below the sign to y = 190 for the hanging cloth, so the ::before hangs that far
     // past the sign's 96-unit box and nothing rescales.
-    const PLAQUE_VB_H = 186;
-    const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
+    const PLAQUE_VB_H = 186;    const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
     const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/Achievements/web/');
     const PLAQUE_BOARD_ART = { pineRaw: 'board-pine-raw', pine: 'board-pine', oak: 'board-oak', walnut: 'board-walnut' };
     const PLAQUE_DRAPE_ART = { sheet: 'drape-sheet', canvas: 'drape-canvas', felt: 'drape-felt', velvet: 'drape-velvet' };
@@ -1769,24 +1778,124 @@
         return css;
     };
 
-    // Lettering, part of the cloth rather than lifted off it: no drop shadows, just a soft halo of the
-    // letters' own colour bleeding into the fibres. Ink multiplies into the canvas; cream thread and gold
-    // leaf go on through hard-light, so the cloth's tone carries into them. The face's fold lighting is a
-    // layer above the text (::after), so folds run across the letters too. "The" (label) follows along.
+    // Lettering, part of the cloth rather than lifted off it. Paint and ink multiply into the pale cloths;
+    // felt and gold thread sit on top of the dark ones. The face's fold lighting is a layer above the text
+    // (::after), so folds run across the letters too. One baseline per drape, a hard jump each time:
+    // house paint on the bedsheet, stamped wood type on the burlap, sewn-on rounded sign lettering (Audiowide) on the felt,
+    // gold-thread blackletter on the velvet (Pirata One, its one weight thinned by a velvet-coloured outline painted over the letter edges). Fonts are in the Google Fonts link
+    // (04-section-iii-styles.js). font-size evens out the fonts' widths. No gradient fills clipped to text: per-letter
+    // transforms and filters make Chrome drop clipped letters.
     const PLAQUE_LETTERS = {
-        ink: {
-            words: 'color: rgba(40, 25, 12, .88);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(40, 25, 12, .35);',
-            label: 'color: rgba(52, 32, 14, .85);\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(52, 32, 14, .3);'
+        marker: {
+            words: "font-family: 'Rock Salt', 'Segoe Print', cursive;\nfont-weight: 400;\nfont-size: .74em;\nposition: relative;\ntop: -2cqh;\ntext-transform: none;\nletter-spacing: 0;\ncolor: rgba(22, 20, 19, .9);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(22, 20, 19, .5);",
+            label: "font-family: 'Rock Salt', 'Segoe Print', cursive;\nfont-style: normal;\ncolor: rgba(36, 32, 30, .8);\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(36, 32, 30, .3);"
         },
-        cream: {
-            words: 'color: #e6decc;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: hard-light;\ntext-shadow: 0 0 1px rgba(230, 222, 204, .4);',
-            label: 'color: #e3d8c0;\nmix-blend-mode: hard-light;\ntext-shadow: 0 0 1px rgba(227, 216, 192, .35);'
+        stencil: {
+            words: "font-family: 'Rye', 'Rockwell', serif;\nfont-weight: 400;\nfont-size: .8em;\ntext-transform: uppercase;\nletter-spacing: .02em;\ncolor: rgba(52, 24, 14, .88);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1.5px rgba(52, 24, 14, .45);",
+            label: "font-family: 'Rye', 'Rockwell', serif;\nfont-style: normal;\ncolor: rgba(60, 30, 16, .8);\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(60, 30, 16, .35);"
+        },
+        varsity: {
+            words: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-weight: 400;\nfont-size: 1em;\ntext-transform: none;\nletter-spacing: .01em;\ncolor: #dacce2;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\n-webkit-text-stroke: .055em #310047;\npaint-order: stroke fill;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .75);",
+            label: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-style: normal;\ncolor: #dacce2;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .7);"
         },
         gold: {
-            words: 'background: linear-gradient(180deg, #fff4c4 0%, #f0c95e 45%, #b8862f 62%, #f3d27a 100%);\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;\n-webkit-text-fill-color: transparent;\nmix-blend-mode: hard-light;\ntext-shadow: none;\nfilter: drop-shadow(0 0 .4px rgba(240, 201, 94, .3));',
-            label: 'color: #f6dc98;\nmix-blend-mode: hard-light;\ntext-shadow: 0 0 1px rgba(246, 220, 152, .3);'
+            words: "font-family: 'Pirata One', 'Old English Text MT', Georgia, serif;\nfont-weight: 400;\nfont-size: 1.15em;\nline-height: 25.5cqh;\nposition: relative;\ntop: -2.5cqh;\ntext-transform: none;\nletter-spacing: .02em;\ncolor: #f0e7b7;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\ntext-shadow: 0 -.5px 0 #fff2bf, 0 .5px 0 #8a5f1c, 0 1.5px 1px rgba(30, 6, 34, .9);",
+            label: "font-family: 'Pirata One', 'Old English Text MT', Georgia, serif;\nfont-style: normal;\nfont-size: 17cqh;\ncolor: #f0e7b7;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(30, 6, 34, .8);"
         }
     };
+    // Fitting and the bend, both done per title by layoutPlaqueTitle() (07-section-vi-ui.js).
+    // Fit: each line's widest allowed span, as a share of the sign face's width. The drape draws in
+    // toward its hem, so the bottom line gets less room than the top; a one-line title uses the top's.
+    // The title takes the largest size (up to its CSS size) at which every line fits its span.
+    // Bend: letters are placed from where they actually sit on the line (t, -1 to 1 across it), as if
+    // printed on cloth wrapped round a gentle cylinder and sagging like the hem: x' = x - wrap * t³
+    // (edges drawn in, each letter narrowed by the slope, 1 - 3 * wrap * t²), y = sag * (1 - t²) in em
+    // (the bottom line sags more), each letter turned to the curve's slope and darkened toward the ends.
+    const PLAQUE_FIT = { top: .74, bottom: .62 };
+    const PLAQUE_BEND = { sagTop: .05, sagBottom: .11, sagShort: .08, wrap: .07, dim: .32 };
+    // "The" and the title are one stack anchored to the top of the drape, so every title starts at the
+    // same place; "The" sits as close to the title as the title's own lines sit to each other.
+    const PLAQUE_BEND_CSS = `
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face {
+    justify-content: flex-start;
+    gap: 0;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face .bbgl-title-card-title-label {
+    font-size: 13cqh;
+    line-height: 1;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value {
+    margin-top: 1cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value:not(.is-short) .bbgl-title-word {
+    display: block;
+}
+
+/* One line gets 1.2× the size; the padding keeps its middle where the 28.5cqh line sat 7.125cqh down.
+   --plq-fit (layoutPlaqueTitle()) scales the title down to fit its line spans. */
+.bbgl-title-card.is-progressive .bbgl-title-card-value.is-short .bbgl-titles-title {
+    font-size: calc(37.2cqh * var(--plq-fit, 1));
+    padding-top: 4.275cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value.is-short .bbgl-title-word {
+    line-height: 34.2cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value .bbgl-lvl-title.bbgl-titles-title {
+    font-size: calc(31cqh * var(--plq-fit, 1));
+    line-height: .92;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value .bbgl-title-word {
+    line-height: 28.5cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value .bbgl-title-word.is-wrapped {
+    top: 0;
+}
+
+.bbgl-title-card.is-progressive .bbgl-plq-ch {
+    display: inline-block;
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)) scaleX(var(--sx, 1));
+    filter: brightness(var(--dim, 1));
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value.is-measuring .bbgl-plq-ch {
+    transform: none;
+}
+
+.bbgl-title-card.is-progressive .bbgl-plq-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face.has-baked-title::after {
+    opacity: 0;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face.has-baked-title .bbgl-title-card-value {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face.has-baked-title .bbgl-title-card-title-label {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-title-label .bbgl-title-reset {
+    z-index: 2;
+}
+`;
     // The board image sits on the card's ::after, under the card's contents (the card is isolated).
     const TITLE_PLAQUE_CSS = `
 .bbgl-title-card.is-progressive {
@@ -1827,7 +1936,7 @@
     mix-blend-mode: hard-light;
     opacity: .8;
 }
-` + plaqueRules('::after', step => `background-image: ${plaqueArtUrl(PLAQUE_BOARD_ART[step.board])};`) +
+` + PLAQUE_BEND_CSS + plaqueRules('::after', step => `background-image: ${plaqueArtUrl(PLAQUE_BOARD_ART[step.board])};`) +
         plaqueRules(' .bbgl-title-card-sign-face::before', step => `background-image: ${plaqueArtUrl(PLAQUE_DRAPE_ART[step.fabric])};`) +
         plaqueRules(' .bbgl-title-card-sign-face .bbgl-title-word', step => PLAQUE_LETTERS[step.letters].words + (step.letterStroke ? '\n-webkit-text-stroke: .02em rgba(110, 72, 18, .55);' : '')) +
         plaqueRules(' .bbgl-title-card-title-label', step => PLAQUE_LETTERS[step.letters].label) +
@@ -2077,7 +2186,6 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
     margin: auto;
     container-type: size;
     pointer-events: auto;
-    cursor: help;
     z-index: 1;
 }
 
@@ -3439,6 +3547,355 @@ ${diamondCSS()}
             style.textContent = style.textContent.replace(css, () => baked);
         }).catch(() => {});
     }
+
+    // ─── Plaque title canvas baking against the real drape image ────────────
+    // Renders the fitted, bent title text onto an overlay canvas on .bbgl-title-card-sign-face using the
+    // actual drape-*.webp pixels for per-pixel fold displacement, weave knock-out, alpha clipping around
+    // tears/holes, and fabric-matched lighting & material shading. The DOM text stays in place (hidden
+    // once baked) for layout measurement, tooltips, and fallback if a drape image can't be read.
+    const PLAQUE_DRAPE_BOX = { x0: .025, y0: .0104, w: .95, h: .9948 };
+    const PLAQUE_TEXT_FX = {
+        sheet: {
+            mode: 'ink', color: [20, 18, 17], alpha: 1, labelAlpha: .92, bleed: .95,
+            dispFold: 3, weaveMin: .3, weaveAmt: .7, weaveBias: .15, foldAmt: 0,
+            jitterRot: 1.5, jitterY: .55, jitterAlpha: .08
+        },
+        canvas: {
+            mode: 'ink', color: [42, 18, 10], alpha: 1, labelAlpha: .94, bleed: 1.5,
+            dispFold: 3.5, weaveMin: .27, weaveAmt: .73, weaveBias: .18, foldAmt: 1,
+            jitterRot: 1, jitterY: .3, jitterAlpha: .06
+        },
+        felt: {
+            mode: 'felt', fill: [218, 204, 226], stroke: [49, 0, 71], strokeW: .11,
+            alpha: .82, dispFold: 2.6, foldAmt: 1, texAmt: .26
+        },
+        velvet: {
+            mode: 'gold', goldTop: [240, 231, 183], goldBot: [214, 158, 52],
+            alpha: .82, dispFold: .2, foldAmt: 0, texAmt: .32
+        }
+    };
+    const drapeMaps = new Map();
+    function ensureDrapeMap(fabric, onReady) {
+        let entry = drapeMaps.get(fabric);
+        if (entry) {
+            if (entry.status === 'ready') return entry;
+            if (entry.status === 'loading' && onReady) entry.waiters.add(onReady);
+            return null;
+        }
+        entry = { status: 'loading', waiters: new Set(onReady ? [onReady] : []) };
+        drapeMaps.set(fabric, entry);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = plaqueArtSrc(PLAQUE_DRAPE_ART[fabric]);
+        img.decode().then(() => {
+            const maxW = 640, scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+            const w = Math.max(1, Math.round(img.naturalWidth * scale));
+            const h = Math.max(1, Math.round(img.naturalHeight * scale));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, w, h);
+            const src = ctx.getImageData(0, 0, w, h).data;
+            const n = w * h;
+            const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n);
+            const alpha = new Float32Array(n), lum = new Float32Array(n);
+            for (let i = 0, j = 0; i < n; i++, j += 4) {
+                const r = src[j] / 255, g = src[j + 1] / 255, b = src[j + 2] / 255;
+                R[i] = r; G[i] = g; B[i] = b;
+                alpha[i] = src[j + 3] / 255;
+                lum[i] = .2126 * r + .7152 * g + .0722 * b;
+            }
+            // Measure central face mean luminance so macro folds center around 0 on the drape face.
+            let sumL = 0, cntL = 0;
+            const x1 = Math.floor(w * .16), x2 = Math.ceil(w * .84), y1 = Math.floor(h * .12), y2 = Math.ceil(h * .76);
+            for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) {
+                const i = y * w + x;
+                if (alpha[i] > .85) { sumL += lum[i]; cntL++; }
+            }
+            const meanL = cntL ? sumL / cntL : .5;
+            const macro = blurSeparable(lum, w, h, w * .032, w * .032);
+            const micro = blurSeparable(lum, w, h, Math.max(1.2, w * .006), Math.max(1.2, w * .006));
+            const fold = new Float32Array(n), rawGrain = new Float32Array(n), grain = new Float32Array(n);
+            const isDark = fabric === 'felt' || fabric === 'velvet';
+            let sumF2 = 0, sumG2 = 0, cntF = 0;
+            for (let i = 0; i < n; i++) rawGrain[i] = lum[i] - micro[i];
+            for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) {
+                const i = y * w + x;
+                if (alpha[i] > .85) {
+                    const df = macro[i] - meanL;
+                    sumF2 += df * df;
+                    sumG2 += rawGrain[i] * rawGrain[i];
+                    cntF++;
+                }
+            }
+            const fNorm = isDark
+                ? Math.max(.03, Math.sqrt(cntF ? sumF2 / cntF : .001) * 2.1)
+                : Math.max(.12, meanL);
+            const gNorm = Math.max(.015, Math.sqrt(cntF ? sumG2 / cntF : .001) * (isDark ? 1.6 : 1.8));
+            for (let i = 0; i < n; i++) {
+                const fl = (macro[i] - meanL) / fNorm;
+                fold[i] = fl < -1 ? -1 : fl > 1 ? 1 : fl;
+                const gr = rawGrain[i] / gNorm;
+                grain[i] = gr < -1 ? -1 : gr > 1 ? 1 : gr;
+            }
+            // Sobel gradient of smooth macro folds only (extra-smoothed on dark fabrics so creases never double).
+            const dispSrc = isDark ? blurSeparable(fold, w, h, w * .018, w * .018) : fold;
+            const gx = new Float32Array(n), gy = new Float32Array(n);
+            let maxG = .001;
+            for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+                const i = y * w + x;
+                const dx = dispSrc[i - w + 1] + 2 * dispSrc[i + 1] + dispSrc[i + w + 1] - dispSrc[i - w - 1] - 2 * dispSrc[i - 1] - dispSrc[i + w - 1];
+                const dy = dispSrc[i + w - 1] + 2 * dispSrc[i + w] + dispSrc[i + w + 1] - dispSrc[i - w - 1] - 2 * dispSrc[i - w] - dispSrc[i - w + 1];
+                gx[i] = dx; gy[i] = dy;
+                if (x >= x1 && x < x2 && y >= y1 && y < y2) {
+                    const m = Math.hypot(dx, dy);
+                    if (m > maxG) maxG = m;
+                }
+            }
+            const invG = 1 / Math.max(.08, maxG * .65);
+            for (let i = 0; i < n; i++) {
+                gx[i] = Math.max(-1.0, Math.min(1.0, gx[i] * invG));
+                gy[i] = Math.max(-1.0, Math.min(1.0, gy[i] * invG));
+            }
+            Object.assign(entry, { status: 'ready', w, h, R, G, B, alpha, fold, grain, gx, gy });
+            const cbs = [...entry.waiters];
+            entry.waiters.clear();
+            cbs.forEach(cb => cb());
+        }).catch(() => {
+            entry.status = 'err';
+            entry.waiters.clear();
+        });
+        return null;
+    }
+
+    function bakePlaqueTitle(face, items, key) {
+        if (!face) return;
+        const card = face.closest('.bbgl-title-card.is-progressive');
+        const step = card && PLAQUE_STEPS[parseInt(card.dataset.signStage, 10)];
+        const fabric = step && step.fabric;
+        const fx = fabric && PLAQUE_TEXT_FX[fabric];
+        const fw = face.offsetWidth, fh = face.offsetHeight;
+        if (!fx || !(fw > 0 && fh > 0) || !items.length) {
+            face.classList.remove('has-baked-title');
+            return;
+        }
+        // Oversample at least 2x so displacement stays crisp even on 1x displays.
+        const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+        const cw = Math.ceil(fw * dpr), ch = Math.ceil(fh * dpr);
+        const fullKey = `${fabric}|${cw}x${ch}|${key}`;
+        if (face._plqBakeKey === fullKey && face.classList.contains('has-baked-title')) return;
+
+        const map = ensureDrapeMap(fabric, () => {
+            if (!face.isConnected) return;
+            const val = face.querySelector('.bbgl-title-card-value');
+            if (val && typeof layoutPlaqueTitle === 'function') layoutPlaqueTitle(val);
+        });
+        if (!map) return;
+
+        // Scratch canvas for crisp vector text at device pixels.
+        const txtC = document.createElement('canvas');
+        txtC.width = cw; txtC.height = ch;
+        const tctx = txtC.getContext('2d', { willReadFrequently: true });
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'alphabetic';
+
+        const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+        const scaleRef = cw / 240;
+
+        for (const it of items) {
+            tctx.save();
+            tctx.font = `${it.fontStyle} ${it.fontWeight} ${(it.fontSize * dpr).toFixed(2)}px ${it.fontFamily}`;
+            const m = tctx.measureText(it.text);
+            const asc = m.fontBoundingBoxAscent || it.fontSize * dpr * .78;
+            const desc = m.fontBoundingBoxDescent || it.fontSize * dpr * .22;
+            const yOff = (asc - desc) / 2;
+            let px = (it.cx + it.dx) * dpr;
+            let py = (it.top + it.bh / 2 + it.dy) * dpr;
+            let rot = it.rot;
+            let charAlpha = 1;
+            if (fx.jitterRot && !it.isLabel) {
+                const h1 = hash(it.seed * 3 + 1) * 2 - 1;
+                const h2 = hash(it.seed * 3 + 2) * 2 - 1;
+                const h3 = hash(it.seed * 3 + 3);
+                rot += h1 * fx.jitterRot * Math.PI / 180;
+                py += h2 * fx.jitterY * scaleRef;
+                charAlpha = 1 - h3 * fx.jitterAlpha;
+            }
+            tctx.translate(px, py);
+            if (rot) tctx.rotate(rot);
+            if (it.sx !== 1) tctx.scale(it.sx, 1);
+
+            if (fx.mode === 'ink') {
+                const [r, g, b] = fx.color;
+                const a = (it.isLabel ? fx.labelAlpha : fx.alpha) * charAlpha;
+                tctx.fillStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
+                if (fx.bleed) {
+                    tctx.shadowColor = `rgba(${r},${g},${b},${(a * .55).toFixed(3)})`;
+                    tctx.shadowBlur = fx.bleed * dpr;
+                }
+                tctx.fillText(it.text, 0, yOff);
+            } else if (fx.mode === 'felt') {
+                const dim = it.dim;
+                if (!it.isLabel && fx.strokeW > 0) {
+                    const [sr, sg, sb] = fx.stroke;
+                    tctx.strokeStyle = `rgba(${Math.round(sr * dim)},${Math.round(sg * dim)},${Math.round(sb * dim)},${fx.alpha})`;
+                    tctx.lineWidth = it.fontSize * dpr * fx.strokeW;
+                    tctx.lineJoin = 'round';
+                    tctx.miterLimit = 2;
+                    tctx.strokeText(it.text, 0, yOff);
+                }
+                const [fr, fg, fb] = fx.fill;
+                tctx.fillStyle = `rgba(${Math.round(fr * dim)},${Math.round(fg * dim)},${Math.round(fb * dim)},${fx.alpha})`;
+                tctx.fillText(it.text, 0, yOff);
+            } else if (fx.mode === 'gold') {
+                const dim = it.dim;
+                const mid = fx.goldTop.map((v, k) => Math.round(v * .55 + fx.goldBot[k] * .45));
+                if (it.isLabel) {
+                    tctx.fillStyle = `rgba(${Math.round(fx.goldTop[0] * dim)},${Math.round(fx.goldTop[1] * dim)},${Math.round(fx.goldTop[2] * dim)},${fx.alpha})`;
+                    tctx.fillText(it.text, 0, yOff);
+                } else {
+                    const grd = tctx.createLinearGradient(0, yOff - asc * .82, 0, yOff + desc * .25);
+                    const c = arr => `rgba(${Math.round(arr[0] * dim)},${Math.round(arr[1] * dim)},${Math.round(arr[2] * dim)},${fx.alpha})`;
+                    grd.addColorStop(0, c(fx.goldTop));
+                    grd.addColorStop(.5, c(mid));
+                    grd.addColorStop(1, c(fx.goldBot));
+                    tctx.fillStyle = grd;
+                    tctx.fillText(it.text, 0, yOff);
+                }
+            }
+            tctx.restore();
+        }
+
+        const txtData = tctx.getImageData(0, 0, cw, ch).data;
+        let minX = cw, minY = ch, maxX = -1, maxY = -1;
+        for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+            if (txtData[(y * cw + x) * 4 + 3] > 2) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+        if (maxX < minX) {
+            face.classList.remove('has-baked-title');
+            return;
+        }
+        const pad = Math.ceil(6 * dpr);
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(cw - 1, maxX + pad); maxY = Math.min(ch - 1, maxY + pad);
+
+        let canvas = face.querySelector(':scope > .bbgl-plq-canvas');
+        if (!canvas) {
+            canvas = document.createElement('canvas');
+            canvas.className = 'bbgl-plq-canvas';
+            canvas.setAttribute('aria-hidden', 'true');
+            face.appendChild(canvas);
+        }
+        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+        const octx = canvas.getContext('2d');
+        const outImg = octx.createImageData(cw, ch);
+        const out = outImg.data;
+
+        const mw = map.w, mh = map.h, db = PLAQUE_DRAPE_BOX;
+        const dispPx = fx.dispFold * scaleRef;
+        const sampleMap = (arr, u, v) => {
+            const fx0 = u * (mw - 1), fy0 = v * (mh - 1);
+            const ix = fx0 | 0, iy = fy0 | 0;
+            const tx = fx0 - ix, ty = fy0 - iy;
+            const ix1 = ix < mw - 1 ? ix + 1 : ix, iy1 = iy < mh - 1 ? iy + 1 : iy;
+            const i00 = iy * mw + ix, i10 = iy * mw + ix1, i01 = iy1 * mw + ix, i11 = iy1 * mw + ix1;
+            return (arr[i00] * (1 - tx) + arr[i10] * tx) * (1 - ty) + (arr[i01] * (1 - tx) + arr[i11] * tx) * ty;
+        };
+        const bw = maxX - minX + 1, bh = maxY - minY + 1;
+        const dispR = new Float32Array(bw * bh), dispG = new Float32Array(bw * bh);
+        const dispB = new Float32Array(bw * bh), dispA = new Float32Array(bw * bh);
+        for (let y = minY; y <= maxY; y++) {
+            const v = (y / ch - db.y0) / db.h;
+            const vc = v < 0 ? 0 : v > 1 ? 1 : v;
+            // Keep "The" at the top unwarped on felt/velvet (fade displacement in below y = 22%).
+            const dp = dispPx * (fx.mode === 'ink' ? 1 : smooth(.22, .30, y / ch));
+            for (let x = minX; x <= maxX; x++) {
+                const u = (x / cw - db.x0) / db.w;
+                const uc = u < 0 ? 0 : u > 1 ? 1 : u;
+                const sx = x - sampleMap(map.gx, uc, vc) * dp;
+                const sy = y - sampleMap(map.gy, uc, vc) * dp;
+                const ix = Math.floor(sx), iy = Math.floor(sy);
+                if (ix < 0 || iy < 0 || ix >= cw - 1 || iy >= ch - 1) continue;
+                const tx = sx - ix, ty = sy - iy;
+                const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+                const j00 = (iy * cw + ix) * 4, j10 = j00 + 4, j01 = j00 + cw * 4, j11 = j01 + 4;
+                const a = (txtData[j00 + 3] * w00 + txtData[j10 + 3] * w10 + txtData[j01 + 3] * w01 + txtData[j11 + 3] * w11) / 255;
+                if (a < .004) continue;
+                const bi = (y - minY) * bw + (x - minX);
+                const ia = 1 / (a * 255);
+                dispA[bi] = a;
+                const a00 = txtData[j00 + 3] * w00, a10 = txtData[j10 + 3] * w10, a01 = txtData[j01 + 3] * w01, a11 = txtData[j11 + 3] * w11;
+                dispR[bi] = (txtData[j00] * a00 + txtData[j10] * a10 + txtData[j01] * a01 + txtData[j11] * a11) * ia / 255;
+                dispG[bi] = (txtData[j00 + 1] * a00 + txtData[j10 + 1] * a10 + txtData[j01 + 1] * a01 + txtData[j11 + 1] * a11) * ia / 255;
+                dispB[bi] = (txtData[j00 + 2] * a00 + txtData[j10 + 2] * a10 + txtData[j01 + 2] * a01 + txtData[j11 + 2] * a11) * ia / 255;
+            }
+        }
+
+        const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+        for (let y = minY; y <= maxY; y++) {
+            const v = (y / ch - db.y0) / db.h;
+            if (v < 0 || v > 1) continue;
+            const by = y - minY;
+            for (let x = minX; x <= maxX; x++) {
+                const u = (x / cw - db.x0) / db.w;
+                if (u < 0 || u > 1) continue;
+                const aDrape = sampleMap(map.alpha, u, v);
+                if (aDrape < .05) continue;
+                const bx = x - minX, bi = by * bw + bx;
+                const a = dispA[bi];
+                if (a < .004) continue;
+                const fold = sampleMap(map.fold, u, v);
+                const gr = sampleMap(map.grain, u, v);
+                const oi = (y * cw + x) * 4;
+
+                if (fx.mode === 'ink') {
+                    const dr = sampleMap(map.R, u, v), dg = sampleMap(map.G, u, v), dbC = sampleMap(map.B, u, v);
+                    const wv = clamp01(fx.weaveMin + fx.weaveAmt * smooth(-.85, .45, gr + fx.weaveBias));
+                    const fShade = clamp01(1 + fold * fx.foldAmt);
+                    out[oi] = Math.round(clamp01(dr * dispR[bi] * fShade) * 255);
+                    out[oi + 1] = Math.round(clamp01(dg * dispG[bi] * fShade) * 255);
+                    out[oi + 2] = Math.round(clamp01(dbC * dispB[bi] * fShade) * 255);
+                    out[oi + 3] = Math.round(clamp01(a * wv * aDrape) * 255);
+                } else {
+                    const tex = fx.texAmt || 0;
+                    const texShade = 1 + gr * tex * .48;
+                    const texAlpha = clamp01(1 - tex * .52 * (1 - smooth(-.8, .45, gr)));
+                    const foldLit = Math.max(.35, Math.min(1.55, 1 + fold * fx.foldAmt * .75));
+                    const lit = foldLit * texShade;
+                    let r = dispR[bi], g = dispG[bi], b = dispB[bi];
+                    if (fx.mode === 'felt') {
+                        r = clamp01(r * lit);
+                        g = clamp01(g * lit);
+                        b = clamp01(b * lit);
+                    } else {
+                        if (lit < 1) {
+                            const d = 1 - lit;
+                            r = clamp01(r * (1 - d * .68));
+                            g = clamp01(g * (1 - d * .84));
+                            b = clamp01(b * (1 - d * 1.0));
+                        } else {
+                            const hi = (lit - 1) * .85;
+                            r = clamp01(r + (1 - r) * hi * .85);
+                            g = clamp01(g + (.97 - g) * hi * .75);
+                            b = clamp01(b + (.85 - b) * hi * .55);
+                        }
+                    }
+                    out[oi] = Math.round(r * 255);
+                    out[oi + 1] = Math.round(g * 255);
+                    out[oi + 2] = Math.round(b * 255);
+                    out[oi + 3] = Math.round(clamp01(a * texAlpha * aDrape) * 255);
+                }
+            }
+        }
+        octx.putImageData(outImg, 0, 0);
+        face._plqBakeKey = fullKey;
+        face.classList.add('has-baked-title');
+    }
     // Every remote image lives under the repo's Assets/ folder and goes through cdnize (02), so a
     // CDN_PINS bump covers all of it.
     const ASSET_ROOT = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/';
@@ -4598,8 +5055,10 @@ ${diamondCSS()}
 
                     #bbgl-panel.bbgl-mode-page .bbgl-month-header {
                         padding-left: clamp(14px, calc(14px + 3px * var(--bbgl-page-t)), 17px);
-                        padding-right: clamp(16px, calc(16px + 16px * var(--bbgl-page-t)), 32px);
-                        gap: clamp(8px, calc(8px + 8px * var(--bbgl-page-t)), 16px);
+                        --bbgl-header-pad-r: clamp(16px, calc(16px + 16px * var(--bbgl-page-t)), 32px);
+                        padding-right: var(--bbgl-header-pad-r);
+                        --bbgl-header-gap: clamp(8px, calc(8px + 8px * var(--bbgl-page-t)), 16px);
+                        gap: var(--bbgl-header-gap);
                         padding-bottom: clamp(3px, calc(3px + 3px * var(--bbgl-page-t)), 6px);
                     }
 
@@ -5326,6 +5785,57 @@ ${diamondCSS()}
                         color: color-mix(in srgb, var(--bbgl-t-win-color) 45%, #eee9f2);
                     }
                     .bbgl-tooltip-emblem-tier { font-size: 9px; }
+
+                    /* The title drape's tooltip (achDrapeTooltipHTML()): the title on the board with each
+                       word's stat and tier, a rule, then the earned pair's next unlocks. */
+                    .bbgl-drape-tip {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: stretch;
+                        gap: 6px;
+                    }
+                    .bbgl-drape-tip-row {
+                        display: flex;
+                        gap: 14px;
+                        justify-content: center;
+                    }
+                    .bbgl-drape-tip-head {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        gap: 1px;
+                    }
+                    .bbgl-drape-tip-the {
+                        font: 10px/1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        color: #cfc7b4;
+                    }
+                    .bbgl-drape-tip-title {
+                        font: 23px/1.1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        color: #f2ecd8;
+                        white-space: nowrap;
+                    }
+                    .bbgl-drape-tip-caption {
+                        font: 9px/1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        letter-spacing: .04em;
+                        text-transform: uppercase;
+                        color: #a9a39a;
+                        text-align: center;
+                    }
+                    .bbgl-drape-tip .bbgl-tooltip-emblem .bbgl-stat-emblem {
+                        width: 39px;
+                        height: 26px;
+                    }
+                    .bbgl-drape-tip-note {
+                        max-width: 190px;
+                        margin: 2px auto 0;
+                        font: italic 9.5px/1.3 Arial, sans-serif;
+                        color: #a9a39a;
+                        text-align: center;
+                    }
+                    .bbgl-drape-tip-rule {
+                        height: 1px;
+                        background: rgba(255, 255, 255, .18);
+                    }
 
                     /* Starts below the corner buttons' row (.bbgl-level-card-btns), so it keeps the
                        card's full width. */
@@ -8205,8 +8715,10 @@ ${diamondCSS()}
                         display: flex;
                         justify-content: space-between;
                         align-items: center;
-                        padding: 4px 8px 0 12px;
-                        gap: 8px;
+                        --bbgl-header-pad-r: 8px;
+                        padding: 4px var(--bbgl-header-pad-r) 0 12px;
+                        --bbgl-header-gap: 8px;
+                        gap: var(--bbgl-header-gap);
                         position: relative;
                         /* Sits a fixed gap above the top of the level bar's tube in every mode. The wrapper
                            stacks this row on its bottom edge, where the tube sits too (both over the
@@ -8218,7 +8730,8 @@ ${diamondCSS()}
                     }
 
                     #bbgl-panel.bbgl-expanded .bbgl-month-header {
-                        gap: clamp(6px, calc(6px + 6px * var(--bbgl-dock-t)), 12px);
+                        --bbgl-header-gap: clamp(6px, calc(6px + 6px * var(--bbgl-dock-t)), 12px);
+                        gap: var(--bbgl-header-gap);
                     }
 
                     .arrow-btn {
@@ -8227,7 +8740,7 @@ ${diamondCSS()}
                         color: #fff;
                         font-size: 18px;
                         cursor: pointer;
-                        padding: 0 5px;
+                        padding: 0 var(--bbgl-arrow-pad, 5px);
                         font-weight: 700;
                         user-select: none;
                         line-height: 1;
@@ -8815,6 +9328,10 @@ ${diamondCSS()}
                     /* The paper. Its lettering is sized in container units so one character limit
                        (NOTE_MAX_CHARS, 07-section-vi-ui.js) fits the note at every cell size. Shared
                        with the header button, the drag ghost and the editor's preview. */
+                    #bbgl-panel {
+                        --bbgl-marker-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M9 10C15 15 24 23 31 31' stroke-width='6'/%3E%3Cpath d='M11 11C17 17 23 22 30 29' stroke-width='3' stroke-opacity='.6'/%3E%3Cpath d='M30 9C24 16 16 24 10 31' stroke-width='5.5'/%3E%3Cpath d='M28 11C22 17 17 23 11 29' stroke-width='2.5' stroke-opacity='.6'/%3E%3C/svg%3E");
+                    }
+
                     .bbgl-note-paper {
                         container-type: size;
                         position: relative;
@@ -8881,13 +9398,35 @@ ${diamondCSS()}
                         filter: drop-shadow(0 0 .5px #d64040) drop-shadow(0 0 .5px #d64040) drop-shadow(-2px 4px 5px rgba(0, 0, 0, .4));
                     }
 
-                    #bbgl-panel.bbgl-note-clearing .bbgl-custom-note::after {
-                        content: '✕';
+                    /* Clearing: each note dimmed by a dark layer cut to the paper's own shape (the note art
+                       as its mask), with the cross centred on the paper (8-98% across, 10-96% down) over it. */
+                    #bbgl-panel.bbgl-note-clearing .bbgl-custom-note::before {
+                        content: '';
                         position: absolute;
-                        top: 9%;
-                        right: 5%;
-                        font: 700 26cqw/1 Arial, sans-serif;
-                        color: #d64040;
+                        inset: 0;
+                        z-index: 2;
+                        background: rgba(10, 6, 14, .55);
+                        -webkit-mask: url('${ASSETS.CUSTOM_NOTE}') no-repeat center / 100% 100%;
+                        mask: url('${ASSETS.CUSTOM_NOTE}') no-repeat center / 100% 100%;
+                        pointer-events: none;
+                    }
+
+                    /* A red marker X (--bbgl-marker-x, on #bbgl-panel), drawn on like the note's own
+                       handwriting. */
+                    #bbgl-panel.bbgl-note-clearing .bbgl-custom-note::after {
+                        content: '';
+                        position: absolute;
+                        left: 53%;
+                        top: 53%;
+                        z-index: 3;
+                        width: 58cqw;
+                        height: 58cqw;
+                        transform: translate(-50%, -50%) rotate(-3deg);
+                        background: #d8262b;
+                        -webkit-mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55));
+                        pointer-events: none;
                     }
 
                     /* The day under a note being dragged out of the header. */
@@ -8910,37 +9449,62 @@ ${diamondCSS()}
                     /* The month arrows as one flex item running the header's full height, so the note
                        tools can sit at its top, centred over the pair. The arrows keep their own
                        flex-end, and gap: inherit keeps them as far apart as the header's gap had them. */
+                    /* The note's edges sit 75% of the way out along each arrow, from its middle to its
+                       outer end: a quarter of a button (50% - gap / 2 wide) in from each end of the pair, so
+                       its visible width is 75% + gap / 4. Shifted left only if the clear button would come
+                       within 3px of the header's edge: its reach past the note is .4594 of that width (.44
+                       of the note box, which is the width / .9578), so it overhangs the pair by
+                       21.955% + .2399 * gap. */
                     .bbgl-month-nav {
+                        --bbgl-arrow-pad: 5px;
+                        --bbgl-arrow-gap: var(--bbgl-header-gap, 8px);
                         position: relative;
                         display: flex;
                         align-self: stretch;
-                        gap: inherit;
+                        gap: var(--bbgl-arrow-gap);
+                        transform: translateX(min(0px, calc(var(--bbgl-header-pad-r, 8px) - 3px - 21.955% - var(--bbgl-arrow-gap) * .2399)));
                     }
 
                     /* Note button at the top centre of the header, Delete standing in the margin on its right,
                        so nothing moves when Delete shows or hides. --bbgl-note-top is measured from the month
                        header's 4px top padding. Out of flow, so the header's layout is unchanged. */
+                    /* Spans 75% of the way out along each arrow (see .bbgl-month-nav).
+                       An inline-size container, so the note (square, so the art keeps its proportions) and
+                       the clear button size from 100cqw. */
                     .bbgl-note-tools {
-                        --bbgl-note-btn: 29px;
                         --bbgl-note-top: -2px;
                         position: absolute;
                         top: var(--bbgl-note-top);
-                        left: 50%;
-                        /* Shifted left a little (a quarter of the clear button's .14 gap + .3 width reach);
-                           the button rides along at the same gap. */
-                        transform: translateX(calc(-50% - var(--bbgl-note-btn) * .12));
+                        left: calc(12.5% - var(--bbgl-arrow-gap) / 8);
+                        width: calc(75% + var(--bbgl-arrow-gap) / 4);
+                        container-type: inline-size;
                         z-index: 12;
                         display: flex;
                     }
 
+                    /* Matched on the paper's visible corners, not its box: tilted -4deg, the paper (8-98%
+                       across, 10-96% down the art) spans 5.31-101.09% of the box's width, 95.78% of it. So the
+                       box is the pair's width / .9578, pulled left by the 5.31% before the paper starts. */
+                    .bbgl-note-tools > * {
+                        --bbgl-note-btn: calc(100cqw / .9578);
+                    }
+
+                    .bbgl-note-tools > .bbgl-note-btn {
+                        margin-left: calc(var(--bbgl-note-btn) * -.0531);
+                    }
+
                     #bbgl-panel.bbgl-expanded .bbgl-note-tools {
-                        --bbgl-note-btn: clamp(35px, calc(35px + 13px * var(--bbgl-dock-t)), 48px);
                         --bbgl-note-top: 3px;
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-note-tools {
-                        --bbgl-note-btn: clamp(37px, calc(37px + 15px * var(--bbgl-page-t)), 52px);
                         --bbgl-note-top: clamp(3px, calc(3px + 7px * var(--bbgl-page-t)), 10px);
+                    }
+
+                    /* Compact: smaller arrow padding and its own gap between the arrows. */
+                    #bbgl-panel.bbgl-compact .bbgl-month-nav {
+                        --bbgl-arrow-pad: 3px;
+                        --bbgl-arrow-gap: 9px;
                     }
 
                     .bbgl-note-btn {
@@ -8983,8 +9547,9 @@ ${diamondCSS()}
                         opacity: .35;
                     }
 
-                    /* A small upright rounded rectangle with a red cross, standing a little clear of the note's right side.
-                       Turns solid red while clearing is engaged. */
+                    /* A small upright dark-metal plate with the same red marker X as the notes, standing a
+                       little clear of the note's right side. Lights up red while clearing is engaged. The
+                       ✕ in the markup is hidden (font-size 0); the X is the plate's ::before. */
                     .bbgl-note-clear-btn {
                         position: absolute;
                         left: calc(100% + var(--bbgl-note-btn) * .14);
@@ -8994,30 +9559,42 @@ ${diamondCSS()}
                         justify-content: center;
                         box-sizing: border-box;
                         width: calc(var(--bbgl-note-btn) * .3);
-                        height: calc(var(--bbgl-note-btn) * .48);
+                        height: calc(var(--bbgl-note-btn) * .58);
                         border-radius: calc(var(--bbgl-note-btn) * .07);
-                        border: 1px solid rgba(255, 255, 255, .35);
-                        background: rgba(12, 12, 12, .78);
-                        box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
-                        color: #ff4d4d;
-                        font: 700 calc(var(--bbgl-note-btn) * .23)/1 sans-serif;
+                        border: 1px solid rgba(255, 255, 255, .16);
+                        background: linear-gradient(180deg, #3b3e44 0%, #24262a 48%, #17181b 100%);
+                        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .65), 0 2px 3px rgba(0, 0, 0, .7);
+                        color: #e0393d;
+                        font-size: 0;
                         cursor: pointer;
                         user-select: none;
                         -webkit-user-select: none;
-                        transition: background .15s, border-color .15s, color .15s;
+                        transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+                    }
+
+                    .bbgl-note-clear-btn::before {
+                        content: '';
+                        width: 78%;
+                        aspect-ratio: 1;
+                        background: currentColor;
+                        -webkit-mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6));
                     }
 
                     @media (hover: hover) {
                         .bbgl-note-clear-btn:hover {
-                            border-color: rgba(255, 110, 110, .85);
-                            color: #ff7070;
+                            border-color: rgba(169, 123, 255, .75);
+                            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .65), 0 2px 3px rgba(0, 0, 0, .7), 0 0 5px rgba(169, 123, 255, .45);
+                            color: #ff5156;
                         }
                     }
 
                     .bbgl-note-clear-btn.is-engaged {
-                        background: #c62828;
-                        border-color: #ff8a8a;
-                        color: #fff;
+                        border-color: rgba(255, 150, 150, .8);
+                        background: linear-gradient(180deg, #e04444 0%, #b52222 50%, #7d1313 100%);
+                        box-shadow: inset 0 1px 0 rgba(255, 210, 210, .45), inset 0 -1px 0 rgba(60, 0, 0, .6), 0 0 7px rgba(255, 60, 60, .6);
+                        color: #fff3f3;
                     }
 
                     .bbgl-note-clear-btn.is-empty {
@@ -10224,6 +10801,18 @@ ${diamondCSS()}
                         pointer-events: none;
                     }
                     [style*="--bbgl-gain-from"] > .bbgl-exp-gain { display: block; }
+                    /* A1 and A2 gain in the weekly bar's lit tube colours (bbc-gL, bbc-oL in 07) rather than a
+                       brightened copy of the fill, matched in the harness through the level tube's glass. */
+                    #bbgl-panel[data-atrophy="1"] #bbgl-level-fill > .bbgl-exp-gain,
+                    #bbgl-gym-level-container[data-atrophy="1"] #bbgl-gym-level-fill > .bbgl-exp-gain {
+                        ${sheenFill(['#094a15', '#1e8628', '#38a63e', '#56b848', '#70c454'], '110, 210, 90', 0)}
+                        filter: none;
+                    }
+                    #bbgl-panel[data-atrophy="2"] #bbgl-level-fill > .bbgl-exp-gain,
+                    #bbgl-gym-level-container[data-atrophy="2"] #bbgl-gym-level-fill > .bbgl-exp-gain {
+                        ${sheenFill(['#5a3204', '#c07a0c', '#f5b020', '#ffc830', '#ffdc50'], '255, 200, 60', 0)}
+                        filter: none;
+                    }
                     .bbgl-exp-gain,
                     .bbgl-exp-gain::before { background-blend-mode: inherit; }
 
@@ -10582,7 +11171,7 @@ ${diamondCSS()}
                     #bbgl-gym-level-container[data-atrophy="1"] #bbgl-gym-level-fill,
                     #bbgl-panel[data-atrophy="1"] #bbgl-level-fill::before,
                     #bbgl-gym-level-container[data-atrophy="1"] #bbgl-gym-level-fill::before {
-                        ${sheenFill(['#04120a', '#123d1d', '#1f7a32', '#3ccf55', '#7dff8f'], '220, 255, 226')}
+                        ${sheenFill(['#000802', '#002207', '#004713', '#005c1a', '#106a24'], '50, 170, 40')}
                     }
 
                     /* ─── Level Bar — A2: Gold ──────────────────────────── */
@@ -10601,12 +11190,16 @@ ${diamondCSS()}
                         margin-bottom: clamp(7px, calc(7px + 2px * var(--bbgl-page-t)), 9px);
                     }
 
-                    /* Gold sheen from the valve's gold ramp (valveMetalVars.gold). */
+                    /* A1 and A2 rest on the weekly bar's unlit tubes (bbc-gD, bbc-oD in 07) and charge in
+                       their lit colours, so the two bars read as the same liquid. Matched by eye in the harness
+                       through each bar's glass: this tube's reflection lays a cool grey over the top of the fill,
+                       so the ramps run deeper and the highlight (hi) is the liquid's own colour, not white,
+                       which keeps that wash tinted. Gold leans orange to cancel the glass's cool cast. */
                     #bbgl-panel[data-atrophy="2"] #bbgl-level-fill,
                     #bbgl-gym-level-container[data-atrophy="2"] #bbgl-gym-level-fill,
                     #bbgl-panel[data-atrophy="2"] #bbgl-level-fill::before,
                     #bbgl-gym-level-container[data-atrophy="2"] #bbgl-gym-level-fill::before {
-                        ${sheenFill(['#2a1405', '#5f350b', '#9d6318', '#d99a36', '#f3c860'], '255, 245, 214', .16, 1.5)}
+                        ${sheenFill(['#1a0b01', '#4a2603', '#8a4f08', '#c07210', '#d4841a'], '255, 145, 25', FILL_DIM, 1.5)}
                     }
 
 
@@ -12100,7 +12693,8 @@ ${diamondCSS()}
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-month-header {
                         padding-left: 12px;
-                        padding-right: clamp(10px, calc(10px + 6px * var(--bbgl-dock-t)), 16px);
+                        --bbgl-header-pad-r: clamp(10px, calc(10px + 6px * var(--bbgl-dock-t)), 16px);
+                        padding-right: var(--bbgl-header-pad-r);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .day-num {
@@ -13521,11 +14115,10 @@ ${diamondCSS()}
                     }
 
                     /* Gold's crown: its sides are thin finials, so it can run nearly to the board's
-                       edges, and it sits a little higher off the board's bottom. */
+                       edges. Same height as every other emblem. */
                     .bbgl-title-card[data-rank-finish="gold"] .bbgl-title-card-rank {
                         box-sizing: border-box;
                         width: calc(100% - 3px);
-                        padding-bottom: 5px;
                     }
 
                     .bbgl-title-card-rank-label,
@@ -13571,7 +14164,7 @@ ${diamondCSS()}
                         transform: none;
                         flex: 0 0 auto;
                         font-family: Georgia, 'Times New Roman', serif;
-                        font-size: min(10cqw, 17cqh);
+                        font-size: min(8cqw, 12cqh);
                         font-style: italic;
                         font-weight: 500;
                         line-height: 1;
@@ -13600,14 +14193,14 @@ ${diamondCSS()}
                         isolation: isolate;
                         display: flex;
                         flex-direction: column;
-                        gap: 1.25cqh;
+                        gap: .5cqh;
                         align-items: center;
                         justify-content: center;
                         width: 100%;
                         height: 100%;
                         min-width: 0;
                         min-height: 0;
-                        padding: 10cqh 19% 17cqh;
+                        padding: 10cqh 13% 6cqh;
                         box-sizing: border-box;
                     }
 
@@ -13638,19 +14231,19 @@ ${diamondCSS()}
                     .bbgl-title-card-value .bbgl-lvl-title.bbgl-titles-title {
                         display: block;
                         max-width: 100%;
-                        font-size: min(15cqw, 27cqh);
-                        line-height: 1.1;
+                        font-size: min(18cqw, 28cqh);
+                        line-height: .95;
                         overflow-wrap: normal;
                         word-break: keep-all;
                         white-space: normal;
                     }
 
                     .bbgl-title-card-value .bbgl-titles-title:has(.bbgl-title-word.is-long) {
-                        font-size: min(12cqw, 24cqh);
+                        font-size: min(14.5cqw, 26cqh);
                     }
 
                     .bbgl-title-card-value .bbgl-titles-title:has(.bbgl-title-word.is-very-long) {
-                        font-size: min(10.25cqw, 22cqh);
+                        font-size: min(12.5cqw, 24cqh);
                     }
 
                     .bbgl-title-card-sign-face .bbgl-title-word {
@@ -13916,7 +14509,6 @@ ${diamondCSS()}
                         top: var(--bbgl-t-titles-y, -20px);
                         transform: translate(-50%, -50%);
                         pointer-events: auto;
-                        cursor: help;
                         white-space: nowrap;
                         text-align: center;
                         font-family: 'Fjalla One', 'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -14026,7 +14618,7 @@ ${diamondCSS()}
                         position: relative;
                         display: block;
                         isolation: isolate;
-                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1)) scaleX(var(--rank-name-sx, 1));
+                        transform: translateY(calc(var(--rank-name-shift, 0px) + var(--rank-name-nudge, 0px))) scale(var(--rank-name-k, 1)) scaleX(var(--rank-name-sx, 1));
                     }
 
                     /* Its share (--rank-name-hk) of the reference box layoutRankBarCenter() (07-section-vi-ui.js) sizes;
@@ -14144,7 +14736,6 @@ ${diamondCSS()}
                         transform: translateX(-50%);
                         background: none;
                         box-shadow: none;
-                        cursor: help;
                         pointer-events: auto;
                         line-height: var(--bbgl-t-knob-lh, 1);
                         text-align: center;
@@ -14362,7 +14953,6 @@ ${diamondCSS()}
                         line-height: 1;
                         text-align: center;
                         white-space: nowrap;
-                        cursor: help;
                     }
 
                     /* Two rows of 5 — stacked and centred. Flex (not grid) because a grid's column
@@ -14487,9 +15077,6 @@ ${diamondCSS()}
                         cursor: pointer;
                     }
 
-                    .bbgl-title-star.is-locked {
-                        cursor: help;
-                    }
 
                     body:not(.is-touch-device) .bbgl-title-star.is-unlocked:hover .bbgl-title-star-fill svg path {
                         filter:
@@ -16408,7 +16995,7 @@ ${TITLE_PLAQUE_CSS}
             const link = document.createElement('link');
             link.id = 'bbgl-fonts';
             link.rel = 'stylesheet';
-            link.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;700&family=Chakra+Petch:wght@600&family=Dancing+Script:wght@700&family=Fjalla+One&family=Inconsolata:wght@400;500;600;700&family=Neonderthaw&family=Orbitron:wght@300;500;600;700;900&family=Patrick+Hand&family=Roboto+Mono:wght@400;500;700&family=VT323&display=swap';
+            link.href = 'https://fonts.googleapis.com/css2?family=Audiowide&family=Barlow+Condensed:wght@400;500;700&family=Chakra+Petch:wght@600&family=Dancing+Script:wght@700&family=Fjalla+One&family=Pirata+One&family=Inconsolata:wght@400;500;600;700&family=Neonderthaw&family=Orbitron:wght@300;500;600;700;900&family=Patrick+Hand&family=Rock+Salt&family=Roboto+Mono:wght@400;500;700&family=Rye&family=VT323&display=swap';
             root.appendChild(link);
         }
         const style = document.createElement('style');
@@ -20253,6 +20840,8 @@ const RANK_TEXT_SIZE = {
 const RANK_TEXT_BOX = 125;
 const RANK_TEXT_BASELINE = 99;
 const RANK_TEXT_LIFT = { 'R1T1-DrCl': .184 };
+// A last per-name nudge in px, after the layout pass (- is up).
+const RANK_TEXT_NUDGE = { 'R3T1-HaStCl': -1, 'R3T2-FoPuCl': -1, 'R3T3-VaSuCl': -1 };
 // Visual size tweaks, scaled about the baseline so layout and baselines don't move.
 const RANK_TEXT_SCALE = { 'R4T2-ScFiCl': 1.06 };
 // How far long names may narrow (height kept) before the bar shrinks any name: layoutRankBarCenter()
@@ -20284,7 +20873,7 @@ function achRankNameArtHTML(name, under = '') {
     const [w, h, top] = RANK_TEXT_SIZE[name];
     const k = RANK_TEXT_SCALE[name];
     const src = rankArtSrc(name + '-txt');
-    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}');--rank-name-hk:${(h / RANK_TEXT_BOX).toFixed(4)}${k ? `;--rank-name-k:${k};transform-origin:50% ${((RANK_TEXT_BASELINE - top) / h * 100).toFixed(1)}%` : ''}">${under}` +
+    return `<span class="bbgl-rank-name-art"${rankNameMetricsAttrs(name)} style="--rank-name:url('${src}');--rank-name-hk:${(h / RANK_TEXT_BOX).toFixed(4)}${RANK_TEXT_NUDGE[name] ? `;--rank-name-nudge:${RANK_TEXT_NUDGE[name]}px` : ''}${k ? `;--rank-name-k:${k};transform-origin:50% ${((RANK_TEXT_BASELINE - top) / h * 100).toFixed(1)}%` : ''}">${under}` +
         `<img class="bbgl-rank-name-img" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false"></span>`;
 }
 
@@ -20378,12 +20967,15 @@ function achCurrentRankPlaqueData(atrophy, level) {
 
 // data-sign-stage is the progressive plaque step (titlePlaqueStage(), 03-section-ii-utils.js). The
 // step's cloth lighting is built on first use (ensurePlaqueArt, 04-section-iii-plaque.js).
-function achTitleIdentityHTML(currentRank, titleValue, labelExtra = '') {
+// `drapeTip`: the drape gets its title-data tooltip (achDrapeTooltipHTML()); off for the copy inside
+// the level-bar tooltip.
+function achTitleIdentityHTML(currentRank, titleValue, labelExtra = '', drapeTip = false) {
     const stage = getLivePlaqueStage();
     ensurePlaqueArt(stage);
+    const tip = drapeTip ? ` data-tooltip="${achEsc(achDrapeTooltipHTML())}"` : '';
     return `<div class="bbgl-titles-center">` +
         `<div class="bbgl-title-card is-progressive" data-sign-stage="${stage}" data-rank-finish="${currentRank.finish}" data-rank-material="${currentRank.material}">` +
-        `<div class="bbgl-title-card-sign"><div class="bbgl-title-card-sign-face">` +
+        `<div class="bbgl-title-card-sign"${tip}><div class="bbgl-title-card-sign-face">` +
         `<span class="bbgl-title-card-title-label">The${labelExtra}</span><span class="bbgl-title-card-value">${titleValue}</span>` +
         `</div></div><div class="bbgl-title-card-connector" aria-hidden="true"></div>` +
         `<div class="bbgl-title-card-rank"><span class="bbgl-title-card-rank-label">Rank</span>${currentRank.html}</div>` +
@@ -20439,6 +21031,26 @@ function achRankTrackHTML(level, pct) {
     return `<div class="bbgl-tooltip-rank-progress is-ticked"><div class="bbgl-rank-track-head"><span>Lv ${start}</span><span class="bbgl-tooltip-rank-caption">Progress to next rank</span><span>Lv ${end}</span></div>` +
         `<div class="bbgl-tooltip-rank-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="${start}" aria-valuemax="${end}" aria-valuenow="${(level + pct / 100).toFixed(2)}" style="${grid}">${cells}</div>` +
         `<div class="bbgl-rank-tick-labels" style="${grid}">${labels}</div></div>`;
+}
+
+// The drape's tooltip. Top: the title on the board (follows a custom pick). Under a rule: the next
+// unlock for each of the earned pair (the two best stats, resolveStatTitleSelection()'s earned order,
+// whatever title is showing), adjective stat first as the title reads. Short of a pair (one or no stat unlocked), the rest come from the most E spent.
+function achDrapeTooltipHTML() {
+    const eByStat = getLiveStatTitleE();
+    const sel = getLiveStatTitleSelection();
+    const phases = statTitlePhases(eByStat);
+    const parts = composeStatTitleParts(sel) || [];
+    const head = parts.map(p => achEsc(p.text)).join(' ');
+    const ranked = rankTitleStats(phases, userConfig.titleAutoReached, eByStat);
+    const byE = STAT_KEYS.slice().sort((a, b) => (eByStat[b] || 0) - (eByStat[a] || 0));
+    const pair = ranked.concat(byE.filter(k => !ranked.includes(k))).slice(0, 2);
+    const next = [pair[1], pair[0]].map(k => achTooltipStatEmblemHTML(k, phases[k] ?? -1, eByStat[k] || 0)).join('');
+    return `<div class="bbgl-drape-tip"><div class="bbgl-drape-tip-head"><span class="bbgl-drape-tip-the">The</span>` +
+        `<span class="bbgl-drape-tip-title">${head}</span></div>` +
+        `<div class="bbgl-drape-tip-rule"></div><span class="bbgl-drape-tip-caption">Progress to next title</span>` +
+        `<div class="bbgl-drape-tip-row">${next}</div>` +
+        `<span class="bbgl-drape-tip-note">Your title comes from the two stats you've trained most since you started using the Gym Log.</span></div>`;
 }
 
 // The level-bar tooltip's per-stat emblem: the in-progress tier (the one right after the highest
@@ -20674,7 +21286,7 @@ function achBuildPageTitles() {
     const side = (a, b) => `<div class="bbgl-tb-emblems"><div class="bbgl-tb-groups">${titleBlockHTML(a)}${titleBlockHTML(b)}</div></div>`;
 
     const { titleValue, labelExtra } = achTitleCardTitleParts(sel, pending);
-    const head = achTitleIdentityHTML(currentRank, titleValue, labelExtra);
+    const head = achTitleIdentityHTML(currentRank, titleValue, labelExtra, true);
 
     // Engraved rank scale: no shared backing plate. The thin groove is cut directly into the panel;
     // the live level rides the channel as the low-profile slider knob. rankBarProgressCSS()
@@ -22554,7 +23166,6 @@ const BestGymController = {
         `<linearGradient id="bbc-cast-shoulder" x1="0" y1="0" x2="0" y2="1">${CAST_SHOULDER_STOPS}</linearGradient>` +
         `<linearGradient id="bbc-term" x1="0" y1="${CAP_PAD_Y}" x2="0" y2="${CAP_PAD_Y + CAP_SLOT_H}" gradientUnits="userSpaceOnUse">` +
         BAR_TERMINAL_STOPS + `</linearGradient>` +
-        `<linearGradient id="bbc-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".65"/><stop offset=".23" stop-color="#fff" stop-opacity=".28"/><stop offset=".38" stop-color="#fff" stop-opacity=".06"/><stop offset=".7" stop-color="#000" stop-opacity=".15"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>` +
         `<linearGradient id="bbc-tube-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".48"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".23" stop-color="#fff" stop-opacity=".58"/><stop offset=".3" stop-color="#fff" stop-opacity=".32"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".58" stop-color="#000" stop-opacity=".08"/><stop offset=".76" stop-color="#000" stop-opacity=".22"/><stop offset=".9" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>` +
         `<linearGradient id="bbc-glass-highlight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity=".52"/><stop offset=".7" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
         `<linearGradient id="bbc-recess-shadow" x1="0" y1="0" x2="0" y2="1">` +
@@ -22568,11 +23179,11 @@ const BestGymController = {
         `<stop offset="0" stop-color="#008844"/><stop offset=".33" stop-color="#66bb22"/>` +
         `<stop offset=".66" stop-color="#00cc88"/><stop offset="1" stop-color="#44aa00"/></linearGradient>` +
         `<linearGradient id="bbc-oD" x1="0" y1="1" x2="1" y2="0">` +
-        `<stop offset="0" stop-color="#886600"/><stop offset=".33" stop-color="#aa7700"/>` +
-        `<stop offset=".66" stop-color="#ddbb66"/><stop offset="1" stop-color="#774400"/></linearGradient>` +
+        `<stop offset="0" stop-color="#6e4a0c"/><stop offset=".33" stop-color="#946618"/>` +
+        `<stop offset=".66" stop-color="#c9a14a"/><stop offset="1" stop-color="#5a3606"/></linearGradient>` +
         `<linearGradient id="bbc-oL" x1="0" y1="1" x2="1" y2="0">` +
-        `<stop offset="0" stop-color="#ffcc00"/><stop offset=".33" stop-color="#ffdd44"/>` +
-        `<stop offset=".66" stop-color="#fff8cc"/><stop offset="1" stop-color="#cc8800"/></linearGradient>` +
+        `<stop offset="0" stop-color="#f5b000"/><stop offset=".33" stop-color="#ffc832"/>` +
+        `<stop offset=".66" stop-color="#ffe9b0"/><stop offset="1" stop-color="#c07400"/></linearGradient>` +
         `<linearGradient id="bbc-dD" x1="0" y1="1" x2="1" y2="0">` +
         `<stop offset="0" stop-color="#882299"/><stop offset=".33" stop-color="#3366aa"/>` +
         `<stop offset=".66" stop-color="#339966"/><stop offset="1" stop-color="#993366"/></linearGradient>` +
@@ -22584,10 +23195,24 @@ const BestGymController = {
         `<feComponentTransfer result="blur"><feFuncA type="linear" slope=".85"/></feComponentTransfer>` +
         `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
         `</filter>` +
-        `<linearGradient id="bbc-s" x1="0" y1="0" x2="0" y2="1">` +
-        `<stop offset="0" stop-color="#1e1e1e"/><stop offset=".35" stop-color="#484848"/>` +
-        `<stop offset=".5" stop-color="#686868"/><stop offset=".65" stop-color="#484848"/>` +
-        `<stop offset="1" stop-color="#161616"/></linearGradient>` +
+        // Gold stands out over green: a wider, fuller glow.
+        `<filter id="bbc-tube-glow-gold" x="-10%" y="-35%" width="120%" height="170%" color-interpolation-filters="sRGB">` +
+        `<feGaussianBlur stdDeviation="2.8 6.5"/>` +
+        `<feComponentTransfer result="blur"><feFuncA type="linear" slope="1.8"/></feComponentTransfer>` +
+        `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+        `</filter>` +
+        // Gold's halo, drawn over the plates so it bleeds past the window's top and bottom as well as its ends.
+        `<filter id="bbc-gold-halo" x="-40%" y="-250%" width="180%" height="600%" color-interpolation-filters="sRGB">` +
+        `<feGaussianBlur stdDeviation="8 15"/>` +
+        `<feComponentTransfer><feFuncA type="linear" slope="1.6"/></feComponentTransfer></filter>` +
+        // Keeps the halo off the tube's own window (rows 34-66), so the fill keeps its colours under it.
+        `<linearGradient id="bbc-gold-halo-band" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">` +
+        `<stop offset=".3" stop-color="#fff"/><stop offset=".36" stop-color="#000"/><stop offset=".64" stop-color="#000"/><stop offset=".7" stop-color="#fff"/></linearGradient>` +
+        `<mask id="bbc-gold-halo-mask" maskUnits="userSpaceOnUse" x="-1000" y="-100" width="5000" height="300"><rect x="-1000" y="-100" width="5000" height="300" fill="url(#bbc-gold-halo-band)"/></mask>` +
+        // Archived tubes: the A0 steel level fill, drawn like the other tubes (same glass and highlight).
+        `<linearGradient id="bbc-s" x1="0" y1="1" x2="1" y2="0">` +
+        `<stop offset="0" stop-color="#4d565d"/><stop offset=".33" stop-color="#545d64"/>` +
+        `<stop offset=".66" stop-color="#5a636b"/><stop offset="1" stop-color="#4f585f"/></linearGradient>` +
         `</defs>`;
 
     // Sweep overlay geometry (HTML, not SVG — see .bbgl-cap-sweep in CSS_STYLES for why). The
@@ -22703,13 +23328,11 @@ const BestGymController = {
             // Glow filter is safe to leave static — the sweep animation lives in the HTML overlay, not here.
             if (color) {
                 out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#0b0e0c"/>`;
-                if (lit && color !== 'silver') out += `<g filter="url(#bbc-tube-glow)">`;
+                if (lit && color !== 'silver') out += `<g filter="url(#bbc-tube-glow${color === 'gold' ? '-gold' : ''})">`;
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-${fillId})"/>`;
                 if (lit && color !== 'silver') out += `</g>`;
-                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#${color === 'silver' ? 'bbc-glass' : 'bbc-tube-glass'})"/>`;
-                if (color !== 'silver') {
-                    out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .19)}" width="${f(gw - 4)}" height="${f(fh * .055)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
-                }
+                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)"/>`;
+                out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .19)}" width="${f(gw - 4)}" height="${f(fh * .055)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
             } else {
                 out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#acc5c0" fill-opacity=".06" stroke="#a2bab3" stroke-opacity=".35" stroke-width="1"/>`;
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)" opacity=".65"/>`;
@@ -22730,7 +23353,8 @@ const BestGymController = {
                 out += `<rect x="${f(innerX)}" y="${by + 4}" width="1" height="${slotH - 8}" fill="#101310"/><path d="M${f(tx + 2)} ${by + 8}v${slotH - 16}" stroke="#b7bcb5" stroke-opacity=".28" stroke-width=".8"/>`;
             }
             if (lit && color && color !== 'silver') {
-                const bloom = { green: '#a5ff52', gold: '#ffda61', diamond: '#b7f3e2' }[color];
+                const bloom = { green: '#a5ff52', gold: '#ffbe45', diamond: '#b7f3e2' }[color];
+                if (color === 'gold') out += `<rect x="${f(gx + 2)}" y="38" width="${f(gw - 4)}" height="24" rx="3" ry="10" fill="${bloom}" opacity=".7" filter="url(#bbc-gold-halo)" mask="url(#bbc-gold-halo-mask)"/>`;
                 out += `<rect x="${f(gx + 1)}" y="32" width="${f(gw - 2)}" height="36" rx="3" ry="10" fill="${bloom}" opacity=".4" filter="url(#bbc-end-bloom)"/>`;
                 for (const edge of [gx + .5, gx + gw - .5]) {
                     out += `<ellipse cx="${f(edge)}" cy="50" rx="3" ry="24" fill="${bloom}" opacity="1" filter="url(#bbc-end-bloom)"/>`;
@@ -24082,8 +24706,9 @@ const BestGymController = {
         }
         const { capsules, isCompleted } = computeWeekCompletion(sl._dailyList, hjDaySet);
         if (isCompleted) tr.classList.add('track-polished');
-        // A finished week's unearned slots show as archived silver; completion is decided above.
-        const shown = _wk < getWeekKey(Formatter.dateLogical()) ? capsules.map(c => c || 'silver') : capsules;
+        // Display slots: days trained short of green show as steel, untrained slots stay empty glass.
+        // Completion is decided above from the real capsules.
+        const shown = isCompleted ? capsules : computeWeekCapsules(sl._dailyList, hjDaySet, true);
         tr.innerHTML = buildCapsuleBar(shown, isCompleted,isCompleted && userConfig.animations);
         anchor.appendChild(tr);
         addCenterTab(sl);
@@ -24203,6 +24828,8 @@ const BestGymController = {
         const { titleValue, labelExtra } = achTitleCardTitleParts(sel, pending);
         label.innerHTML = `The${labelExtra}`;
         value.innerHTML = titleValue;
+        const sign = page.querySelector('.bbgl-title-card-sign[data-tooltip]');
+        if (sign) sign.dataset.tooltip = achDrapeTooltipHTML();
         // Only the dev stage override can move this without new E (which fails the fingerprint
         // check above and rebuilds instead).
         const card = page.querySelector('.bbgl-title-card');
@@ -24803,15 +25430,135 @@ const BestGymController = {
     }
 
 
-    // Marks the plaque title's words that wrapped onto a later line, so CSS can drop just those a
-    // touch (relative offset, no layout change) without raising "The" or the first line. Also run on
-    // the level card's copy of the plaque (fillLevelCardTip()).
+    // Fits the plaque title to its line spans, bends its letters onto the drape (PLAQUE_FIT,
+    // PLAQUE_BEND, 04-section-iii-plaque.js), and bakes the title onto the face's overlay canvas against
+    // the real drape image (bakePlaqueTitle()). Measured with the bend switched off (is-measuring), in
+    // the face's own px (k undoes any scaling above the card). Skipped while the card isn't laid out.
+    function layoutPlaqueTitle(value) {
+        const face = value.closest('.bbgl-title-card-sign-face');
+        const words = Array.from(value.querySelectorAll('.bbgl-title-word'));
+        if (!face || !face.offsetWidth) return;
+        const fr = face.getBoundingClientRect();
+        const k = fr.width / face.offsetWidth || 1;
+        const items = [];
+        const addLabelEl = (el, textNodeOnly) => {
+            if (!el) return '';
+            let text = '', rect = null;
+            if (textNodeOnly) {
+                const tn = el.firstChild;
+                if (!tn || tn.nodeType !== 3 || !tn.nodeValue.trim()) return '';
+                text = tn.nodeValue.trim();
+                const rng = document.createRange();
+                rng.selectNodeContents(tn);
+                rect = rng.getBoundingClientRect();
+            } else {
+                text = el.textContent.trim();
+                if (!text) return '';
+                rect = el.getBoundingClientRect();
+            }
+            if (!rect || !(rect.width > 0 && rect.height > 0)) return '';
+            const cs = getComputedStyle(el);
+            const txt = cs.textTransform === 'uppercase' ? text.toUpperCase() : text;
+            items.push({
+                text: txt, isLabel: true,
+                cx: ((rect.left + rect.right) / 2 - fr.left) / k,
+                top: (rect.top - fr.top) / k,
+                bh: rect.height / k,
+                dx: 0, dy: 0, rot: 0, sx: 1, dim: 1, seed: 0,
+                fontStyle: cs.fontStyle, fontWeight: cs.fontWeight,
+                fontSize: parseFloat(cs.fontSize) || 12, fontFamily: cs.fontFamily
+            });
+            return txt;
+        };
+
+        const labelText = addLabelEl(face.querySelector('.bbgl-title-card-title-label'), true);
+        if (!words.length) {
+            const emptyText = addLabelEl(value.querySelector('.bbgl-title-card-empty'), false);
+            bakePlaqueTitle(face, items, `${labelText}|${emptyText}`);
+            return;
+        }
+
+        const short = value.classList.contains('is-short');
+        const lines = short ? [words] : [words.slice(0, 1), words.slice(1)];
+        const charsOf = line => line.flatMap(w => Array.from(w.children));
+        value.classList.add('is-measuring');
+        value.style.setProperty('--plq-fit', '1');
+        const span = chs => chs.length ? (chs[chs.length - 1].getBoundingClientRect().right - chs[0].getBoundingClientRect().left) / k : 0;
+        let fit = 1;
+        lines.forEach((line, i) => {
+            const w = span(charsOf(line));
+            const max = face.offsetWidth * (i === 0 ? PLAQUE_FIT.top : PLAQUE_FIT.bottom);
+            if (w > max) fit = Math.min(fit, max / w);
+        });
+        value.style.setProperty('--plq-fit', fit.toFixed(4));
+        const B = PLAQUE_BEND;
+        let seed = 1;
+        const keyParts = [labelText, fit.toFixed(4), short ? '1' : '0'];
+        lines.forEach((line, i) => {
+            const chs = charsOf(line);
+            if (!chs.length) return;
+            const rs = chs.map(c => c.getBoundingClientRect());
+            const left = rs[0].left, right = rs[rs.length - 1].right;
+            const mid = (left + right) / 2, half = Math.max(1, (right - left) / 2 / k);
+            const cs0 = getComputedStyle(chs[0]);
+            const fs0 = parseFloat(cs0.fontSize) || 14;
+            const upper = cs0.textTransform === 'uppercase';
+            const sag = (short ? B.sagShort : (i === 0 ? B.sagTop : B.sagBottom)) * fs0;
+            chs.forEach((c, j) => {
+                const r = rs[j];
+                const t = Math.max(-1, Math.min(1, ((r.left + r.right) / 2 - mid) / k / half));
+                const t2 = t * t;
+                const dx = -B.wrap * t * t2 * half;
+                const dy = sag * (1 - t2);
+                const rotRad = Math.atan2(-2 * sag * t, half);
+                const sx = 1 - 3 * B.wrap * t2;
+                const dim = 1 - B.dim * t2 * t2;
+                c.style.cssText = `--dx:${dx.toFixed(2)}px;--dy:${dy.toFixed(2)}px;` +
+                    `--rot:${(rotRad * 180 / Math.PI).toFixed(2)}deg;--sx:${sx.toFixed(3)};--dim:${dim.toFixed(3)}`;
+                const rawCh = c.textContent;
+                if (rawCh && rawCh.trim()) {
+                    const txt = upper ? rawCh.toUpperCase() : rawCh;
+                    items.push({
+                        text: txt, isLabel: false,
+                        cx: ((r.left + r.right) / 2 - fr.left) / k,
+                        top: (r.top - fr.top) / k,
+                        bh: r.height / k,
+                        dx, dy, rot: rotRad, sx, dim, seed: seed++,
+                        fontStyle: cs0.fontStyle, fontWeight: cs0.fontWeight,
+                        fontSize: fs0, fontFamily: cs0.fontFamily
+                    });
+                }
+            });
+            keyParts.push(chs.map(c => c.textContent).join(''));
+        });
+        value.classList.remove('is-measuring');
+        bakePlaqueTitle(face, items, keyParts.join('|'));
+    }
+
+    // Plaque title: each letter its own span, one word per line (the placeholder keeps one line), then
+    // fitted and bent by layoutPlaqueTitle(). Also run on the level card's copy (fillLevelCardTip()), and
+    // again once web fonts finish loading, since the fit depends on the font's real widths.
     function markTitleWrappedWords(root = document) {
+        if (!markTitleWrappedWords._fontHook && document.fonts && document.fonts.addEventListener) {
+            markTitleWrappedWords._fontHook = true;
+            document.fonts.addEventListener('loadingdone', () => {
+                document.querySelectorAll('.bbgl-title-card-sign-face').forEach(f => { f._plqBakeKey = ''; });
+                markTitleWrappedWords();
+            });
+        }
         root.querySelectorAll('.bbgl-title-card-value').forEach(value => {
             const words = value.querySelectorAll('.bbgl-title-word');
-            if (!words.length) return;
-            const firstTop = words[0].offsetTop;
-            words.forEach(w => w.classList.toggle('is-wrapped', w.offsetTop > firstTop + 1));
+            if (words.length) {
+                words.forEach(w => {
+                    if (!w.firstElementChild) w.innerHTML = Array.from(w.textContent).map(c => `<span class="bbgl-plq-ch">${c}</span>`).join('');
+                });
+                // The placeholder title (no title unlocked yet) keeps one line, sat a quarter of the way down
+                // toward the second line; every real title puts each word on its own line.
+                const short = value.textContent.trim() === `${STAT_TITLE_PLACEHOLDER.adj} ${STAT_TITLE_PLACEHOLDER.noun}`;
+                value.classList.toggle('is-short', short);
+                words.forEach((w, wi) => w.classList.toggle('is-wrapped', short || wi > 0));
+            }
+            layoutPlaqueTitle(value);
         });
     }
 
@@ -25710,15 +26457,22 @@ const BestGymController = {
                 }
                 if (showSidebar) {
                     syncSidebarState();
+                    if (sbReleaseFallback(SB_MOBILE, dom.sbMobile)) dom.sbMobile = null;
+                    if (sbReleaseFallback(SB_FLYOUT, dom.sbFlyout)) dom.sbFlyout = null;
+                    if (sbReleaseFallback(SB_DESKTOP, dom.sbDesktop)) {
+                        dom.sbDesktop = null;
+                        injectSidebarButton(SB_DESKTOP, false);
+                        dom.sbDesktop = document.getElementById(SB_DESKTOP.id);
+                    }
                     if (!dom.sbMobile || !dom.sbMobile.isConnected) {
-                        const mt = document.querySelector(SB_MOBILE.target);
+                        const mt = sbAnchorNode(SB_MOBILE);
                         if (mt) {
                             injectSidebarButton(SB_MOBILE, true);
                             dom.sbMobile = document.getElementById(SB_MOBILE.id);
                         }
                     }
                     if (!dom.sbFlyout || !dom.sbFlyout.isConnected) {
-                        const ft = document.querySelector(SB_FLYOUT.target);
+                        const ft = sbAnchorNode(SB_FLYOUT);
                         if (ft) {
                             injectSidebarButton(SB_FLYOUT, true);
                             dom.sbFlyout = document.getElementById(SB_FLYOUT.id);
@@ -25744,11 +26498,11 @@ const BestGymController = {
         if (!dom.sbMobile || !dom.sbMobile.isConnected) dom.sbMobile = document.getElementById(SB_MOBILE.id);
         if (!dom.sbFlyout || !dom.sbFlyout.isConnected) dom.sbFlyout = document.getElementById(SB_FLYOUT.id);
         if (showSidebar && (!dom.sbDesktop || !dom.sbMobile)) {
-            if (!dom.sbDesktopTarget || !dom.sbDesktopTarget.isConnected) dom.sbDesktopTarget = document.querySelector(SB_DESKTOP.target);
-            if (!dom.sbMobileTarget || !dom.sbMobileTarget.isConnected) dom.sbMobileTarget = document.querySelector(SB_MOBILE.target);
+            if (!dom.sbDesktopTarget || !dom.sbDesktopTarget.isConnected) dom.sbDesktopTarget = sbAnchorNode(SB_DESKTOP);
+            if (!dom.sbMobileTarget || !dom.sbMobileTarget.isConnected) dom.sbMobileTarget = sbAnchorNode(SB_MOBILE);
         }
         if (showSidebar && !dom.sbFlyout) {
-            if (!dom.sbFlyoutTarget || !dom.sbFlyoutTarget.isConnected) dom.sbFlyoutTarget = document.querySelector(SB_FLYOUT.target);
+            if (!dom.sbFlyoutTarget || !dom.sbFlyoutTarget.isConnected) dom.sbFlyoutTarget = sbAnchorNode(SB_FLYOUT);
         }
         const nb = dom.notesBtn;
         if (showFooter && nb && !mb) {
@@ -25801,6 +26555,7 @@ const BestGymController = {
     }
     const SB_DESKTOP = {
             target: '#nav-gym[class*="area-desktop"]',
+            fallback: '#nav-calendar[class*="area-desktop"]',
             container: 'area-desktop___vZLI8',
             link: 'desktopLink___SG2RU',
             row: 'area-row___iBD8N',
@@ -25808,6 +26563,7 @@ const BestGymController = {
         },
         SB_MOBILE = {
             target: '#nav-gym[class*="area-mobile"]:not(#fly-out-panel *)',
+            fallback: '#nav-calendar[class*="area-mobile"]:not(#fly-out-panel *)',
             container: 'area-mobile___sx8BQ',
             link: 'mobileLink___xTgRa sidebarMobileLink',
             row: 'area-row___iBD8N',
@@ -25816,6 +26572,7 @@ const BestGymController = {
         },
         SB_FLYOUT = {
             target: '#fly-out-panel [id="nav-gym"]',
+            fallback: '#fly-out-panel [id="nav-calendar"]',
             container: 'area-mobile___AK1cR notList___jrp60',
             link: 'link___tg6eQ mobileLink___NbSV4',
             row: 'areaRow___Eheay',
@@ -26250,6 +27007,29 @@ const BestGymController = {
         dom.bestGym = pill;
     }
 
+    // Where the Gym Log button goes: right after Torn's Gym button, or right before Calendar when Gym
+    // isn't in the sidebar (hospital, jail, travelling).
+    function sbAnchor(cfg) {
+        const gym = document.querySelector(cfg.target);
+        if (gym) return { node: gym, before: false };
+        const cal = document.querySelector(cfg.fallback);
+        return cal ? { node: cal, before: true } : null;
+    }
+    const sbAnchorNode = cfg => { const a = sbAnchor(cfg); return a ? a.node : null; };
+
+    // A button pinned above Calendar moves back under Gym once Gym is in the sidebar again. Returns
+    // true when it removed the button, so the caller re-injects it.
+    function sbReleaseFallback(cfg, el) {
+        if (!el || !el.isConnected || !document.querySelector(cfg.target)) return false;
+        const slot = el.closest('.swiper-slide') || el;
+        const prev = slot.previousElementSibling;
+        const gymSlot = document.querySelector(cfg.target);
+        const gymHost = gymSlot.closest('.swiper-slide') || gymSlot;
+        if (prev === gymHost) return false;
+        slot.remove();
+        return true;
+    }
+
     function injectSidebarButton(cfg, mob) {
         if (document.getElementById(cfg.id)) return;
         const c = document.createElement('div');
@@ -26285,7 +27065,8 @@ const BestGymController = {
         });
         r.appendChild(l);
         c.appendChild(r);
-        document.querySelectorAll(cfg.target).forEach(n => {
+        const anchor = sbAnchor(cfg);
+        (anchor ? [anchor.node] : []).forEach(n => {
             const _liveContainer = Array.from(n.classList).filter(cl => !cl.startsWith('active___') && !cl.startsWith('attention___')).join(' ');
             if (_liveContainer) {
                 const hasNotif = c.classList.contains('bbgl-sb-notif');
@@ -26319,7 +27100,7 @@ const BestGymController = {
                 s.appendChild(c);
                 const _wr = n.parentNode.parentNode;
                 if (_wr) {
-                    _wr.insertBefore(s, n.parentNode.nextSibling);
+                    _wr.insertBefore(s, anchor.before ? n.parentNode : n.parentNode.nextSibling);
                     _wr.classList.add('bbgl-swiper-wr');
                     if (_wr.parentNode) _wr.parentNode.classList.add('bbgl-swiper-cont');
                     if (!n.parentNode.style.width) {
@@ -26345,7 +27126,7 @@ const BestGymController = {
                     }
                 }
             } else {
-                n.parentNode.insertBefore(c, n.nextSibling);
+                n.parentNode.insertBefore(c, anchor.before ? n : n.nextSibling);
             }
         });
         syncSidebarState();
@@ -31966,17 +32747,17 @@ const BestGymController = {
                 const wantNav = needsNavGym() && !_navGymDone,
                     wantNotes = needsNotesBtn() && !_notesBtnDone;
                 if (!wantNav && !wantNotes) return;
-                if (wantNav && n.id === 'nav-gym') handleNavGym();
+                if (wantNav && (n.id === 'nav-gym' || n.id === 'nav-calendar')) handleNavGym();
                 if (wantNotes && n.id === 'notes_panel_button') handleNotesBtn(n);
                 if (!n.firstElementChild) return;
                 const stillWantNav = needsNavGym() && !_navGymDone,
                     stillWantNotes = needsNotesBtn() && !_notesBtnDone;
                 if (!stillWantNav && !stillWantNotes) return;
                 if (n.id && !n.id.startsWith('nav-') && n.id !== 'sidebar') return;
-                const sel = (stillWantNav && stillWantNotes) ? '#nav-gym, #notes_panel_button' : stillWantNav ? '#nav-gym' : '#notes_panel_button';
+                const sel = (stillWantNav && stillWantNotes) ? '#nav-gym, #nav-calendar, #notes_panel_button' : stillWantNav ? '#nav-gym, #nav-calendar' : '#notes_panel_button';
                 const hit = n.querySelector(sel);
                 if (!hit) return;
-                if (hit.id === 'nav-gym') handleNavGym();
+                if (hit.id === 'nav-gym' || hit.id === 'nav-calendar') handleNavGym();
                 else if (hit.id === 'notes_panel_button') handleNotesBtn(hit);
             } catch (e) {}
         }

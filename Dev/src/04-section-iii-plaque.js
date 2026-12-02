@@ -16,10 +16,10 @@
     // share their CSS rules.
     const PLAQUE_STEPS = (() => {
         const steps = [
-            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'ink' },
+            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'marker' },
             /*  1 */ {},
             /*  2 */ {},
-            /*  3 */ { fabric: 'canvas' },
+            /*  3 */ { fabric: 'canvas', letters: 'stencil' },
             /*  4 */ {},
             /*  5 */ {},
             /*  6 */ { board: 'pine' },
@@ -28,15 +28,15 @@
             /*  9 */ {},
             /* 10 */ {},
             /* 11 */ {},
-            /* 12 */ { fabric: 'felt' },
+            /* 12 */ {},
             /* 13 */ {},
             /* 14 */ {},
-            /* 15 */ {},
+            /* 15 */ { board: 'oak' },
             /* 16 */ {},
             /* 17 */ {},
-            /* 18 */ { board: 'oak' },
+            /* 18 */ {},
             /* 19 */ {},
-            /* 20 */ {},
+            /* 20 */ { fabric: 'felt', letters: 'varsity' },
             /* 21 */ {},
             /* 22 */ {},
             /* 23 */ {},
@@ -46,7 +46,7 @@
             /* 27 */ {},
             /* 28 */ {},
             /* 29 */ {},
-            /* 30 */ { fabric: 'velvet' },
+            /* 30 */ { fabric: 'velvet', letters: 'gold' },
             /* 31 */ {},
             /* 32 */ {},
             /* 33 */ {},
@@ -63,8 +63,7 @@
     })();
     // The valance runs on below the sign to y = 190 for the hanging cloth, so the ::before hangs that far
     // past the sign's 96-unit box and nothing rescales.
-    const PLAQUE_VB_H = 186;
-    const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
+    const PLAQUE_VB_H = 186;    const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
     const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/Achievements/web/');
     const PLAQUE_BOARD_ART = { pineRaw: 'board-pine-raw', pine: 'board-pine', oak: 'board-oak', walnut: 'board-walnut' };
     const PLAQUE_DRAPE_ART = { sheet: 'drape-sheet', canvas: 'drape-canvas', felt: 'drape-felt', velvet: 'drape-velvet' };
@@ -92,24 +91,124 @@
         return css;
     };
 
-    // Lettering, part of the cloth rather than lifted off it: no drop shadows, just a soft halo of the
-    // letters' own colour bleeding into the fibres. Ink multiplies into the canvas; cream thread and gold
-    // leaf go on through hard-light, so the cloth's tone carries into them. The face's fold lighting is a
-    // layer above the text (::after), so folds run across the letters too. "The" (label) follows along.
+    // Lettering, part of the cloth rather than lifted off it. Paint and ink multiply into the pale cloths;
+    // felt and gold thread sit on top of the dark ones. The face's fold lighting is a layer above the text
+    // (::after), so folds run across the letters too. One baseline per drape, a hard jump each time:
+    // house paint on the bedsheet, stamped wood type on the burlap, sewn-on rounded sign lettering (Audiowide) on the felt,
+    // gold-thread blackletter on the velvet (Pirata One, its one weight thinned by a velvet-coloured outline painted over the letter edges). Fonts are in the Google Fonts link
+    // (04-section-iii-styles.js). font-size evens out the fonts' widths. No gradient fills clipped to text: per-letter
+    // transforms and filters make Chrome drop clipped letters.
     const PLAQUE_LETTERS = {
-        ink: {
-            words: 'color: rgba(40, 25, 12, .88);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(40, 25, 12, .35);',
-            label: 'color: rgba(52, 32, 14, .85);\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(52, 32, 14, .3);'
+        marker: {
+            words: "font-family: 'Rock Salt', 'Segoe Print', cursive;\nfont-weight: 400;\nfont-size: .74em;\nposition: relative;\ntop: -2cqh;\ntext-transform: none;\nletter-spacing: 0;\ncolor: rgba(22, 20, 19, .9);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(22, 20, 19, .5);",
+            label: "font-family: 'Rock Salt', 'Segoe Print', cursive;\nfont-style: normal;\ncolor: rgba(36, 32, 30, .8);\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(36, 32, 30, .3);"
         },
-        cream: {
-            words: 'color: #e6decc;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: hard-light;\ntext-shadow: 0 0 1px rgba(230, 222, 204, .4);',
-            label: 'color: #e3d8c0;\nmix-blend-mode: hard-light;\ntext-shadow: 0 0 1px rgba(227, 216, 192, .35);'
+        stencil: {
+            words: "font-family: 'Rye', 'Rockwell', serif;\nfont-weight: 400;\nfont-size: .8em;\ntext-transform: uppercase;\nletter-spacing: .02em;\ncolor: rgba(52, 24, 14, .88);\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1.5px rgba(52, 24, 14, .45);",
+            label: "font-family: 'Rye', 'Rockwell', serif;\nfont-style: normal;\ncolor: rgba(60, 30, 16, .8);\nmix-blend-mode: multiply;\ntext-shadow: 0 0 1px rgba(60, 30, 16, .35);"
+        },
+        varsity: {
+            words: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-weight: 400;\nfont-size: 1em;\ntext-transform: none;\nletter-spacing: .01em;\ncolor: #dacce2;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\n-webkit-text-stroke: .055em #310047;\npaint-order: stroke fill;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .75);",
+            label: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-style: normal;\ncolor: #dacce2;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .7);"
         },
         gold: {
-            words: 'background: linear-gradient(180deg, #fff4c4 0%, #f0c95e 45%, #b8862f 62%, #f3d27a 100%);\n-webkit-background-clip: text;\nbackground-clip: text;\ncolor: transparent;\n-webkit-text-fill-color: transparent;\nmix-blend-mode: hard-light;\ntext-shadow: none;\nfilter: drop-shadow(0 0 .4px rgba(240, 201, 94, .3));',
-            label: 'color: #f6dc98;\nmix-blend-mode: hard-light;\ntext-shadow: 0 0 1px rgba(246, 220, 152, .3);'
+            words: "font-family: 'Pirata One', 'Old English Text MT', Georgia, serif;\nfont-weight: 400;\nfont-size: 1.15em;\nline-height: 25.5cqh;\nposition: relative;\ntop: -2.5cqh;\ntext-transform: none;\nletter-spacing: .02em;\ncolor: #f0e7b7;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\ntext-shadow: 0 -.5px 0 #fff2bf, 0 .5px 0 #8a5f1c, 0 1.5px 1px rgba(30, 6, 34, .9);",
+            label: "font-family: 'Pirata One', 'Old English Text MT', Georgia, serif;\nfont-style: normal;\nfont-size: 17cqh;\ncolor: #f0e7b7;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(30, 6, 34, .8);"
         }
     };
+    // Fitting and the bend, both done per title by layoutPlaqueTitle() (07-section-vi-ui.js).
+    // Fit: each line's widest allowed span, as a share of the sign face's width. The drape draws in
+    // toward its hem, so the bottom line gets less room than the top; a one-line title uses the top's.
+    // The title takes the largest size (up to its CSS size) at which every line fits its span.
+    // Bend: letters are placed from where they actually sit on the line (t, -1 to 1 across it), as if
+    // printed on cloth wrapped round a gentle cylinder and sagging like the hem: x' = x - wrap * t³
+    // (edges drawn in, each letter narrowed by the slope, 1 - 3 * wrap * t²), y = sag * (1 - t²) in em
+    // (the bottom line sags more), each letter turned to the curve's slope and darkened toward the ends.
+    const PLAQUE_FIT = { top: .74, bottom: .62 };
+    const PLAQUE_BEND = { sagTop: .05, sagBottom: .11, sagShort: .08, wrap: .07, dim: .32 };
+    // "The" and the title are one stack anchored to the top of the drape, so every title starts at the
+    // same place; "The" sits as close to the title as the title's own lines sit to each other.
+    const PLAQUE_BEND_CSS = `
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face {
+    justify-content: flex-start;
+    gap: 0;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face .bbgl-title-card-title-label {
+    font-size: 13cqh;
+    line-height: 1;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value {
+    margin-top: 1cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value:not(.is-short) .bbgl-title-word {
+    display: block;
+}
+
+/* One line gets 1.2× the size; the padding keeps its middle where the 28.5cqh line sat 7.125cqh down.
+   --plq-fit (layoutPlaqueTitle()) scales the title down to fit its line spans. */
+.bbgl-title-card.is-progressive .bbgl-title-card-value.is-short .bbgl-titles-title {
+    font-size: calc(37.2cqh * var(--plq-fit, 1));
+    padding-top: 4.275cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value.is-short .bbgl-title-word {
+    line-height: 34.2cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value .bbgl-lvl-title.bbgl-titles-title {
+    font-size: calc(31cqh * var(--plq-fit, 1));
+    line-height: .92;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value .bbgl-title-word {
+    line-height: 28.5cqh;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value .bbgl-title-word.is-wrapped {
+    top: 0;
+}
+
+.bbgl-title-card.is-progressive .bbgl-plq-ch {
+    display: inline-block;
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg)) scaleX(var(--sx, 1));
+    filter: brightness(var(--dim, 1));
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-value.is-measuring .bbgl-plq-ch {
+    transform: none;
+}
+
+.bbgl-title-card.is-progressive .bbgl-plq-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face.has-baked-title::after {
+    opacity: 0;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face.has-baked-title .bbgl-title-card-value {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-sign-face.has-baked-title .bbgl-title-card-title-label {
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+}
+
+.bbgl-title-card.is-progressive .bbgl-title-card-title-label .bbgl-title-reset {
+    z-index: 2;
+}
+`;
     // The board image sits on the card's ::after, under the card's contents (the card is isolated).
     const TITLE_PLAQUE_CSS = `
 .bbgl-title-card.is-progressive {
@@ -150,7 +249,7 @@
     mix-blend-mode: hard-light;
     opacity: .8;
 }
-` + plaqueRules('::after', step => `background-image: ${plaqueArtUrl(PLAQUE_BOARD_ART[step.board])};`) +
+` + PLAQUE_BEND_CSS + plaqueRules('::after', step => `background-image: ${plaqueArtUrl(PLAQUE_BOARD_ART[step.board])};`) +
         plaqueRules(' .bbgl-title-card-sign-face::before', step => `background-image: ${plaqueArtUrl(PLAQUE_DRAPE_ART[step.fabric])};`) +
         plaqueRules(' .bbgl-title-card-sign-face .bbgl-title-word', step => PLAQUE_LETTERS[step.letters].words + (step.letterStroke ? '\n-webkit-text-stroke: .02em rgba(110, 72, 18, .55);' : '')) +
         plaqueRules(' .bbgl-title-card-title-label', step => PLAQUE_LETTERS[step.letters].label) +
@@ -400,7 +499,6 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
     margin: auto;
     container-type: size;
     pointer-events: auto;
-    cursor: help;
     z-index: 1;
 }
 
@@ -1761,4 +1859,353 @@ ${diamondCSS()}
             for (const [from, to] of pairs) baked = baked.split(from).join(to);
             style.textContent = style.textContent.replace(css, () => baked);
         }).catch(() => {});
+    }
+
+    // ─── Plaque title canvas baking against the real drape image ────────────
+    // Renders the fitted, bent title text onto an overlay canvas on .bbgl-title-card-sign-face using the
+    // actual drape-*.webp pixels for per-pixel fold displacement, weave knock-out, alpha clipping around
+    // tears/holes, and fabric-matched lighting & material shading. The DOM text stays in place (hidden
+    // once baked) for layout measurement, tooltips, and fallback if a drape image can't be read.
+    const PLAQUE_DRAPE_BOX = { x0: .025, y0: .0104, w: .95, h: .9948 };
+    const PLAQUE_TEXT_FX = {
+        sheet: {
+            mode: 'ink', color: [20, 18, 17], alpha: 1, labelAlpha: .92, bleed: .95,
+            dispFold: 3, weaveMin: .3, weaveAmt: .7, weaveBias: .15, foldAmt: 0,
+            jitterRot: 1.5, jitterY: .55, jitterAlpha: .08
+        },
+        canvas: {
+            mode: 'ink', color: [42, 18, 10], alpha: 1, labelAlpha: .94, bleed: 1.5,
+            dispFold: 3.5, weaveMin: .27, weaveAmt: .73, weaveBias: .18, foldAmt: 1,
+            jitterRot: 1, jitterY: .3, jitterAlpha: .06
+        },
+        felt: {
+            mode: 'felt', fill: [218, 204, 226], stroke: [49, 0, 71], strokeW: .11,
+            alpha: .82, dispFold: 2.6, foldAmt: 1, texAmt: .26
+        },
+        velvet: {
+            mode: 'gold', goldTop: [240, 231, 183], goldBot: [214, 158, 52],
+            alpha: .82, dispFold: .2, foldAmt: 0, texAmt: .32
+        }
+    };
+    const drapeMaps = new Map();
+    function ensureDrapeMap(fabric, onReady) {
+        let entry = drapeMaps.get(fabric);
+        if (entry) {
+            if (entry.status === 'ready') return entry;
+            if (entry.status === 'loading' && onReady) entry.waiters.add(onReady);
+            return null;
+        }
+        entry = { status: 'loading', waiters: new Set(onReady ? [onReady] : []) };
+        drapeMaps.set(fabric, entry);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.src = plaqueArtSrc(PLAQUE_DRAPE_ART[fabric]);
+        img.decode().then(() => {
+            const maxW = 640, scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+            const w = Math.max(1, Math.round(img.naturalWidth * scale));
+            const h = Math.max(1, Math.round(img.naturalHeight * scale));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, w, h);
+            const src = ctx.getImageData(0, 0, w, h).data;
+            const n = w * h;
+            const R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n);
+            const alpha = new Float32Array(n), lum = new Float32Array(n);
+            for (let i = 0, j = 0; i < n; i++, j += 4) {
+                const r = src[j] / 255, g = src[j + 1] / 255, b = src[j + 2] / 255;
+                R[i] = r; G[i] = g; B[i] = b;
+                alpha[i] = src[j + 3] / 255;
+                lum[i] = .2126 * r + .7152 * g + .0722 * b;
+            }
+            // Measure central face mean luminance so macro folds center around 0 on the drape face.
+            let sumL = 0, cntL = 0;
+            const x1 = Math.floor(w * .16), x2 = Math.ceil(w * .84), y1 = Math.floor(h * .12), y2 = Math.ceil(h * .76);
+            for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) {
+                const i = y * w + x;
+                if (alpha[i] > .85) { sumL += lum[i]; cntL++; }
+            }
+            const meanL = cntL ? sumL / cntL : .5;
+            const macro = blurSeparable(lum, w, h, w * .032, w * .032);
+            const micro = blurSeparable(lum, w, h, Math.max(1.2, w * .006), Math.max(1.2, w * .006));
+            const fold = new Float32Array(n), rawGrain = new Float32Array(n), grain = new Float32Array(n);
+            const isDark = fabric === 'felt' || fabric === 'velvet';
+            let sumF2 = 0, sumG2 = 0, cntF = 0;
+            for (let i = 0; i < n; i++) rawGrain[i] = lum[i] - micro[i];
+            for (let y = y1; y < y2; y++) for (let x = x1; x < x2; x++) {
+                const i = y * w + x;
+                if (alpha[i] > .85) {
+                    const df = macro[i] - meanL;
+                    sumF2 += df * df;
+                    sumG2 += rawGrain[i] * rawGrain[i];
+                    cntF++;
+                }
+            }
+            const fNorm = isDark
+                ? Math.max(.03, Math.sqrt(cntF ? sumF2 / cntF : .001) * 2.1)
+                : Math.max(.12, meanL);
+            const gNorm = Math.max(.015, Math.sqrt(cntF ? sumG2 / cntF : .001) * (isDark ? 1.6 : 1.8));
+            for (let i = 0; i < n; i++) {
+                const fl = (macro[i] - meanL) / fNorm;
+                fold[i] = fl < -1 ? -1 : fl > 1 ? 1 : fl;
+                const gr = rawGrain[i] / gNorm;
+                grain[i] = gr < -1 ? -1 : gr > 1 ? 1 : gr;
+            }
+            // Sobel gradient of smooth macro folds only (extra-smoothed on dark fabrics so creases never double).
+            const dispSrc = isDark ? blurSeparable(fold, w, h, w * .018, w * .018) : fold;
+            const gx = new Float32Array(n), gy = new Float32Array(n);
+            let maxG = .001;
+            for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+                const i = y * w + x;
+                const dx = dispSrc[i - w + 1] + 2 * dispSrc[i + 1] + dispSrc[i + w + 1] - dispSrc[i - w - 1] - 2 * dispSrc[i - 1] - dispSrc[i + w - 1];
+                const dy = dispSrc[i + w - 1] + 2 * dispSrc[i + w] + dispSrc[i + w + 1] - dispSrc[i - w - 1] - 2 * dispSrc[i - w] - dispSrc[i - w + 1];
+                gx[i] = dx; gy[i] = dy;
+                if (x >= x1 && x < x2 && y >= y1 && y < y2) {
+                    const m = Math.hypot(dx, dy);
+                    if (m > maxG) maxG = m;
+                }
+            }
+            const invG = 1 / Math.max(.08, maxG * .65);
+            for (let i = 0; i < n; i++) {
+                gx[i] = Math.max(-1.0, Math.min(1.0, gx[i] * invG));
+                gy[i] = Math.max(-1.0, Math.min(1.0, gy[i] * invG));
+            }
+            Object.assign(entry, { status: 'ready', w, h, R, G, B, alpha, fold, grain, gx, gy });
+            const cbs = [...entry.waiters];
+            entry.waiters.clear();
+            cbs.forEach(cb => cb());
+        }).catch(() => {
+            entry.status = 'err';
+            entry.waiters.clear();
+        });
+        return null;
+    }
+
+    function bakePlaqueTitle(face, items, key) {
+        if (!face) return;
+        const card = face.closest('.bbgl-title-card.is-progressive');
+        const step = card && PLAQUE_STEPS[parseInt(card.dataset.signStage, 10)];
+        const fabric = step && step.fabric;
+        const fx = fabric && PLAQUE_TEXT_FX[fabric];
+        const fw = face.offsetWidth, fh = face.offsetHeight;
+        if (!fx || !(fw > 0 && fh > 0) || !items.length) {
+            face.classList.remove('has-baked-title');
+            return;
+        }
+        // Oversample at least 2x so displacement stays crisp even on 1x displays.
+        const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+        const cw = Math.ceil(fw * dpr), ch = Math.ceil(fh * dpr);
+        const fullKey = `${fabric}|${cw}x${ch}|${key}`;
+        if (face._plqBakeKey === fullKey && face.classList.contains('has-baked-title')) return;
+
+        const map = ensureDrapeMap(fabric, () => {
+            if (!face.isConnected) return;
+            const val = face.querySelector('.bbgl-title-card-value');
+            if (val && typeof layoutPlaqueTitle === 'function') layoutPlaqueTitle(val);
+        });
+        if (!map) return;
+
+        // Scratch canvas for crisp vector text at device pixels.
+        const txtC = document.createElement('canvas');
+        txtC.width = cw; txtC.height = ch;
+        const tctx = txtC.getContext('2d', { willReadFrequently: true });
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'alphabetic';
+
+        const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+        const scaleRef = cw / 240;
+
+        for (const it of items) {
+            tctx.save();
+            tctx.font = `${it.fontStyle} ${it.fontWeight} ${(it.fontSize * dpr).toFixed(2)}px ${it.fontFamily}`;
+            const m = tctx.measureText(it.text);
+            const asc = m.fontBoundingBoxAscent || it.fontSize * dpr * .78;
+            const desc = m.fontBoundingBoxDescent || it.fontSize * dpr * .22;
+            const yOff = (asc - desc) / 2;
+            let px = (it.cx + it.dx) * dpr;
+            let py = (it.top + it.bh / 2 + it.dy) * dpr;
+            let rot = it.rot;
+            let charAlpha = 1;
+            if (fx.jitterRot && !it.isLabel) {
+                const h1 = hash(it.seed * 3 + 1) * 2 - 1;
+                const h2 = hash(it.seed * 3 + 2) * 2 - 1;
+                const h3 = hash(it.seed * 3 + 3);
+                rot += h1 * fx.jitterRot * Math.PI / 180;
+                py += h2 * fx.jitterY * scaleRef;
+                charAlpha = 1 - h3 * fx.jitterAlpha;
+            }
+            tctx.translate(px, py);
+            if (rot) tctx.rotate(rot);
+            if (it.sx !== 1) tctx.scale(it.sx, 1);
+
+            if (fx.mode === 'ink') {
+                const [r, g, b] = fx.color;
+                const a = (it.isLabel ? fx.labelAlpha : fx.alpha) * charAlpha;
+                tctx.fillStyle = `rgba(${r},${g},${b},${a.toFixed(3)})`;
+                if (fx.bleed) {
+                    tctx.shadowColor = `rgba(${r},${g},${b},${(a * .55).toFixed(3)})`;
+                    tctx.shadowBlur = fx.bleed * dpr;
+                }
+                tctx.fillText(it.text, 0, yOff);
+            } else if (fx.mode === 'felt') {
+                const dim = it.dim;
+                if (!it.isLabel && fx.strokeW > 0) {
+                    const [sr, sg, sb] = fx.stroke;
+                    tctx.strokeStyle = `rgba(${Math.round(sr * dim)},${Math.round(sg * dim)},${Math.round(sb * dim)},${fx.alpha})`;
+                    tctx.lineWidth = it.fontSize * dpr * fx.strokeW;
+                    tctx.lineJoin = 'round';
+                    tctx.miterLimit = 2;
+                    tctx.strokeText(it.text, 0, yOff);
+                }
+                const [fr, fg, fb] = fx.fill;
+                tctx.fillStyle = `rgba(${Math.round(fr * dim)},${Math.round(fg * dim)},${Math.round(fb * dim)},${fx.alpha})`;
+                tctx.fillText(it.text, 0, yOff);
+            } else if (fx.mode === 'gold') {
+                const dim = it.dim;
+                const mid = fx.goldTop.map((v, k) => Math.round(v * .55 + fx.goldBot[k] * .45));
+                if (it.isLabel) {
+                    tctx.fillStyle = `rgba(${Math.round(fx.goldTop[0] * dim)},${Math.round(fx.goldTop[1] * dim)},${Math.round(fx.goldTop[2] * dim)},${fx.alpha})`;
+                    tctx.fillText(it.text, 0, yOff);
+                } else {
+                    const grd = tctx.createLinearGradient(0, yOff - asc * .82, 0, yOff + desc * .25);
+                    const c = arr => `rgba(${Math.round(arr[0] * dim)},${Math.round(arr[1] * dim)},${Math.round(arr[2] * dim)},${fx.alpha})`;
+                    grd.addColorStop(0, c(fx.goldTop));
+                    grd.addColorStop(.5, c(mid));
+                    grd.addColorStop(1, c(fx.goldBot));
+                    tctx.fillStyle = grd;
+                    tctx.fillText(it.text, 0, yOff);
+                }
+            }
+            tctx.restore();
+        }
+
+        const txtData = tctx.getImageData(0, 0, cw, ch).data;
+        let minX = cw, minY = ch, maxX = -1, maxY = -1;
+        for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+            if (txtData[(y * cw + x) * 4 + 3] > 2) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+        if (maxX < minX) {
+            face.classList.remove('has-baked-title');
+            return;
+        }
+        const pad = Math.ceil(6 * dpr);
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(cw - 1, maxX + pad); maxY = Math.min(ch - 1, maxY + pad);
+
+        let canvas = face.querySelector(':scope > .bbgl-plq-canvas');
+        if (!canvas) {
+            canvas = document.createElement('canvas');
+            canvas.className = 'bbgl-plq-canvas';
+            canvas.setAttribute('aria-hidden', 'true');
+            face.appendChild(canvas);
+        }
+        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+        const octx = canvas.getContext('2d');
+        const outImg = octx.createImageData(cw, ch);
+        const out = outImg.data;
+
+        const mw = map.w, mh = map.h, db = PLAQUE_DRAPE_BOX;
+        const dispPx = fx.dispFold * scaleRef;
+        const sampleMap = (arr, u, v) => {
+            const fx0 = u * (mw - 1), fy0 = v * (mh - 1);
+            const ix = fx0 | 0, iy = fy0 | 0;
+            const tx = fx0 - ix, ty = fy0 - iy;
+            const ix1 = ix < mw - 1 ? ix + 1 : ix, iy1 = iy < mh - 1 ? iy + 1 : iy;
+            const i00 = iy * mw + ix, i10 = iy * mw + ix1, i01 = iy1 * mw + ix, i11 = iy1 * mw + ix1;
+            return (arr[i00] * (1 - tx) + arr[i10] * tx) * (1 - ty) + (arr[i01] * (1 - tx) + arr[i11] * tx) * ty;
+        };
+        const bw = maxX - minX + 1, bh = maxY - minY + 1;
+        const dispR = new Float32Array(bw * bh), dispG = new Float32Array(bw * bh);
+        const dispB = new Float32Array(bw * bh), dispA = new Float32Array(bw * bh);
+        for (let y = minY; y <= maxY; y++) {
+            const v = (y / ch - db.y0) / db.h;
+            const vc = v < 0 ? 0 : v > 1 ? 1 : v;
+            // Keep "The" at the top unwarped on felt/velvet (fade displacement in below y = 22%).
+            const dp = dispPx * (fx.mode === 'ink' ? 1 : smooth(.22, .30, y / ch));
+            for (let x = minX; x <= maxX; x++) {
+                const u = (x / cw - db.x0) / db.w;
+                const uc = u < 0 ? 0 : u > 1 ? 1 : u;
+                const sx = x - sampleMap(map.gx, uc, vc) * dp;
+                const sy = y - sampleMap(map.gy, uc, vc) * dp;
+                const ix = Math.floor(sx), iy = Math.floor(sy);
+                if (ix < 0 || iy < 0 || ix >= cw - 1 || iy >= ch - 1) continue;
+                const tx = sx - ix, ty = sy - iy;
+                const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+                const j00 = (iy * cw + ix) * 4, j10 = j00 + 4, j01 = j00 + cw * 4, j11 = j01 + 4;
+                const a = (txtData[j00 + 3] * w00 + txtData[j10 + 3] * w10 + txtData[j01 + 3] * w01 + txtData[j11 + 3] * w11) / 255;
+                if (a < .004) continue;
+                const bi = (y - minY) * bw + (x - minX);
+                const ia = 1 / (a * 255);
+                dispA[bi] = a;
+                const a00 = txtData[j00 + 3] * w00, a10 = txtData[j10 + 3] * w10, a01 = txtData[j01 + 3] * w01, a11 = txtData[j11 + 3] * w11;
+                dispR[bi] = (txtData[j00] * a00 + txtData[j10] * a10 + txtData[j01] * a01 + txtData[j11] * a11) * ia / 255;
+                dispG[bi] = (txtData[j00 + 1] * a00 + txtData[j10 + 1] * a10 + txtData[j01 + 1] * a01 + txtData[j11 + 1] * a11) * ia / 255;
+                dispB[bi] = (txtData[j00 + 2] * a00 + txtData[j10 + 2] * a10 + txtData[j01 + 2] * a01 + txtData[j11 + 2] * a11) * ia / 255;
+            }
+        }
+
+        const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+        for (let y = minY; y <= maxY; y++) {
+            const v = (y / ch - db.y0) / db.h;
+            if (v < 0 || v > 1) continue;
+            const by = y - minY;
+            for (let x = minX; x <= maxX; x++) {
+                const u = (x / cw - db.x0) / db.w;
+                if (u < 0 || u > 1) continue;
+                const aDrape = sampleMap(map.alpha, u, v);
+                if (aDrape < .05) continue;
+                const bx = x - minX, bi = by * bw + bx;
+                const a = dispA[bi];
+                if (a < .004) continue;
+                const fold = sampleMap(map.fold, u, v);
+                const gr = sampleMap(map.grain, u, v);
+                const oi = (y * cw + x) * 4;
+
+                if (fx.mode === 'ink') {
+                    const dr = sampleMap(map.R, u, v), dg = sampleMap(map.G, u, v), dbC = sampleMap(map.B, u, v);
+                    const wv = clamp01(fx.weaveMin + fx.weaveAmt * smooth(-.85, .45, gr + fx.weaveBias));
+                    const fShade = clamp01(1 + fold * fx.foldAmt);
+                    out[oi] = Math.round(clamp01(dr * dispR[bi] * fShade) * 255);
+                    out[oi + 1] = Math.round(clamp01(dg * dispG[bi] * fShade) * 255);
+                    out[oi + 2] = Math.round(clamp01(dbC * dispB[bi] * fShade) * 255);
+                    out[oi + 3] = Math.round(clamp01(a * wv * aDrape) * 255);
+                } else {
+                    const tex = fx.texAmt || 0;
+                    const texShade = 1 + gr * tex * .48;
+                    const texAlpha = clamp01(1 - tex * .52 * (1 - smooth(-.8, .45, gr)));
+                    const foldLit = Math.max(.35, Math.min(1.55, 1 + fold * fx.foldAmt * .75));
+                    const lit = foldLit * texShade;
+                    let r = dispR[bi], g = dispG[bi], b = dispB[bi];
+                    if (fx.mode === 'felt') {
+                        r = clamp01(r * lit);
+                        g = clamp01(g * lit);
+                        b = clamp01(b * lit);
+                    } else {
+                        if (lit < 1) {
+                            const d = 1 - lit;
+                            r = clamp01(r * (1 - d * .68));
+                            g = clamp01(g * (1 - d * .84));
+                            b = clamp01(b * (1 - d * 1.0));
+                        } else {
+                            const hi = (lit - 1) * .85;
+                            r = clamp01(r + (1 - r) * hi * .85);
+                            g = clamp01(g + (.97 - g) * hi * .75);
+                            b = clamp01(b + (.85 - b) * hi * .55);
+                        }
+                    }
+                    out[oi] = Math.round(r * 255);
+                    out[oi + 1] = Math.round(g * 255);
+                    out[oi + 2] = Math.round(b * 255);
+                    out[oi + 3] = Math.round(clamp01(a * texAlpha * aDrape) * 255);
+                }
+            }
+        }
+        octx.putImageData(outImg, 0, 0);
+        face._plqBakeKey = fullKey;
+        face.classList.add('has-baked-title');
     }

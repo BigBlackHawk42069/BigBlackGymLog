@@ -1157,8 +1157,10 @@
 
                     #bbgl-panel.bbgl-mode-page .bbgl-month-header {
                         padding-left: clamp(14px, calc(14px + 3px * var(--bbgl-page-t)), 17px);
-                        padding-right: clamp(16px, calc(16px + 16px * var(--bbgl-page-t)), 32px);
-                        gap: clamp(8px, calc(8px + 8px * var(--bbgl-page-t)), 16px);
+                        --bbgl-header-pad-r: clamp(16px, calc(16px + 16px * var(--bbgl-page-t)), 32px);
+                        padding-right: var(--bbgl-header-pad-r);
+                        --bbgl-header-gap: clamp(8px, calc(8px + 8px * var(--bbgl-page-t)), 16px);
+                        gap: var(--bbgl-header-gap);
                         padding-bottom: clamp(3px, calc(3px + 3px * var(--bbgl-page-t)), 6px);
                     }
 
@@ -1885,6 +1887,57 @@
                         color: color-mix(in srgb, var(--bbgl-t-win-color) 45%, #eee9f2);
                     }
                     .bbgl-tooltip-emblem-tier { font-size: 9px; }
+
+                    /* The title drape's tooltip (achDrapeTooltipHTML()): the title on the board with each
+                       word's stat and tier, a rule, then the earned pair's next unlocks. */
+                    .bbgl-drape-tip {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: stretch;
+                        gap: 6px;
+                    }
+                    .bbgl-drape-tip-row {
+                        display: flex;
+                        gap: 14px;
+                        justify-content: center;
+                    }
+                    .bbgl-drape-tip-head {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        gap: 1px;
+                    }
+                    .bbgl-drape-tip-the {
+                        font: 10px/1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        color: #cfc7b4;
+                    }
+                    .bbgl-drape-tip-title {
+                        font: 23px/1.1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        color: #f2ecd8;
+                        white-space: nowrap;
+                    }
+                    .bbgl-drape-tip-caption {
+                        font: 9px/1 'Fjalla One', 'Arial Narrow', sans-serif;
+                        letter-spacing: .04em;
+                        text-transform: uppercase;
+                        color: #a9a39a;
+                        text-align: center;
+                    }
+                    .bbgl-drape-tip .bbgl-tooltip-emblem .bbgl-stat-emblem {
+                        width: 39px;
+                        height: 26px;
+                    }
+                    .bbgl-drape-tip-note {
+                        max-width: 190px;
+                        margin: 2px auto 0;
+                        font: italic 9.5px/1.3 Arial, sans-serif;
+                        color: #a9a39a;
+                        text-align: center;
+                    }
+                    .bbgl-drape-tip-rule {
+                        height: 1px;
+                        background: rgba(255, 255, 255, .18);
+                    }
 
                     /* Starts below the corner buttons' row (.bbgl-level-card-btns), so it keeps the
                        card's full width. */
@@ -4764,8 +4817,10 @@
                         display: flex;
                         justify-content: space-between;
                         align-items: center;
-                        padding: 4px 8px 0 12px;
-                        gap: 8px;
+                        --bbgl-header-pad-r: 8px;
+                        padding: 4px var(--bbgl-header-pad-r) 0 12px;
+                        --bbgl-header-gap: 8px;
+                        gap: var(--bbgl-header-gap);
                         position: relative;
                         /* Sits a fixed gap above the top of the level bar's tube in every mode. The wrapper
                            stacks this row on its bottom edge, where the tube sits too (both over the
@@ -4777,7 +4832,8 @@
                     }
 
                     #bbgl-panel.bbgl-expanded .bbgl-month-header {
-                        gap: clamp(6px, calc(6px + 6px * var(--bbgl-dock-t)), 12px);
+                        --bbgl-header-gap: clamp(6px, calc(6px + 6px * var(--bbgl-dock-t)), 12px);
+                        gap: var(--bbgl-header-gap);
                     }
 
                     .arrow-btn {
@@ -4786,7 +4842,7 @@
                         color: #fff;
                         font-size: 18px;
                         cursor: pointer;
-                        padding: 0 5px;
+                        padding: 0 var(--bbgl-arrow-pad, 5px);
                         font-weight: 700;
                         user-select: none;
                         line-height: 1;
@@ -5374,6 +5430,10 @@
                     /* The paper. Its lettering is sized in container units so one character limit
                        (NOTE_MAX_CHARS, 07-section-vi-ui.js) fits the note at every cell size. Shared
                        with the header button, the drag ghost and the editor's preview. */
+                    #bbgl-panel {
+                        --bbgl-marker-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='black' stroke-linecap='round'%3E%3Cpath d='M9 10C15 15 24 23 31 31' stroke-width='6'/%3E%3Cpath d='M11 11C17 17 23 22 30 29' stroke-width='3' stroke-opacity='.6'/%3E%3Cpath d='M30 9C24 16 16 24 10 31' stroke-width='5.5'/%3E%3Cpath d='M28 11C22 17 17 23 11 29' stroke-width='2.5' stroke-opacity='.6'/%3E%3C/svg%3E");
+                    }
+
                     .bbgl-note-paper {
                         container-type: size;
                         position: relative;
@@ -5440,13 +5500,35 @@
                         filter: drop-shadow(0 0 .5px #d64040) drop-shadow(0 0 .5px #d64040) drop-shadow(-2px 4px 5px rgba(0, 0, 0, .4));
                     }
 
-                    #bbgl-panel.bbgl-note-clearing .bbgl-custom-note::after {
-                        content: '✕';
+                    /* Clearing: each note dimmed by a dark layer cut to the paper's own shape (the note art
+                       as its mask), with the cross centred on the paper (8-98% across, 10-96% down) over it. */
+                    #bbgl-panel.bbgl-note-clearing .bbgl-custom-note::before {
+                        content: '';
                         position: absolute;
-                        top: 9%;
-                        right: 5%;
-                        font: 700 26cqw/1 Arial, sans-serif;
-                        color: #d64040;
+                        inset: 0;
+                        z-index: 2;
+                        background: rgba(10, 6, 14, .55);
+                        -webkit-mask: url('${ASSETS.CUSTOM_NOTE}') no-repeat center / 100% 100%;
+                        mask: url('${ASSETS.CUSTOM_NOTE}') no-repeat center / 100% 100%;
+                        pointer-events: none;
+                    }
+
+                    /* A red marker X (--bbgl-marker-x, on #bbgl-panel), drawn on like the note's own
+                       handwriting. */
+                    #bbgl-panel.bbgl-note-clearing .bbgl-custom-note::after {
+                        content: '';
+                        position: absolute;
+                        left: 53%;
+                        top: 53%;
+                        z-index: 3;
+                        width: 58cqw;
+                        height: 58cqw;
+                        transform: translate(-50%, -50%) rotate(-3deg);
+                        background: #d8262b;
+                        -webkit-mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55));
+                        pointer-events: none;
                     }
 
                     /* The day under a note being dragged out of the header. */
@@ -5469,37 +5551,62 @@
                     /* The month arrows as one flex item running the header's full height, so the note
                        tools can sit at its top, centred over the pair. The arrows keep their own
                        flex-end, and gap: inherit keeps them as far apart as the header's gap had them. */
+                    /* The note's edges sit 75% of the way out along each arrow, from its middle to its
+                       outer end: a quarter of a button (50% - gap / 2 wide) in from each end of the pair, so
+                       its visible width is 75% + gap / 4. Shifted left only if the clear button would come
+                       within 3px of the header's edge: its reach past the note is .4594 of that width (.44
+                       of the note box, which is the width / .9578), so it overhangs the pair by
+                       21.955% + .2399 * gap. */
                     .bbgl-month-nav {
+                        --bbgl-arrow-pad: 5px;
+                        --bbgl-arrow-gap: var(--bbgl-header-gap, 8px);
                         position: relative;
                         display: flex;
                         align-self: stretch;
-                        gap: inherit;
+                        gap: var(--bbgl-arrow-gap);
+                        transform: translateX(min(0px, calc(var(--bbgl-header-pad-r, 8px) - 3px - 21.955% - var(--bbgl-arrow-gap) * .2399)));
                     }
 
                     /* Note button at the top centre of the header, Delete standing in the margin on its right,
                        so nothing moves when Delete shows or hides. --bbgl-note-top is measured from the month
                        header's 4px top padding. Out of flow, so the header's layout is unchanged. */
+                    /* Spans 75% of the way out along each arrow (see .bbgl-month-nav).
+                       An inline-size container, so the note (square, so the art keeps its proportions) and
+                       the clear button size from 100cqw. */
                     .bbgl-note-tools {
-                        --bbgl-note-btn: 29px;
                         --bbgl-note-top: -2px;
                         position: absolute;
                         top: var(--bbgl-note-top);
-                        left: 50%;
-                        /* Shifted left a little (a quarter of the clear button's .14 gap + .3 width reach);
-                           the button rides along at the same gap. */
-                        transform: translateX(calc(-50% - var(--bbgl-note-btn) * .12));
+                        left: calc(12.5% - var(--bbgl-arrow-gap) / 8);
+                        width: calc(75% + var(--bbgl-arrow-gap) / 4);
+                        container-type: inline-size;
                         z-index: 12;
                         display: flex;
                     }
 
+                    /* Matched on the paper's visible corners, not its box: tilted -4deg, the paper (8-98%
+                       across, 10-96% down the art) spans 5.31-101.09% of the box's width, 95.78% of it. So the
+                       box is the pair's width / .9578, pulled left by the 5.31% before the paper starts. */
+                    .bbgl-note-tools > * {
+                        --bbgl-note-btn: calc(100cqw / .9578);
+                    }
+
+                    .bbgl-note-tools > .bbgl-note-btn {
+                        margin-left: calc(var(--bbgl-note-btn) * -.0531);
+                    }
+
                     #bbgl-panel.bbgl-expanded .bbgl-note-tools {
-                        --bbgl-note-btn: clamp(35px, calc(35px + 13px * var(--bbgl-dock-t)), 48px);
                         --bbgl-note-top: 3px;
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-note-tools {
-                        --bbgl-note-btn: clamp(37px, calc(37px + 15px * var(--bbgl-page-t)), 52px);
                         --bbgl-note-top: clamp(3px, calc(3px + 7px * var(--bbgl-page-t)), 10px);
+                    }
+
+                    /* Compact: smaller arrow padding and its own gap between the arrows. */
+                    #bbgl-panel.bbgl-compact .bbgl-month-nav {
+                        --bbgl-arrow-pad: 3px;
+                        --bbgl-arrow-gap: 9px;
                     }
 
                     .bbgl-note-btn {
@@ -5542,8 +5649,9 @@
                         opacity: .35;
                     }
 
-                    /* A small upright rounded rectangle with a red cross, standing a little clear of the note's right side.
-                       Turns solid red while clearing is engaged. */
+                    /* A small upright dark-metal plate with the same red marker X as the notes, standing a
+                       little clear of the note's right side. Lights up red while clearing is engaged. The
+                       ✕ in the markup is hidden (font-size 0); the X is the plate's ::before. */
                     .bbgl-note-clear-btn {
                         position: absolute;
                         left: calc(100% + var(--bbgl-note-btn) * .14);
@@ -5553,30 +5661,42 @@
                         justify-content: center;
                         box-sizing: border-box;
                         width: calc(var(--bbgl-note-btn) * .3);
-                        height: calc(var(--bbgl-note-btn) * .48);
+                        height: calc(var(--bbgl-note-btn) * .58);
                         border-radius: calc(var(--bbgl-note-btn) * .07);
-                        border: 1px solid rgba(255, 255, 255, .35);
-                        background: rgba(12, 12, 12, .78);
-                        box-shadow: 0 1px 3px rgba(0, 0, 0, .7);
-                        color: #ff4d4d;
-                        font: 700 calc(var(--bbgl-note-btn) * .23)/1 sans-serif;
+                        border: 1px solid rgba(255, 255, 255, .16);
+                        background: linear-gradient(180deg, #3b3e44 0%, #24262a 48%, #17181b 100%);
+                        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .65), 0 2px 3px rgba(0, 0, 0, .7);
+                        color: #e0393d;
+                        font-size: 0;
                         cursor: pointer;
                         user-select: none;
                         -webkit-user-select: none;
-                        transition: background .15s, border-color .15s, color .15s;
+                        transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+                    }
+
+                    .bbgl-note-clear-btn::before {
+                        content: '';
+                        width: 78%;
+                        aspect-ratio: 1;
+                        background: currentColor;
+                        -webkit-mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        mask: var(--bbgl-marker-x) no-repeat center / contain;
+                        filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6));
                     }
 
                     @media (hover: hover) {
                         .bbgl-note-clear-btn:hover {
-                            border-color: rgba(255, 110, 110, .85);
-                            color: #ff7070;
+                            border-color: rgba(169, 123, 255, .75);
+                            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(0, 0, 0, .65), 0 2px 3px rgba(0, 0, 0, .7), 0 0 5px rgba(169, 123, 255, .45);
+                            color: #ff5156;
                         }
                     }
 
                     .bbgl-note-clear-btn.is-engaged {
-                        background: #c62828;
-                        border-color: #ff8a8a;
-                        color: #fff;
+                        border-color: rgba(255, 150, 150, .8);
+                        background: linear-gradient(180deg, #e04444 0%, #b52222 50%, #7d1313 100%);
+                        box-shadow: inset 0 1px 0 rgba(255, 210, 210, .45), inset 0 -1px 0 rgba(60, 0, 0, .6), 0 0 7px rgba(255, 60, 60, .6);
+                        color: #fff3f3;
                     }
 
                     .bbgl-note-clear-btn.is-empty {
@@ -6783,6 +6903,18 @@
                         pointer-events: none;
                     }
                     [style*="--bbgl-gain-from"] > .bbgl-exp-gain { display: block; }
+                    /* A1 and A2 gain in the weekly bar's lit tube colours (bbc-gL, bbc-oL in 07) rather than a
+                       brightened copy of the fill, matched in the harness through the level tube's glass. */
+                    #bbgl-panel[data-atrophy="1"] #bbgl-level-fill > .bbgl-exp-gain,
+                    #bbgl-gym-level-container[data-atrophy="1"] #bbgl-gym-level-fill > .bbgl-exp-gain {
+                        ${sheenFill(['#094a15', '#1e8628', '#38a63e', '#56b848', '#70c454'], '110, 210, 90', 0)}
+                        filter: none;
+                    }
+                    #bbgl-panel[data-atrophy="2"] #bbgl-level-fill > .bbgl-exp-gain,
+                    #bbgl-gym-level-container[data-atrophy="2"] #bbgl-gym-level-fill > .bbgl-exp-gain {
+                        ${sheenFill(['#5a3204', '#c07a0c', '#f5b020', '#ffc830', '#ffdc50'], '255, 200, 60', 0)}
+                        filter: none;
+                    }
                     .bbgl-exp-gain,
                     .bbgl-exp-gain::before { background-blend-mode: inherit; }
 
@@ -7141,7 +7273,7 @@
                     #bbgl-gym-level-container[data-atrophy="1"] #bbgl-gym-level-fill,
                     #bbgl-panel[data-atrophy="1"] #bbgl-level-fill::before,
                     #bbgl-gym-level-container[data-atrophy="1"] #bbgl-gym-level-fill::before {
-                        ${sheenFill(['#04120a', '#123d1d', '#1f7a32', '#3ccf55', '#7dff8f'], '220, 255, 226')}
+                        ${sheenFill(['#000802', '#002207', '#004713', '#005c1a', '#106a24'], '50, 170, 40')}
                     }
 
                     /* ─── Level Bar — A2: Gold ──────────────────────────── */
@@ -7160,12 +7292,16 @@
                         margin-bottom: clamp(7px, calc(7px + 2px * var(--bbgl-page-t)), 9px);
                     }
 
-                    /* Gold sheen from the valve's gold ramp (valveMetalVars.gold). */
+                    /* A1 and A2 rest on the weekly bar's unlit tubes (bbc-gD, bbc-oD in 07) and charge in
+                       their lit colours, so the two bars read as the same liquid. Matched by eye in the harness
+                       through each bar's glass: this tube's reflection lays a cool grey over the top of the fill,
+                       so the ramps run deeper and the highlight (hi) is the liquid's own colour, not white,
+                       which keeps that wash tinted. Gold leans orange to cancel the glass's cool cast. */
                     #bbgl-panel[data-atrophy="2"] #bbgl-level-fill,
                     #bbgl-gym-level-container[data-atrophy="2"] #bbgl-gym-level-fill,
                     #bbgl-panel[data-atrophy="2"] #bbgl-level-fill::before,
                     #bbgl-gym-level-container[data-atrophy="2"] #bbgl-gym-level-fill::before {
-                        ${sheenFill(['#2a1405', '#5f350b', '#9d6318', '#d99a36', '#f3c860'], '255, 245, 214', .16, 1.5)}
+                        ${sheenFill(['#1a0b01', '#4a2603', '#8a4f08', '#c07210', '#d4841a'], '255, 145, 25', FILL_DIM, 1.5)}
                     }
 
 
@@ -8659,7 +8795,8 @@
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-month-header {
                         padding-left: 12px;
-                        padding-right: clamp(10px, calc(10px + 6px * var(--bbgl-dock-t)), 16px);
+                        --bbgl-header-pad-r: clamp(10px, calc(10px + 6px * var(--bbgl-dock-t)), 16px);
+                        padding-right: var(--bbgl-header-pad-r);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .day-num {
@@ -10080,11 +10217,10 @@
                     }
 
                     /* Gold's crown: its sides are thin finials, so it can run nearly to the board's
-                       edges, and it sits a little higher off the board's bottom. */
+                       edges. Same height as every other emblem. */
                     .bbgl-title-card[data-rank-finish="gold"] .bbgl-title-card-rank {
                         box-sizing: border-box;
                         width: calc(100% - 3px);
-                        padding-bottom: 5px;
                     }
 
                     .bbgl-title-card-rank-label,
@@ -10130,7 +10266,7 @@
                         transform: none;
                         flex: 0 0 auto;
                         font-family: Georgia, 'Times New Roman', serif;
-                        font-size: min(10cqw, 17cqh);
+                        font-size: min(8cqw, 12cqh);
                         font-style: italic;
                         font-weight: 500;
                         line-height: 1;
@@ -10159,14 +10295,14 @@
                         isolation: isolate;
                         display: flex;
                         flex-direction: column;
-                        gap: 1.25cqh;
+                        gap: .5cqh;
                         align-items: center;
                         justify-content: center;
                         width: 100%;
                         height: 100%;
                         min-width: 0;
                         min-height: 0;
-                        padding: 10cqh 19% 17cqh;
+                        padding: 10cqh 13% 6cqh;
                         box-sizing: border-box;
                     }
 
@@ -10197,19 +10333,19 @@
                     .bbgl-title-card-value .bbgl-lvl-title.bbgl-titles-title {
                         display: block;
                         max-width: 100%;
-                        font-size: min(15cqw, 27cqh);
-                        line-height: 1.1;
+                        font-size: min(18cqw, 28cqh);
+                        line-height: .95;
                         overflow-wrap: normal;
                         word-break: keep-all;
                         white-space: normal;
                     }
 
                     .bbgl-title-card-value .bbgl-titles-title:has(.bbgl-title-word.is-long) {
-                        font-size: min(12cqw, 24cqh);
+                        font-size: min(14.5cqw, 26cqh);
                     }
 
                     .bbgl-title-card-value .bbgl-titles-title:has(.bbgl-title-word.is-very-long) {
-                        font-size: min(10.25cqw, 22cqh);
+                        font-size: min(12.5cqw, 24cqh);
                     }
 
                     .bbgl-title-card-sign-face .bbgl-title-word {
@@ -10475,7 +10611,6 @@
                         top: var(--bbgl-t-titles-y, -20px);
                         transform: translate(-50%, -50%);
                         pointer-events: auto;
-                        cursor: help;
                         white-space: nowrap;
                         text-align: center;
                         font-family: 'Fjalla One', 'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -10585,7 +10720,7 @@
                         position: relative;
                         display: block;
                         isolation: isolate;
-                        transform: translateY(var(--rank-name-shift, 0px)) scale(var(--rank-name-k, 1)) scaleX(var(--rank-name-sx, 1));
+                        transform: translateY(calc(var(--rank-name-shift, 0px) + var(--rank-name-nudge, 0px))) scale(var(--rank-name-k, 1)) scaleX(var(--rank-name-sx, 1));
                     }
 
                     /* Its share (--rank-name-hk) of the reference box layoutRankBarCenter() (07-section-vi-ui.js) sizes;
@@ -10703,7 +10838,6 @@
                         transform: translateX(-50%);
                         background: none;
                         box-shadow: none;
-                        cursor: help;
                         pointer-events: auto;
                         line-height: var(--bbgl-t-knob-lh, 1);
                         text-align: center;
@@ -10921,7 +11055,6 @@
                         line-height: 1;
                         text-align: center;
                         white-space: nowrap;
-                        cursor: help;
                     }
 
                     /* Two rows of 5 — stacked and centred. Flex (not grid) because a grid's column
@@ -11046,9 +11179,6 @@
                         cursor: pointer;
                     }
 
-                    .bbgl-title-star.is-locked {
-                        cursor: help;
-                    }
 
                     body:not(.is-touch-device) .bbgl-title-star.is-unlocked:hover .bbgl-title-star-fill svg path {
                         filter:
@@ -12967,7 +13097,7 @@ ${TITLE_PLAQUE_CSS}
             const link = document.createElement('link');
             link.id = 'bbgl-fonts';
             link.rel = 'stylesheet';
-            link.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;700&family=Chakra+Petch:wght@600&family=Dancing+Script:wght@700&family=Fjalla+One&family=Inconsolata:wght@400;500;600;700&family=Neonderthaw&family=Orbitron:wght@300;500;600;700;900&family=Patrick+Hand&family=Roboto+Mono:wght@400;500;700&family=VT323&display=swap';
+            link.href = 'https://fonts.googleapis.com/css2?family=Audiowide&family=Barlow+Condensed:wght@400;500;700&family=Chakra+Petch:wght@600&family=Dancing+Script:wght@700&family=Fjalla+One&family=Pirata+One&family=Inconsolata:wght@400;500;600;700&family=Neonderthaw&family=Orbitron:wght@300;500;600;700;900&family=Patrick+Hand&family=Rock+Salt&family=Roboto+Mono:wght@400;500;700&family=Rye&family=VT323&display=swap';
             root.appendChild(link);
         }
         const style = document.createElement('style');
