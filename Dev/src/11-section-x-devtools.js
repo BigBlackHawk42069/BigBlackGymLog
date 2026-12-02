@@ -548,8 +548,11 @@
             const e = j * STAT_TITLE_THRESHOLDS[k] + (4 - j) * (k > 0 ? STAT_TITLE_THRESHOLDS[k - 1] : 0);
             return Math.round(e * computeDailyLevelExp(1500, true) / 1500);
         };
+        // The picked step is kept in localStorage (outside the bbgl_ namespace), so a page load reopens on it.
+        const STAGE_KEY = 'bbgldev_plaque_step';
         const setStage = s => {
             runtime._devPlaqueStage = s;
+            try { if (s === null) localStorage.removeItem(STAGE_KEY); else localStorage.setItem(STAGE_KEY, String(s)); } catch (e) { }
             stageSelect.value = s === null ? '' : String(s);
             // The rank readouts follow the step, so each step shows beside its likely emblem.
             if (s === null) delete runtime._rankDisplayExp;
@@ -569,6 +572,12 @@
             buildDevButton('Live', () => setStage(null), smallBtn + 'flex:0 0 34px;')
         ], 'margin-top:3px;');
         stageSelect.title = 'Plaque step';
+        {
+            let saved = null;
+            try { saved = localStorage.getItem(STAGE_KEY); } catch (e) { }
+            const n = saved === null ? NaN : parseInt(saved, 10);
+            if (Number.isFinite(n) && n >= 0 && n < PLAQUE_STEPS.length) setTimeout(() => setStage(n), 0);
+        }
 
         // Reward popups, fired straight at the queue with force so an already-seen one still
         // shows (emitReward(), 07-section-vi-ui.js). The real ones come off the level sequences;
