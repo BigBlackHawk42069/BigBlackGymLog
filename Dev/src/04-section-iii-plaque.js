@@ -10,17 +10,19 @@
     //
     // PLAQUE_STEPS is the whole ladder, indexed by step: each entry lists only what changes from the one
     // before ({} = no change). Keys: board (PLAQUE_BOARD_ART), fabric (PLAQUE_DRAPE_ART), letters
-    // (PLAQUE_LETTERS), letterStroke. The board and cloth are images; the lettering and the cloth's fold
+    // (PLAQUE_LETTERS), letterStroke, paint (PLAQUE_PAINT, the lettering's handwork; null = clean),
+    // boardDirt and clothDirt (0-1, PLAQUE_GRIME), grime (the cloth's dirt kind, default 'cloth'), fray
+    // (ragged cut edges and loose threads, plaqueFray()). Wear only goes down within a fabric. The board and cloth are images; the lettering and the cloth's fold
     // lighting over it are drawn here. The fold lighting is a generated SVG built the first time a card at
     // that step renders (ensurePlaqueArt), then baked to a bitmap. Steps that resolve to the same look
     // share their CSS rules.
     const PLAQUE_STEPS = (() => {
         const steps = [
-            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'marker' },
-            /*  1 */ {},
-            /*  2 */ {},
-            /*  3 */ { fabric: 'canvas', letters: 'stencil' },
-            /*  4 */ {},
+            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'marker', paint: 'sloppy', boardDirt: 1, clothDirt: 1 },
+            /*  1 */ { paint: null, boardDirt: .66, clothDirt: .66 },
+            /*  2 */ { boardDirt: .33, clothDirt: .33 },
+            /*  3 */ { boardDirt: 0, clothDirt: 0 },
+            /*  4 */ { fabric: 'canvas', letters: 'stencil', paint: 'stamped', fray: true, clothDirt: .3, grime: 'dust' },
             /*  5 */ {},
             /*  6 */ { board: 'pine' },
             /*  7 */ {},
@@ -508,6 +510,7 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
     width: 100cqw;
     height: 100cqh;
     flex-shrink: 0;
+    transform: scale(var(--rank-scale-x, var(--rank-scale, 1)), var(--rank-scale, 1));
 }
 
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-emblem {
@@ -519,6 +522,21 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
     height: 100%;
     pointer-events: none;
     user-select: none;
+}
+
+/* Dirt on the cardboard (R1) emblem, cut to the emblem's shape. Its texture is set per plaque step
+   with the board's dirt (plaqueGrimeCSS()), so the two always match and it's empty on a clean board.
+   No background shorthand here: this rule outranks that one and would reset its image. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-dirt {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-position: center;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    -webkit-mask: var(--rank-emblem) 0 0 / 100% 100% no-repeat;
+    mask: var(--rank-emblem) 0 0 / 100% 100% no-repeat;
 }
 
 .bbgl-title-card .bbgl-title-card-rank-label {
@@ -776,6 +794,8 @@ ${diamondCSS()}
         const css = plaqueArtCSS(stage);
         style.textContent += css;
         bakePlaqueArt(stage, css);
+        style.textContent += plaqueGrimeCSS(stage);
+        applyPlaqueFray(stage, style);
     }
     // Mattes for the light layers (.bbgl-rank-light), cut once per image on a canvas: alpha is how much a
     // pixel catches that light. Luminance masks can't do this (they can't keep light off R3's dark inset,
@@ -1866,6 +1886,202 @@ ${diamondCSS()}
     // actual drape-*.webp pixels for per-pixel fold displacement, weave knock-out, alpha clipping around
     // tears/holes, and fabric-matched lighting & material shading. The DOM text stays in place (hidden
     // once baked) for layout measurement, tooltips, and fallback if a drape image can't be read.
+    // Seeded value noise (roughly 0-1) for the grime and the paint.
+    const plqHash = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const plqNoise = (x, y, s) => {
+        const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+        const a = plqHash(ix, iy, s), b = plqHash(ix + 1, iy, s), c = plqHash(ix, iy + 1, s), d = plqHash(ix + 1, iy + 1, s);
+        return (a + (b - a) * ux) * (1 - uy) + (c + (d - c) * ux) * uy;
+    };
+    const plqFbm = (x, y, s, oct = 4) => {
+        let v = 0, amp = .5, tot = 0;
+        for (let o = 0; o < oct; o++) { v += plqNoise(x, y, s + o * 17) * amp; tot += amp; x *= 2.03; y *= 2.03; amp *= .5; }
+        return v / tot;
+    };
+
+    // Dirt over the board and cloth: drawn once per kind and amount into a small transparent texture,
+    // layered over the art and masked to its alpha. Each kind returns layers [r, g, b, a] for a pixel at
+    // (u, v) across the art (x, y in texture px), composited bottom to top.
+    const PLAQUE_GRIME = {
+        board: {
+            w: 480, h: 240,
+            // Grime packed into the edges and corners, streaked along the grain, with a few hand smudges and specks.
+            px: (u, v, x, y) => {
+                const d = Math.min(u * 2, (1 - u) * 2, v, 1 - v);
+                const blot = plqFbm(u * 6, v * 3, 3);
+                const streak = plqFbm(u * 2.5, v * 34, 5, 3);
+                // Hard-edged spots carry most of it, so it reads as patchy rather than an even darkening.
+                const spots = smooth(.6, .66, plqFbm(u * 14, v * 7, 23)) * (.6 + .4 * plqNoise(u * 60, v * 30, 29));
+                let a = .4 * (1 - smooth(0, .3, d)) * (.5 + blot) + .2 * smooth(.5, .7, blot) + .2 * smooth(.5, .68, streak) + .75 * spots;
+                for (const [cx, cy, r] of [[.2, .72, .07], [.8, .28, .05], [.64, .84, .06], [.08, .2, .05]]) {
+                    const dd = ((u - cx) * 2) ** 2 + (v - cy) ** 2;
+                    a += .3 * Math.exp(-dd / (r * r)) * (.5 + plqNoise(u * 40, v * 20, 7));
+                }
+                const layers = [[54, 40, 26, Math.min(.72, a * .55)]];
+                if (plqHash(x, y, 9) > .9965) layers.push([30, 22, 14, .55]);
+                return layers;
+            }
+        },
+        // The board's dirt, shifted so the emblem doesn't repeat the board's spots.
+        emblem: {
+            w: 480, h: 248,
+            px: (u, v, x, y) => PLAQUE_GRIME.board.px((u + .37) % 1, (v + .21) % 1, x + 97, y + 53)
+        },
+        // Warehouse-floor dust on the canvas: grey-brown, settled toward the hem, scuffed in patches.
+        dust: {
+            w: 456, h: 190,
+            px: (u, v, x, y) => {
+                const layers = [[118, 108, 92, .12 + .14 * plqFbm(u * 4, v * 2, 81)]];
+                layers.push([92, 82, 68, .45 * smooth(.58, .66, plqFbm(u * 10, v * 4, 83)) * (.5 + .5 * plqNoise(u * 60, v * 25, 85))]);
+                layers.push([70, 62, 52, smooth(.45, 1, v) * (.25 + .35 * plqFbm(u * 8, v * 5, 87))]);
+                if (plqHash(x, y, 89) > .998) layers.push([50, 44, 38, .4]);
+                return layers;
+            }
+        },
+        cloth: {
+            w: 456, h: 190,
+            // Dingy yellowing all over, water stains with tide-line rims, dirt worked into the hem, specks.
+            px: (u, v, x, y) => {
+                const layers = [[124, 98, 54, .1 + .12 * plqFbm(u * 4, v * 2, 11)]];
+                let stain = 0;
+                for (const [cx, cy, r] of [[.3, .36, .09], [.71, .56, .075], [.56, .19, .05], [.16, .62, .06], [.86, .3, .045], [.44, .66, .04], [.8, .76, .05], [.1, .25, .035]]) {
+                    const rr = r * (.8 + .4 * plqFbm(u * 9, v * 9, 21 + cx * 10, 3));
+                    const d = Math.hypot((u - cx) * 2.4, v - cy) / rr;
+                    stain += (d < 1 ? .07 * (.6 + .4 * d) : 0) + .26 * Math.exp(-(((d - 1) / .07) ** 2));
+                }
+                layers.push([112, 80, 38, Math.min(.4, stain)]);
+                layers.push([78, 60, 38, .4 * smooth(.6, .67, plqFbm(u * 12, v * 5, 37)) * (.6 + .4 * plqNoise(u * 70, v * 30, 39))]);
+                layers.push([60, 48, 34, smooth(.5, 1, v) * (.18 + .32 * plqFbm(u * 7, v * 5, 13))]);
+                if (plqHash(x, y, 19) > .998) layers.push([40, 32, 24, .45]);
+                return layers;
+            }
+        }
+    };
+    const plaqueGrimeUrls = new Map();
+    function plaqueGrimeUrl(kind, amt) {
+        const key = `${kind}|${amt}`;
+        if (plaqueGrimeUrls.has(key)) return plaqueGrimeUrls.get(key);
+        const g = PLAQUE_GRIME[kind];
+        const c = document.createElement('canvas');
+        c.width = g.w; c.height = g.h;
+        const ctx = c.getContext('2d');
+        const img = ctx.createImageData(g.w, g.h), d = img.data;
+        for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+            let r = 0, gg = 0, b = 0, a = 0;
+            for (const [lr, lg, lb, la0] of g.px((x + .5) / g.w, (y + .5) / g.h, x, y)) {
+                const la = Math.max(0, Math.min(1, la0 * amt));
+                const na = la + a * (1 - la);
+                if (na <= 0) continue;
+                r = (lr * la + r * a * (1 - la)) / na;
+                gg = (lg * la + gg * a * (1 - la)) / na;
+                b = (lb * la + b * a * (1 - la)) / na;
+                a = na;
+            }
+            const j = (y * g.w + x) * 4;
+            d[j] = r; d[j + 1] = gg; d[j + 2] = b; d[j + 3] = Math.round(a * 255);
+        }
+        ctx.putImageData(img, 0, 0);
+        const url = `url("${c.toDataURL()}")`;
+        plaqueGrimeUrls.set(key, url);
+        return url;
+    }
+    // The doubled class outranks plaqueRules' image rules for the same step.
+    function plaqueGrimeCSS(stage) {
+        const step = PLAQUE_STEPS[stage];
+        const sel = `.bbgl-title-card.is-progressive.is-progressive[data-sign-stage="${stage}"]`;
+        const layer = (part, art, kind, amt) => {
+            const src = plaqueArtUrl(art);
+            return `${sel}${part} {\nbackground-image: ${plaqueGrimeUrl(kind, amt)}, ${src};\n-webkit-mask: ${src} center / 100% 100% no-repeat;\nmask: ${src} center / 100% 100% no-repeat;\n}\n`;
+        };
+        let css = '';
+        if (step.boardDirt > 0) {
+            css += layer('::after', PLAQUE_BOARD_ART[step.board], 'board', step.boardDirt);
+            css += `${sel} .bbgl-rank-dirt {\nbackground-image: ${plaqueGrimeUrl('emblem', step.boardDirt)};\n}\n`;
+        }
+        if (step.clothDirt > 0 && !step.fray) css += layer(' .bbgl-title-card-sign-face::before', PLAQUE_DRAPE_ART[step.fabric], step.grime || 'cloth', step.clothDirt);
+        return css;
+    }
+
+    // Raw cut edges: the drape's own alpha, softened and re-cut at a noisy threshold so the edge goes
+    // ragged, plus loose threads hanging off the bottom edges in the cloth's colour. Built from the drape
+    // map, so it lands once that has loaded; the cloth's grime is added in the same rule.
+    const plaqueFrays = new Map();
+    function plaqueFray(fabric, map) {
+        if (plaqueFrays.has(fabric)) return plaqueFrays.get(fabric);
+        const { w, h, alpha, R, G, B } = map, k = w / 228;
+        const soft = blurSeparable(alpha, w, h, 1.1 * k, 1.1 * k);
+        const mc = document.createElement('canvas'), tc = document.createElement('canvas');
+        mc.width = tc.width = w; mc.height = tc.height = h;
+        const mctx = mc.getContext('2d'), tctx = tc.getContext('2d');
+        const img = mctx.createImageData(w, h), d = img.data;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            if (alpha[i] <= 0) continue;
+            const t = .5 + (plqFbm(x / (1.2 * k), y / (1.2 * k), 61, 3) - .5) * 1.3;
+            const j = i * 4;
+            d[j] = d[j + 1] = d[j + 2] = 255;
+            d[j + 3] = Math.round(Math.min(alpha[i], smooth(t - .07, t + .07, soft[i])) * 255);
+        }
+        mctx.putImageData(img, 0, 0);
+        mctx.strokeStyle = '#fff';
+        mctx.lineCap = tctx.lineCap = 'round';
+        mctx.lineWidth = tctx.lineWidth = .4 * k;
+        for (let x = 2; x < w - 2; x++) {
+            if (plqHash(x, 0, 71) > .035) continue;
+            let yb = -1;
+            for (let y = h - 1; y >= 0; y--) if (alpha[y * w + x] > .6) { yb = y; break; }
+            if (yb < 0) continue;
+            const len = Math.min((2 + 7 * plqHash(x, 1, 73)) * k, h - yb - 2);
+            if (len < 1.5 * k) continue;
+            const ci = Math.max(0, yb - Math.round(2 * k)) * w + x;
+            tctx.strokeStyle = `rgb(${Math.round(R[ci] * 230)},${Math.round(G[ci] * 230)},${Math.round(B[ci] * 230)})`;
+            const bend = (plqHash(x, 2, 75) - .5) * 2 * k, end = (plqHash(x, 3, 77) - .5) * 3 * k;
+            for (const ctx of [mctx, tctx]) {
+                ctx.beginPath();
+                ctx.moveTo(x, yb - k);
+                ctx.quadraticCurveTo(x + bend, yb + len * .5, x + end, yb + len);
+                ctx.stroke();
+            }
+        }
+        const out = { mask: `url("${mc.toDataURL()}")`, threads: `url("${tc.toDataURL()}")` };
+        plaqueFrays.set(fabric, out);
+        return out;
+    }
+    function applyPlaqueFray(stage, style) {
+        const step = PLAQUE_STEPS[stage];
+        if (!step.fray) return;
+        const build = () => {
+            const f = plaqueFray(step.fabric, drapeMaps.get(step.fabric));
+            const src = plaqueArtUrl(PLAQUE_DRAPE_ART[step.fabric]);
+            const grime = step.clothDirt > 0 ? `${plaqueGrimeUrl(step.grime || 'cloth', step.clothDirt)}, ` : '';
+            style.textContent += `.bbgl-title-card.is-progressive.is-progressive[data-sign-stage="${stage}"] .bbgl-title-card-sign-face::before {\n` +
+                `background-image: ${grime}${f.threads}, ${src};\n-webkit-mask: ${f.mask} center / 100% 100% no-repeat;\nmask: ${f.mask} center / 100% 100% no-repeat;\n}\n`;
+        };
+        if (ensureDrapeMap(step.fabric, build)) build();
+    }
+
+    // Handwork on ink lettering, over the fabric's own PLAQUE_TEXT_FX. sloppy: shaky, uneven letters
+    // (jitter*), a second shifted coat on each (overpaint, share of a 240-unit face), runs below some
+    // letters (drips, lengths in font sizes), paint wicking out along the threads (wick), blotchy coverage
+    // (splotch, size in face units) and dry-brush streaks across the strokes (dry).
+    const PLAQUE_PAINT = {
+        sloppy: {
+            jitterRot: 2.2, jitterY: .8, jitterAlpha: .1, jitterScale: .04,
+            overpaint: { offset: .35, alpha: .35 },
+            drips: { chance: .2, len: [.12, .3], width: .04 },
+            wick: { radius: .8, amt: .35 },
+            splotch: { size: 9, amt: .25, pool: .2 },
+            dry: { len: 16, thin: 1.1, amt: .3 }
+        },
+        // Wood type pressed by hand: letters take uneven ink, coverage goes patchy, and a few letters
+        // were stamped twice slightly off.
+        stamped: {
+            jitterAlpha: .4,
+            overpaint: { offset: 1.1, alpha: .3, chance: .15 },
+            splotch: { size: 5, amt: .35, pool: .1 }
+        }
+    };
     const PLAQUE_DRAPE_BOX = { x0: .025, y0: .0104, w: .95, h: .9948 };
     const PLAQUE_TEXT_FX = {
         sheet: {
@@ -1986,7 +2202,8 @@ ${diamondCSS()}
         const card = face.closest('.bbgl-title-card.is-progressive');
         const step = card && PLAQUE_STEPS[parseInt(card.dataset.signStage, 10)];
         const fabric = step && step.fabric;
-        const fx = fabric && PLAQUE_TEXT_FX[fabric];
+        const paint = step && step.paint && PLAQUE_PAINT[step.paint];
+        const fx = fabric && PLAQUE_TEXT_FX[fabric] && (paint ? { ...PLAQUE_TEXT_FX[fabric], ...paint } : PLAQUE_TEXT_FX[fabric]);
         const fw = face.offsetWidth, fh = face.offsetHeight;
         if (!fx || !(fw > 0 && fh > 0) || !items.length) {
             face.classList.remove('has-baked-title');
@@ -1995,7 +2212,7 @@ ${diamondCSS()}
         // Oversample at least 2x so displacement stays crisp even on 1x displays.
         const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
         const cw = Math.ceil(fw * dpr), ch = Math.ceil(fh * dpr);
-        const fullKey = `${fabric}|${cw}x${ch}|${key}`;
+        const fullKey = `${fabric}|${step.paint || ''}|${cw}x${ch}|${key}`;
         if (face._plqBakeKey === fullKey && face.classList.contains('has-baked-title')) return;
 
         const map = ensureDrapeMap(fabric, () => {
@@ -2037,6 +2254,9 @@ ${diamondCSS()}
             tctx.translate(px, py);
             if (rot) tctx.rotate(rot);
             if (it.sx !== 1) tctx.scale(it.sx, 1);
+            if (fx.jitterScale && !it.isLabel) {
+                tctx.scale(1 + (hash(it.seed * 3 + 4) * 2 - 1) * fx.jitterScale, 1 + (hash(it.seed * 3 + 5) * 2 - 1) * fx.jitterScale);
+            }
 
             if (fx.mode === 'ink') {
                 const [r, g, b] = fx.color;
@@ -2047,6 +2267,28 @@ ${diamondCSS()}
                     tctx.shadowBlur = fx.bleed * dpr;
                 }
                 tctx.fillText(it.text, 0, yOff);
+                if (fx.overpaint && !it.isLabel && (fx.overpaint.chance == null || hash(it.seed * 5 + 9) < fx.overpaint.chance)) {
+                    const o = fx.overpaint.offset * scaleRef, ang = hash(it.seed * 5 + 7) * Math.PI * 2;
+                    tctx.globalAlpha = fx.overpaint.alpha;
+                    tctx.fillText(it.text, Math.cos(ang) * o, yOff + Math.sin(ang) * o);
+                    tctx.globalAlpha = 1;
+                }
+                if (fx.drips && !it.isLabel && it.text.trim() && hash(it.seed * 7 + 3) < fx.drips.chance) {
+                    const fs = it.fontSize * dpr, [l0, l1] = fx.drips.len;
+                    const len = fs * (l0 + (l1 - l0) * hash(it.seed * 7 + 4));
+                    const dx = (hash(it.seed * 7 + 5) - .5) * m.width * .3;
+                    const dw = fs * fx.drips.width * (.7 + .6 * hash(it.seed * 7 + 6)), y0 = yOff - fs * .06;
+                    tctx.beginPath();
+                    tctx.moveTo(dx - dw / 2, y0);
+                    tctx.quadraticCurveTo(dx - dw * .2, y0 + len * .6, dx - dw * .3, y0 + len);
+                    tctx.lineTo(dx + dw * .3, y0 + len);
+                    tctx.quadraticCurveTo(dx + dw * .2, y0 + len * .6, dx + dw / 2, y0);
+                    tctx.closePath();
+                    tctx.fill();
+                    tctx.beginPath();
+                    tctx.arc(dx, y0 + len, dw * .5, 0, Math.PI * 2);
+                    tctx.fill();
+                }
             } else if (fx.mode === 'felt') {
                 const dim = it.dim;
                 if (!it.isLabel && fx.strokeW > 0) {
@@ -2150,6 +2392,9 @@ ${diamondCSS()}
         }
 
         const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+        // Wicking: paint creeps past the stroke edge wherever the blurred coverage outruns the stroke.
+        const halo = fx.wick ? blurSeparable(dispA, bw, bh, fx.wick.radius * scaleRef, fx.wick.radius * scaleRef) : null;
+        const inkR = fx.color ? fx.color[0] / 255 : 0, inkG = fx.color ? fx.color[1] / 255 : 0, inkB = fx.color ? fx.color[2] / 255 : 0;
         for (let y = minY; y <= maxY; y++) {
             const v = (y / ch - db.y0) / db.h;
             if (v < 0 || v > 1) continue;
@@ -2161,7 +2406,8 @@ ${diamondCSS()}
                 if (aDrape < .05) continue;
                 const bx = x - minX, bi = by * bw + bx;
                 const a = dispA[bi];
-                if (a < .004) continue;
+                const hl = halo ? halo[bi] : 0;
+                if (a < .004 && hl < .01) continue;
                 const fold = sampleMap(map.fold, u, v);
                 const gr = sampleMap(map.grain, u, v);
                 const oi = (y * cw + x) * 4;
@@ -2170,10 +2416,23 @@ ${diamondCSS()}
                     const dr = sampleMap(map.R, u, v), dg = sampleMap(map.G, u, v), dbC = sampleMap(map.B, u, v);
                     const wv = clamp01(fx.weaveMin + fx.weaveAmt * smooth(-.85, .45, gr + fx.weaveBias));
                     const fShade = clamp01(1 + fold * fx.foldAmt);
-                    out[oi] = Math.round(clamp01(dr * dispR[bi] * fShade) * 255);
-                    out[oi + 1] = Math.round(clamp01(dg * dispG[bi] * fShade) * 255);
-                    out[oi + 2] = Math.round(clamp01(dbC * dispB[bi] * fShade) * 255);
-                    out[oi + 3] = Math.round(clamp01(a * wv * aDrape) * 255);
+                    const solid = a >= .004;
+                    let pa = a;
+                    if (halo) {
+                        const creep = Math.max(0, hl * 1.8 - a) * fx.wick.amt * (.4 + .6 * smooth(-.6, .6, gr)) * (.4 + plqNoise(x / (5 * scaleRef), y / (5 * scaleRef), 31));
+                        pa = clamp01(a + creep * (1 - a));
+                    }
+                    if (fx.splotch) {
+                        const s = fx.splotch.size * scaleRef, n = plqFbm(x / s, y / s, 41, 3);
+                        pa = clamp01(pa * (1 - fx.splotch.amt * smooth(.45, .66, n)) * (1 + fx.splotch.pool * smooth(.45, .3, n)));
+                    }
+                    if (fx.dry) {
+                        pa *= 1 - fx.dry.amt * smooth(.6, .8, plqNoise(x / (fx.dry.len * scaleRef), y / (fx.dry.thin * scaleRef), 53));
+                    }
+                    out[oi] = Math.round(clamp01(dr * (solid ? dispR[bi] : inkR) * fShade) * 255);
+                    out[oi + 1] = Math.round(clamp01(dg * (solid ? dispG[bi] : inkG) * fShade) * 255);
+                    out[oi + 2] = Math.round(clamp01(dbC * (solid ? dispB[bi] : inkB) * fShade) * 255);
+                    out[oi + 3] = Math.round(clamp01(pa * wv * aDrape) * 255);
                 } else {
                     const tex = fx.texAmt || 0;
                     const texShade = 1 + gr * tex * .48;

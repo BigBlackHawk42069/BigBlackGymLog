@@ -589,10 +589,10 @@
     }
 
     // Week completion, derived purely from the capsule slots (the single source of truth that
-    // also feeds sticker awards and weekly bonus EXP):
-    //   isCompleted — all 5 capsules filled (1 sticker, green weekly bonus)
-    //   isGold      — all 5 are gold-or-diamond (2 stickers, gold weekly bonus)
-    //   isDiamond   — all 5 are diamond (diamond weekly bonus / diamond-week stat)
+    // also feeds sticker awards):
+    //   isCompleted — all 5 capsules filled (1 sticker)
+    //   isGold      — all 5 are gold-or-diamond (2 stickers)
+    //   isDiamond   — all 5 are diamond (diamond-week stat)
     function computeWeekCompletion(days, hjDaySet = null) {
         const capsules = computeWeekCapsules(days, hjDaySet);
         const filled = capsules.filter(c => c !== null);
@@ -603,44 +603,84 @@
     }
 
     // ─── LEVELING MATH ENGINE ────────────────────────────────────────────────
-    // Two straight-line ramps (0-25% of levels to 126 EXP, 25-80% to 250 EXP), then a power-3.5
-    // curve from 80% to the level-99→100 step (400 EXP). Floor: 25 EXP | P0 Peak: 400 EXP.
-    // Atrophy multipliers: ×1.75 (P1) and ×2.50 (P2).
-    // Every atrophy tier runs level 0 to 100; later tiers cost more per level.
-    const LEVEL_FLOOR = 25;
-    const LEVEL_P0_MAX = 400;
-    const LEVEL_ATRO_MULT = [1, 1.75, 2.50];
+    // Every atrophy tier runs level 0 to 100. A green day (1,000 E) earns 1,000 EXP
+    // (computeDailyLevelExp), so each tier's EXP is its length in days of green training:
+    // 3.5, 6 and 8.5 months of 30.4 days, 18 months to Fully Bricked.
     const LEVEL_CAP = 100;
-    const LEVEL_STEP1_END = 0.25;
-    const LEVEL_STEP1_VAL = 126;
-    const LEVEL_STEP2_END = 0.80;
-    const LEVEL_STEP2_VAL = 250;
-    const LEVEL_TAIL_POWER = 3.50;
+    const LEVEL_TIER_EXP = [3.5, 6, 8.5].map(months => Math.round(months * 30.4 * 1000));
+    // The curve's shape, in days of green training on tier 1: the first 5 levels, the first rank
+    // (levels 0-19) and the last 5 levels; the levels between take whatever is left of the tier.
+    // Tiers 2 and 3 are tier 1 scaled up. The first rank is held above 10,000 EXP because the 3rd
+    // title (plaque step 2) can't take less than 10,000 E, and goal days earn at most 1 EXP per E,
+    // so plaque steps 0-2 always sit on the cardboard emblem (Happy Jumps aside).
+    const LEVEL_SHAPE = { firstFiveDays: 1.75, firstRankDays: 10.5, lastFiveDays: 14 };
 
-    // level here is the level being left (cost to advance level -> level+1).
-    function computeLevelExpCost(level, atrophy) {
-        const t = level / (LEVEL_CAP - 1);
-        const val1 = (LEVEL_STEP1_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
-        const val2 = (LEVEL_STEP2_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
-        let frac;
-        if (t <= LEVEL_STEP1_END) {
-            frac = val1 * (t / LEVEL_STEP1_END);
-        } else if (t <= LEVEL_STEP2_END) {
-            frac = val1 + (val2 - val1) * ((t - LEVEL_STEP1_END) / (LEVEL_STEP2_END - LEVEL_STEP1_END));
-        } else {
-            const u = (t - LEVEL_STEP2_END) / (1 - LEVEL_STEP2_END);
-            frac = val2 + (1 - val2) * Math.pow(u, LEVEL_TAIL_POWER);
+    // Per-level costs, [tier][level] (the level being left: level -> level + 1). Built once from a
+    // base ramp (straight lines to 25% and 80% of the way, then a power-3.5 tail), reshaped at the
+    // ends and scaled so the tier total is exact:
+    //  - the start is raised by two lifts, one tapering out over the first 10 levels and one over
+    //    the first 20, capped so no level ever costs less than the one before it;
+    //  - levels 95-99 get a steeper tail, boost * ((level - 94) / 5)^2 on top of the ramp.
+    // The lifts and boost are found by iterating until each LEVEL_SHAPE span hits its days.
+    const LEVEL_COSTS = (() => {
+        const base = [];
+        for (let lv = 0; lv < LEVEL_CAP; lv++) {
+            const t = lv / (LEVEL_CAP - 1), v1 = 101 / 375, v2 = 225 / 375;
+            let f;
+            if (t <= .25) f = v1 * (t / .25);
+            else if (t <= .8) f = v1 + (v2 - v1) * ((t - .25) / .55);
+            else f = v2 + (1 - v2) * Math.pow((t - .8) / .2, 3.5);
+            base.push(25 + 375 * f);
         }
-        const base = Math.round(LEVEL_FLOOR + (LEVEL_P0_MAX - LEVEL_FLOOR) * frac);
-        return Math.round(base * LEVEL_ATRO_MULT[atrophy]);
+        // Smallest per-level rise of the base ramp in [from, to): a lift tapering over n levels
+        // drops by lift / n per level, so it has to stay under this.
+        const minRise = (from, to) => {
+            let m = Infinity;
+            for (let lv = from; lv < to; lv++) m = Math.min(m, base[lv + 1] - base[lv]);
+            return m;
+        };
+        // The first rank's lift ramps in over levels 0-4 (which the first-5 lift owns) and tapers
+        // out by level 40: tapering by 20 has to flatten levels 5-20 into one cost to fit.
+        const RANK_TAPER = 40;
+        const rise10 = minRise(0, 10), riseRank = minRise(5, RANK_TAPER);
+        const rankW = lv => lv < RANK_TAPER ? Math.min(1, lv / 5) * (1 - lv / RANK_TAPER) : 0;
+        let rankWSum = 0;
+        for (let lv = 0; lv < 20; lv++) rankWSum += rankW(lv);
+        const tailW = lv => ((lv - 94) / 5) ** 2;
+        let tailBase = 0;
+        for (let lv = 95; lv < LEVEL_CAP; lv++) tailBase += base[lv] * tailW(lv);
+        const span = (a, from, to) => { let s = 0; for (let lv = from; lv < to; lv++) s += a[lv]; return s; };
+        const total = LEVEL_TIER_EXP[0];
+        const firstT = LEVEL_SHAPE.firstFiveDays * 1000, rankT = LEVEL_SHAPE.firstRankDays * 1000, lastT = LEVEL_SHAPE.lastFiveDays * 1000;
+        let lift = 0, rankLift = 0, boost = 0, shaped = base;
+        for (let it = 0; it < 200; it++) {
+            shaped = base.map((b, lv) => {
+                let v = b + (lv < 10 ? lift * (1 - lv / 10) : 0) + rankLift * rankW(lv);
+                if (lv >= 95) v *= 1 + boost * tailW(lv);
+                return v;
+            });
+            const sc = total / shaped.reduce((a, b) => a + b, 0);
+            // lift's weight over levels 0-4 is 4 (sum of 1 - lv/10). Past level 5 the rank lift falls
+            // by rankLift / RANK_TAPER per level and the first-5 lift by lift / 10, so their sum stays under rise10.
+            rankLift = Math.max(0, Math.min(riseRank * RANK_TAPER, rankLift + (rankT - span(shaped, 0, 20) * sc) / sc / rankWSum * .5));
+            lift = Math.max(-base[0] * .9, Math.min((rise10 - rankLift / RANK_TAPER) * 10, lift + (firstT - span(shaped, 0, 5) * sc) / sc / 4 * .5));
+            boost = Math.max(-.9, boost + (lastT - span(shaped, 95, 100) * sc) / sc / tailBase * .5);
+        }
+        const unit = shaped.reduce((a, b) => a + b, 0);
+        // Rounded per level; the rounding drift lands on level 99 so each tier sums exactly.
+        return LEVEL_TIER_EXP.map(tierExp => {
+            const costs = shaped.map(v => Math.round(v * tierExp / unit));
+            costs[LEVEL_CAP - 1] += tierExp - costs.reduce((a, b) => a + b, 0);
+            return costs;
+        });
+    })();
+
+    function computeLevelExpCost(level, atrophy) {
+        return LEVEL_COSTS[atrophy][level];
     }
 
-    // Pre-compute the total EXP required to finish each atrophy stage.
-    const LEVEL_ATRO_BUDGETS = [0, 1, 2].map(a => {
-        let s = 0;
-        for (let lv = 0; lv < LEVEL_CAP; lv++) s += computeLevelExpCost(lv, a);
-        return s;
-    });
+    // Total EXP to finish each atrophy tier.
+    const LEVEL_ATRO_BUDGETS = LEVEL_TIER_EXP;
 
     // Atrophy 0/1 never show level 100 — the instant a tier's budget is exactly spent, this rolls
     // straight into the next tier's starting level instead of landing on the cap first. Level 100
@@ -743,12 +783,12 @@
 
     // Per-stat cumulative-E thresholds, index = phase. Nothing is free: a stat with less than the
     // first threshold has no word yet (phase -1), so a new player starts with no titles at all and
-    // the placeholder below stands in. Increments are backloaded: +5k, +12.5k, +15k, +17.5k, +20k,
-    // then +30k/35k/45k/55k. Placeholder values — the E per tier is due a retune.
+    // the placeholder below stands in. 1M E across all four stats at the top tier: quick early titles
+    // (+5k), then backloaded (+10k, 15k, 25k, 35k, 25k, 50k, 75k).
     //
     // Ten tiers, indexed 0-9 internally but displayed as 1-10 everywhere the player sees them
     // (achTitleStarHTML(), 06-section-v-logic.js).
-    const STAT_TITLE_THRESHOLDS = [5000, 10000, 22500, 37500, 55000, 75000, 105000, 140000, 185000, 240000];
+    const STAT_TITLE_THRESHOLDS = [5000, 10000, 15000, 25000, 40000, 65000, 100000, 125000, 175000, 250000];
 
     // Shown only while no stat has unlocked a word. One unlock is enough to replace it outright
     // (that stat fills both slots), so it never has to mix with a real word.
@@ -1005,30 +1045,31 @@
     }
 
     // Real-time daily EXP for the leveling bar (NOT the weekly progress bar).
-    // Scaling tiers: 0.175/E (0-1000), 0.20/E (1001-1500), 0.050/E (1501+) — diminishing returns
-    // past Gold. Flat +100 bonus at 2,000E+ (Diamond) is the payoff for pushing all the way
-    // through the Gold+ slump rather than stopping partway. HJ days: burst energy (≤1000E) earns
-    // at 0.25/E; extra E above continues in normal scaling bands (including the Diamond bonus).
-    const LEVEL_RATE_BASE = 0.175;
-    const LEVEL_RATE_GREEN = 0.20;
-    const LEVEL_RATE_GOLD = 0.050;
-    const LEVEL_RATE_HJ_BURST = 0.25;
-    const LEVEL_RATE_DIAMOND_BONUS = 100;
+    // Each band of the day's E earns at its own rate, and reaching the band's goal pays back what
+    // the lower rate cost, so a day that reaches a goal earns exactly 1 EXP per E (1,000 / 1,500 /
+    // 2,000 E -> 1,000 / 1,500 / 2,000 EXP) while E short of the next goal earns less. Past diamond
+    // the return falls off hard. Gold every day is 33% faster than green, diamond 50%.
+    const LEVEL_BANDS = [
+        { from: 0, to: 1000, rate: 0.9, bonus: 100 },     // green
+        { from: 1000, to: 1500, rate: 0.75, bonus: 125 }, // gold
+        { from: 1500, to: 2000, rate: 0.5, bonus: 250 },  // diamond
+        { from: 2000, to: Infinity, rate: 0.1, bonus: 0 }
+    ];
+    // Happy Jump days: the first 1,000 E earns a flat 1.3 per E in place of the green band and its
+    // bonus; E past that runs through the bands above as usual.
+    const LEVEL_RATE_HJ = 1.3;
     function computeDailyLevelExp(eSpent, hasTrainLog, isHJ = false) {
         if (!hasTrainLog) return 0;
-        const diamondBonus = eSpent >= 2000 ? LEVEL_RATE_DIAMOND_BONUS : 0;
-        if (isHJ) {
-            const hjE    = Math.min(eSpent, 1000);
-            const extraE = Math.max(eSpent - 1000, 0);
-            const hjBase = hjE * LEVEL_RATE_HJ_BURST;
-            const t2     = Math.min(extraE, 500) * LEVEL_RATE_GREEN;
-            const t3     = Math.max(extraE - 500, 0) * LEVEL_RATE_GOLD;
-            return Math.round(hjBase + t2 + t3 + diamondBonus);
-        }
-        const t1 = Math.min(eSpent, 1000) * LEVEL_RATE_BASE;
-        const t2 = Math.min(Math.max(eSpent - 1000, 0), 500) * LEVEL_RATE_GREEN;
-        const t3 = Math.max(eSpent - 1500, 0) * LEVEL_RATE_GOLD;
-        return Math.round(t1 + t2 + t3 + diamondBonus);
+        let exp = 0;
+        LEVEL_BANDS.forEach((b, i) => {
+            if (i === 0 && isHJ) {
+                exp += Math.min(eSpent, b.to) * LEVEL_RATE_HJ;
+                return;
+            }
+            exp += Math.max(0, Math.min(eSpent, b.to) - b.from) * b.rate;
+            if (eSpent >= b.to) exp += b.bonus;
+        });
+        return Math.round(exp);
     }
     // ─────────────────────────────────────────────────────────────────────────
 

@@ -540,10 +540,22 @@
         };
         const stageOptions = PLAQUE_STEPS.map((_, s) => [String(s), `Step ${s}`]);
         const stageSelect = buildSelect([['', 'Live'], ...stageOptions]);
+        // The level EXP a player would have on reaching step s at the least energy: titles unlocked one
+        // stat at a time in rotation, trained at 1500 E a day (computeDailyLevelExp(1500) per 1500 E).
+        const stageExp = s => {
+            if (s <= 0) return 0;
+            const k = Math.floor((s - 1) / 4), j = s - 4 * k;
+            const e = j * STAT_TITLE_THRESHOLDS[k] + (4 - j) * (k > 0 ? STAT_TITLE_THRESHOLDS[k - 1] : 0);
+            return Math.round(e * computeDailyLevelExp(1500, true) / 1500);
+        };
         const setStage = s => {
             runtime._devPlaqueStage = s;
             stageSelect.value = s === null ? '' : String(s);
+            // The rank readouts follow the step, so each step shows beside its likely emblem.
+            if (s === null) delete runtime._rankDisplayExp;
+            else runtime._rankDisplayExp = stageExp(s);
             refresh();
+            if (typeof refreshRankDisplays === 'function') refreshRankDisplays();
         };
         stageSelect.addEventListener('change', () => setStage(stageSelect.value === '' ? null : parseInt(stageSelect.value, 10)));
         const stageStep = dir => {

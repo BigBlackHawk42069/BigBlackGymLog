@@ -2225,6 +2225,11 @@ const RANK_EMBLEM_SIZE = {
     'R5T1-HaBr': [525, 297], 'R5T2-MoBr': [525, 297], 'R5T3-CoBr': [525, 297],
     'R6T3-FuBr': [500, 294]
 };
+// Card emblem scale per band, [x, y] (the whole label, overlays included): the solid rectangular plates
+// read heavier than the shaped ones, so they sit shorter, and wider so the board shows as much at the
+// sides as below.
+const RANK_EMBLEM_SCALE = { R1: [.96, .88], R2: [.96, .88], R3: [.98, .94]
+};
 const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
     'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],
@@ -2292,9 +2297,11 @@ function achRankPlaqueHTML(cls, tip, finish, label, name) {
     const shineKind = finish === 'silver' ? 'card' : finish === 'gold' ? 'goldcard' : null;
     const shine = shineKind ? shineHTML(shineKind, name) : '';
     const dia = finish === 'pearl' ? diamondPlaqueHTML(name) : null;
-    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');`;
+    const scale = RANK_EMBLEM_SCALE[name.slice(0, 2)];
+    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');${scale ? `--rank-scale:${scale[1]};--rank-scale-x:${scale[0]};` : ''}`;
     const inner = (dia ? dia.back : '') +
         `<img class="bbgl-rank-emblem" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false">` +
+        (name.startsWith('R1') ? '<span class="bbgl-rank-dirt"></span>' : '') +
         shine +
         (dia ? dia.front : '') +
         (finish === 'machined' ? '<span class="bbgl-rank-bulb-light"></span>' : '') +

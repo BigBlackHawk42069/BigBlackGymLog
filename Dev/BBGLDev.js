@@ -1213,10 +1213,10 @@
     }
 
     // Week completion, derived purely from the capsule slots (the single source of truth that
-    // also feeds sticker awards and weekly bonus EXP):
-    //   isCompleted — all 5 capsules filled (1 sticker, green weekly bonus)
-    //   isGold      — all 5 are gold-or-diamond (2 stickers, gold weekly bonus)
-    //   isDiamond   — all 5 are diamond (diamond weekly bonus / diamond-week stat)
+    // also feeds sticker awards):
+    //   isCompleted — all 5 capsules filled (1 sticker)
+    //   isGold      — all 5 are gold-or-diamond (2 stickers)
+    //   isDiamond   — all 5 are diamond (diamond-week stat)
     function computeWeekCompletion(days, hjDaySet = null) {
         const capsules = computeWeekCapsules(days, hjDaySet);
         const filled = capsules.filter(c => c !== null);
@@ -1227,44 +1227,84 @@
     }
 
     // ─── LEVELING MATH ENGINE ────────────────────────────────────────────────
-    // Two straight-line ramps (0-25% of levels to 126 EXP, 25-80% to 250 EXP), then a power-3.5
-    // curve from 80% to the level-99→100 step (400 EXP). Floor: 25 EXP | P0 Peak: 400 EXP.
-    // Atrophy multipliers: ×1.75 (P1) and ×2.50 (P2).
-    // Every atrophy tier runs level 0 to 100; later tiers cost more per level.
-    const LEVEL_FLOOR = 25;
-    const LEVEL_P0_MAX = 400;
-    const LEVEL_ATRO_MULT = [1, 1.75, 2.50];
+    // Every atrophy tier runs level 0 to 100. A green day (1,000 E) earns 1,000 EXP
+    // (computeDailyLevelExp), so each tier's EXP is its length in days of green training:
+    // 3.5, 6 and 8.5 months of 30.4 days, 18 months to Fully Bricked.
     const LEVEL_CAP = 100;
-    const LEVEL_STEP1_END = 0.25;
-    const LEVEL_STEP1_VAL = 126;
-    const LEVEL_STEP2_END = 0.80;
-    const LEVEL_STEP2_VAL = 250;
-    const LEVEL_TAIL_POWER = 3.50;
+    const LEVEL_TIER_EXP = [3.5, 6, 8.5].map(months => Math.round(months * 30.4 * 1000));
+    // The curve's shape, in days of green training on tier 1: the first 5 levels, the first rank
+    // (levels 0-19) and the last 5 levels; the levels between take whatever is left of the tier.
+    // Tiers 2 and 3 are tier 1 scaled up. The first rank is held above 10,000 EXP because the 3rd
+    // title (plaque step 2) can't take less than 10,000 E, and goal days earn at most 1 EXP per E,
+    // so plaque steps 0-2 always sit on the cardboard emblem (Happy Jumps aside).
+    const LEVEL_SHAPE = { firstFiveDays: 1.75, firstRankDays: 10.5, lastFiveDays: 14 };
 
-    // level here is the level being left (cost to advance level -> level+1).
-    function computeLevelExpCost(level, atrophy) {
-        const t = level / (LEVEL_CAP - 1);
-        const val1 = (LEVEL_STEP1_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
-        const val2 = (LEVEL_STEP2_VAL - LEVEL_FLOOR) / (LEVEL_P0_MAX - LEVEL_FLOOR);
-        let frac;
-        if (t <= LEVEL_STEP1_END) {
-            frac = val1 * (t / LEVEL_STEP1_END);
-        } else if (t <= LEVEL_STEP2_END) {
-            frac = val1 + (val2 - val1) * ((t - LEVEL_STEP1_END) / (LEVEL_STEP2_END - LEVEL_STEP1_END));
-        } else {
-            const u = (t - LEVEL_STEP2_END) / (1 - LEVEL_STEP2_END);
-            frac = val2 + (1 - val2) * Math.pow(u, LEVEL_TAIL_POWER);
+    // Per-level costs, [tier][level] (the level being left: level -> level + 1). Built once from a
+    // base ramp (straight lines to 25% and 80% of the way, then a power-3.5 tail), reshaped at the
+    // ends and scaled so the tier total is exact:
+    //  - the start is raised by two lifts, one tapering out over the first 10 levels and one over
+    //    the first 20, capped so no level ever costs less than the one before it;
+    //  - levels 95-99 get a steeper tail, boost * ((level - 94) / 5)^2 on top of the ramp.
+    // The lifts and boost are found by iterating until each LEVEL_SHAPE span hits its days.
+    const LEVEL_COSTS = (() => {
+        const base = [];
+        for (let lv = 0; lv < LEVEL_CAP; lv++) {
+            const t = lv / (LEVEL_CAP - 1), v1 = 101 / 375, v2 = 225 / 375;
+            let f;
+            if (t <= .25) f = v1 * (t / .25);
+            else if (t <= .8) f = v1 + (v2 - v1) * ((t - .25) / .55);
+            else f = v2 + (1 - v2) * Math.pow((t - .8) / .2, 3.5);
+            base.push(25 + 375 * f);
         }
-        const base = Math.round(LEVEL_FLOOR + (LEVEL_P0_MAX - LEVEL_FLOOR) * frac);
-        return Math.round(base * LEVEL_ATRO_MULT[atrophy]);
+        // Smallest per-level rise of the base ramp in [from, to): a lift tapering over n levels
+        // drops by lift / n per level, so it has to stay under this.
+        const minRise = (from, to) => {
+            let m = Infinity;
+            for (let lv = from; lv < to; lv++) m = Math.min(m, base[lv + 1] - base[lv]);
+            return m;
+        };
+        // The first rank's lift ramps in over levels 0-4 (which the first-5 lift owns) and tapers
+        // out by level 40: tapering by 20 has to flatten levels 5-20 into one cost to fit.
+        const RANK_TAPER = 40;
+        const rise10 = minRise(0, 10), riseRank = minRise(5, RANK_TAPER);
+        const rankW = lv => lv < RANK_TAPER ? Math.min(1, lv / 5) * (1 - lv / RANK_TAPER) : 0;
+        let rankWSum = 0;
+        for (let lv = 0; lv < 20; lv++) rankWSum += rankW(lv);
+        const tailW = lv => ((lv - 94) / 5) ** 2;
+        let tailBase = 0;
+        for (let lv = 95; lv < LEVEL_CAP; lv++) tailBase += base[lv] * tailW(lv);
+        const span = (a, from, to) => { let s = 0; for (let lv = from; lv < to; lv++) s += a[lv]; return s; };
+        const total = LEVEL_TIER_EXP[0];
+        const firstT = LEVEL_SHAPE.firstFiveDays * 1000, rankT = LEVEL_SHAPE.firstRankDays * 1000, lastT = LEVEL_SHAPE.lastFiveDays * 1000;
+        let lift = 0, rankLift = 0, boost = 0, shaped = base;
+        for (let it = 0; it < 200; it++) {
+            shaped = base.map((b, lv) => {
+                let v = b + (lv < 10 ? lift * (1 - lv / 10) : 0) + rankLift * rankW(lv);
+                if (lv >= 95) v *= 1 + boost * tailW(lv);
+                return v;
+            });
+            const sc = total / shaped.reduce((a, b) => a + b, 0);
+            // lift's weight over levels 0-4 is 4 (sum of 1 - lv/10). Past level 5 the rank lift falls
+            // by rankLift / RANK_TAPER per level and the first-5 lift by lift / 10, so their sum stays under rise10.
+            rankLift = Math.max(0, Math.min(riseRank * RANK_TAPER, rankLift + (rankT - span(shaped, 0, 20) * sc) / sc / rankWSum * .5));
+            lift = Math.max(-base[0] * .9, Math.min((rise10 - rankLift / RANK_TAPER) * 10, lift + (firstT - span(shaped, 0, 5) * sc) / sc / 4 * .5));
+            boost = Math.max(-.9, boost + (lastT - span(shaped, 95, 100) * sc) / sc / tailBase * .5);
+        }
+        const unit = shaped.reduce((a, b) => a + b, 0);
+        // Rounded per level; the rounding drift lands on level 99 so each tier sums exactly.
+        return LEVEL_TIER_EXP.map(tierExp => {
+            const costs = shaped.map(v => Math.round(v * tierExp / unit));
+            costs[LEVEL_CAP - 1] += tierExp - costs.reduce((a, b) => a + b, 0);
+            return costs;
+        });
+    })();
+
+    function computeLevelExpCost(level, atrophy) {
+        return LEVEL_COSTS[atrophy][level];
     }
 
-    // Pre-compute the total EXP required to finish each atrophy stage.
-    const LEVEL_ATRO_BUDGETS = [0, 1, 2].map(a => {
-        let s = 0;
-        for (let lv = 0; lv < LEVEL_CAP; lv++) s += computeLevelExpCost(lv, a);
-        return s;
-    });
+    // Total EXP to finish each atrophy tier.
+    const LEVEL_ATRO_BUDGETS = LEVEL_TIER_EXP;
 
     // Atrophy 0/1 never show level 100 — the instant a tier's budget is exactly spent, this rolls
     // straight into the next tier's starting level instead of landing on the cap first. Level 100
@@ -1367,12 +1407,12 @@
 
     // Per-stat cumulative-E thresholds, index = phase. Nothing is free: a stat with less than the
     // first threshold has no word yet (phase -1), so a new player starts with no titles at all and
-    // the placeholder below stands in. Increments are backloaded: +5k, +12.5k, +15k, +17.5k, +20k,
-    // then +30k/35k/45k/55k. Placeholder values — the E per tier is due a retune.
+    // the placeholder below stands in. 1M E across all four stats at the top tier: quick early titles
+    // (+5k), then backloaded (+10k, 15k, 25k, 35k, 25k, 50k, 75k).
     //
     // Ten tiers, indexed 0-9 internally but displayed as 1-10 everywhere the player sees them
     // (achTitleStarHTML(), 06-section-v-logic.js).
-    const STAT_TITLE_THRESHOLDS = [5000, 10000, 22500, 37500, 55000, 75000, 105000, 140000, 185000, 240000];
+    const STAT_TITLE_THRESHOLDS = [5000, 10000, 15000, 25000, 40000, 65000, 100000, 125000, 175000, 250000];
 
     // Shown only while no stat has unlocked a word. One unlock is enough to replace it outright
     // (that stat fills both slots), so it never has to mix with a real word.
@@ -1629,30 +1669,31 @@
     }
 
     // Real-time daily EXP for the leveling bar (NOT the weekly progress bar).
-    // Scaling tiers: 0.175/E (0-1000), 0.20/E (1001-1500), 0.050/E (1501+) — diminishing returns
-    // past Gold. Flat +100 bonus at 2,000E+ (Diamond) is the payoff for pushing all the way
-    // through the Gold+ slump rather than stopping partway. HJ days: burst energy (≤1000E) earns
-    // at 0.25/E; extra E above continues in normal scaling bands (including the Diamond bonus).
-    const LEVEL_RATE_BASE = 0.175;
-    const LEVEL_RATE_GREEN = 0.20;
-    const LEVEL_RATE_GOLD = 0.050;
-    const LEVEL_RATE_HJ_BURST = 0.25;
-    const LEVEL_RATE_DIAMOND_BONUS = 100;
+    // Each band of the day's E earns at its own rate, and reaching the band's goal pays back what
+    // the lower rate cost, so a day that reaches a goal earns exactly 1 EXP per E (1,000 / 1,500 /
+    // 2,000 E -> 1,000 / 1,500 / 2,000 EXP) while E short of the next goal earns less. Past diamond
+    // the return falls off hard. Gold every day is 33% faster than green, diamond 50%.
+    const LEVEL_BANDS = [
+        { from: 0, to: 1000, rate: 0.9, bonus: 100 },     // green
+        { from: 1000, to: 1500, rate: 0.75, bonus: 125 }, // gold
+        { from: 1500, to: 2000, rate: 0.5, bonus: 250 },  // diamond
+        { from: 2000, to: Infinity, rate: 0.1, bonus: 0 }
+    ];
+    // Happy Jump days: the first 1,000 E earns a flat 1.3 per E in place of the green band and its
+    // bonus; E past that runs through the bands above as usual.
+    const LEVEL_RATE_HJ = 1.3;
     function computeDailyLevelExp(eSpent, hasTrainLog, isHJ = false) {
         if (!hasTrainLog) return 0;
-        const diamondBonus = eSpent >= 2000 ? LEVEL_RATE_DIAMOND_BONUS : 0;
-        if (isHJ) {
-            const hjE    = Math.min(eSpent, 1000);
-            const extraE = Math.max(eSpent - 1000, 0);
-            const hjBase = hjE * LEVEL_RATE_HJ_BURST;
-            const t2     = Math.min(extraE, 500) * LEVEL_RATE_GREEN;
-            const t3     = Math.max(extraE - 500, 0) * LEVEL_RATE_GOLD;
-            return Math.round(hjBase + t2 + t3 + diamondBonus);
-        }
-        const t1 = Math.min(eSpent, 1000) * LEVEL_RATE_BASE;
-        const t2 = Math.min(Math.max(eSpent - 1000, 0), 500) * LEVEL_RATE_GREEN;
-        const t3 = Math.max(eSpent - 1500, 0) * LEVEL_RATE_GOLD;
-        return Math.round(t1 + t2 + t3 + diamondBonus);
+        let exp = 0;
+        LEVEL_BANDS.forEach((b, i) => {
+            if (i === 0 && isHJ) {
+                exp += Math.min(eSpent, b.to) * LEVEL_RATE_HJ;
+                return;
+            }
+            exp += Math.max(0, Math.min(eSpent, b.to) - b.from) * b.rate;
+            if (eSpent >= b.to) exp += b.bonus;
+        });
+        return Math.round(exp);
     }
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -1697,17 +1738,19 @@
     //
     // PLAQUE_STEPS is the whole ladder, indexed by step: each entry lists only what changes from the one
     // before ({} = no change). Keys: board (PLAQUE_BOARD_ART), fabric (PLAQUE_DRAPE_ART), letters
-    // (PLAQUE_LETTERS), letterStroke. The board and cloth are images; the lettering and the cloth's fold
+    // (PLAQUE_LETTERS), letterStroke, paint (PLAQUE_PAINT, the lettering's handwork; null = clean),
+    // boardDirt and clothDirt (0-1, PLAQUE_GRIME), grime (the cloth's dirt kind, default 'cloth'), fray
+    // (ragged cut edges and loose threads, plaqueFray()). Wear only goes down within a fabric. The board and cloth are images; the lettering and the cloth's fold
     // lighting over it are drawn here. The fold lighting is a generated SVG built the first time a card at
     // that step renders (ensurePlaqueArt), then baked to a bitmap. Steps that resolve to the same look
     // share their CSS rules.
     const PLAQUE_STEPS = (() => {
         const steps = [
-            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'marker' },
-            /*  1 */ {},
-            /*  2 */ {},
-            /*  3 */ { fabric: 'canvas', letters: 'stencil' },
-            /*  4 */ {},
+            /*  0 */ { fabric: 'sheet', board: 'pineRaw', letters: 'marker', paint: 'sloppy', boardDirt: 1, clothDirt: 1 },
+            /*  1 */ { paint: null, boardDirt: .66, clothDirt: .66 },
+            /*  2 */ { boardDirt: .33, clothDirt: .33 },
+            /*  3 */ { boardDirt: 0, clothDirt: 0 },
+            /*  4 */ { fabric: 'canvas', letters: 'stencil', paint: 'stamped', fray: true, clothDirt: .3, grime: 'dust' },
             /*  5 */ {},
             /*  6 */ { board: 'pine' },
             /*  7 */ {},
@@ -2195,6 +2238,7 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
     width: 100cqw;
     height: 100cqh;
     flex-shrink: 0;
+    transform: scale(var(--rank-scale-x, var(--rank-scale, 1)), var(--rank-scale, 1));
 }
 
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-emblem {
@@ -2206,6 +2250,21 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
     height: 100%;
     pointer-events: none;
     user-select: none;
+}
+
+/* Dirt on the cardboard (R1) emblem, cut to the emblem's shape. Its texture is set per plaque step
+   with the board's dirt (plaqueGrimeCSS()), so the two always match and it's empty on a clean board.
+   No background shorthand here: this rule outranks that one and would reset its image. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-dirt {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-position: center;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    -webkit-mask: var(--rank-emblem) 0 0 / 100% 100% no-repeat;
+    mask: var(--rank-emblem) 0 0 / 100% 100% no-repeat;
 }
 
 .bbgl-title-card .bbgl-title-card-rank-label {
@@ -2463,6 +2522,8 @@ ${diamondCSS()}
         const css = plaqueArtCSS(stage);
         style.textContent += css;
         bakePlaqueArt(stage, css);
+        style.textContent += plaqueGrimeCSS(stage);
+        applyPlaqueFray(stage, style);
     }
     // Mattes for the light layers (.bbgl-rank-light), cut once per image on a canvas: alpha is how much a
     // pixel catches that light. Luminance masks can't do this (they can't keep light off R3's dark inset,
@@ -3553,6 +3614,202 @@ ${diamondCSS()}
     // actual drape-*.webp pixels for per-pixel fold displacement, weave knock-out, alpha clipping around
     // tears/holes, and fabric-matched lighting & material shading. The DOM text stays in place (hidden
     // once baked) for layout measurement, tooltips, and fallback if a drape image can't be read.
+    // Seeded value noise (roughly 0-1) for the grime and the paint.
+    const plqHash = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
+    const plqNoise = (x, y, s) => {
+        const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+        const a = plqHash(ix, iy, s), b = plqHash(ix + 1, iy, s), c = plqHash(ix, iy + 1, s), d = plqHash(ix + 1, iy + 1, s);
+        return (a + (b - a) * ux) * (1 - uy) + (c + (d - c) * ux) * uy;
+    };
+    const plqFbm = (x, y, s, oct = 4) => {
+        let v = 0, amp = .5, tot = 0;
+        for (let o = 0; o < oct; o++) { v += plqNoise(x, y, s + o * 17) * amp; tot += amp; x *= 2.03; y *= 2.03; amp *= .5; }
+        return v / tot;
+    };
+
+    // Dirt over the board and cloth: drawn once per kind and amount into a small transparent texture,
+    // layered over the art and masked to its alpha. Each kind returns layers [r, g, b, a] for a pixel at
+    // (u, v) across the art (x, y in texture px), composited bottom to top.
+    const PLAQUE_GRIME = {
+        board: {
+            w: 480, h: 240,
+            // Grime packed into the edges and corners, streaked along the grain, with a few hand smudges and specks.
+            px: (u, v, x, y) => {
+                const d = Math.min(u * 2, (1 - u) * 2, v, 1 - v);
+                const blot = plqFbm(u * 6, v * 3, 3);
+                const streak = plqFbm(u * 2.5, v * 34, 5, 3);
+                // Hard-edged spots carry most of it, so it reads as patchy rather than an even darkening.
+                const spots = smooth(.6, .66, plqFbm(u * 14, v * 7, 23)) * (.6 + .4 * plqNoise(u * 60, v * 30, 29));
+                let a = .4 * (1 - smooth(0, .3, d)) * (.5 + blot) + .2 * smooth(.5, .7, blot) + .2 * smooth(.5, .68, streak) + .75 * spots;
+                for (const [cx, cy, r] of [[.2, .72, .07], [.8, .28, .05], [.64, .84, .06], [.08, .2, .05]]) {
+                    const dd = ((u - cx) * 2) ** 2 + (v - cy) ** 2;
+                    a += .3 * Math.exp(-dd / (r * r)) * (.5 + plqNoise(u * 40, v * 20, 7));
+                }
+                const layers = [[54, 40, 26, Math.min(.72, a * .55)]];
+                if (plqHash(x, y, 9) > .9965) layers.push([30, 22, 14, .55]);
+                return layers;
+            }
+        },
+        // The board's dirt, shifted so the emblem doesn't repeat the board's spots.
+        emblem: {
+            w: 480, h: 248,
+            px: (u, v, x, y) => PLAQUE_GRIME.board.px((u + .37) % 1, (v + .21) % 1, x + 97, y + 53)
+        },
+        // Warehouse-floor dust on the canvas: grey-brown, settled toward the hem, scuffed in patches.
+        dust: {
+            w: 456, h: 190,
+            px: (u, v, x, y) => {
+                const layers = [[118, 108, 92, .12 + .14 * plqFbm(u * 4, v * 2, 81)]];
+                layers.push([92, 82, 68, .45 * smooth(.58, .66, plqFbm(u * 10, v * 4, 83)) * (.5 + .5 * plqNoise(u * 60, v * 25, 85))]);
+                layers.push([70, 62, 52, smooth(.45, 1, v) * (.25 + .35 * plqFbm(u * 8, v * 5, 87))]);
+                if (plqHash(x, y, 89) > .998) layers.push([50, 44, 38, .4]);
+                return layers;
+            }
+        },
+        cloth: {
+            w: 456, h: 190,
+            // Dingy yellowing all over, water stains with tide-line rims, dirt worked into the hem, specks.
+            px: (u, v, x, y) => {
+                const layers = [[124, 98, 54, .1 + .12 * plqFbm(u * 4, v * 2, 11)]];
+                let stain = 0;
+                for (const [cx, cy, r] of [[.3, .36, .09], [.71, .56, .075], [.56, .19, .05], [.16, .62, .06], [.86, .3, .045], [.44, .66, .04], [.8, .76, .05], [.1, .25, .035]]) {
+                    const rr = r * (.8 + .4 * plqFbm(u * 9, v * 9, 21 + cx * 10, 3));
+                    const d = Math.hypot((u - cx) * 2.4, v - cy) / rr;
+                    stain += (d < 1 ? .07 * (.6 + .4 * d) : 0) + .26 * Math.exp(-(((d - 1) / .07) ** 2));
+                }
+                layers.push([112, 80, 38, Math.min(.4, stain)]);
+                layers.push([78, 60, 38, .4 * smooth(.6, .67, plqFbm(u * 12, v * 5, 37)) * (.6 + .4 * plqNoise(u * 70, v * 30, 39))]);
+                layers.push([60, 48, 34, smooth(.5, 1, v) * (.18 + .32 * plqFbm(u * 7, v * 5, 13))]);
+                if (plqHash(x, y, 19) > .998) layers.push([40, 32, 24, .45]);
+                return layers;
+            }
+        }
+    };
+    const plaqueGrimeUrls = new Map();
+    function plaqueGrimeUrl(kind, amt) {
+        const key = `${kind}|${amt}`;
+        if (plaqueGrimeUrls.has(key)) return plaqueGrimeUrls.get(key);
+        const g = PLAQUE_GRIME[kind];
+        const c = document.createElement('canvas');
+        c.width = g.w; c.height = g.h;
+        const ctx = c.getContext('2d');
+        const img = ctx.createImageData(g.w, g.h), d = img.data;
+        for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+            let r = 0, gg = 0, b = 0, a = 0;
+            for (const [lr, lg, lb, la0] of g.px((x + .5) / g.w, (y + .5) / g.h, x, y)) {
+                const la = Math.max(0, Math.min(1, la0 * amt));
+                const na = la + a * (1 - la);
+                if (na <= 0) continue;
+                r = (lr * la + r * a * (1 - la)) / na;
+                gg = (lg * la + gg * a * (1 - la)) / na;
+                b = (lb * la + b * a * (1 - la)) / na;
+                a = na;
+            }
+            const j = (y * g.w + x) * 4;
+            d[j] = r; d[j + 1] = gg; d[j + 2] = b; d[j + 3] = Math.round(a * 255);
+        }
+        ctx.putImageData(img, 0, 0);
+        const url = `url("${c.toDataURL()}")`;
+        plaqueGrimeUrls.set(key, url);
+        return url;
+    }
+    // The doubled class outranks plaqueRules' image rules for the same step.
+    function plaqueGrimeCSS(stage) {
+        const step = PLAQUE_STEPS[stage];
+        const sel = `.bbgl-title-card.is-progressive.is-progressive[data-sign-stage="${stage}"]`;
+        const layer = (part, art, kind, amt) => {
+            const src = plaqueArtUrl(art);
+            return `${sel}${part} {\nbackground-image: ${plaqueGrimeUrl(kind, amt)}, ${src};\n-webkit-mask: ${src} center / 100% 100% no-repeat;\nmask: ${src} center / 100% 100% no-repeat;\n}\n`;
+        };
+        let css = '';
+        if (step.boardDirt > 0) {
+            css += layer('::after', PLAQUE_BOARD_ART[step.board], 'board', step.boardDirt);
+            css += `${sel} .bbgl-rank-dirt {\nbackground-image: ${plaqueGrimeUrl('emblem', step.boardDirt)};\n}\n`;
+        }
+        if (step.clothDirt > 0 && !step.fray) css += layer(' .bbgl-title-card-sign-face::before', PLAQUE_DRAPE_ART[step.fabric], step.grime || 'cloth', step.clothDirt);
+        return css;
+    }
+
+    // Raw cut edges: the drape's own alpha, softened and re-cut at a noisy threshold so the edge goes
+    // ragged, plus loose threads hanging off the bottom edges in the cloth's colour. Built from the drape
+    // map, so it lands once that has loaded; the cloth's grime is added in the same rule.
+    const plaqueFrays = new Map();
+    function plaqueFray(fabric, map) {
+        if (plaqueFrays.has(fabric)) return plaqueFrays.get(fabric);
+        const { w, h, alpha, R, G, B } = map, k = w / 228;
+        const soft = blurSeparable(alpha, w, h, 1.1 * k, 1.1 * k);
+        const mc = document.createElement('canvas'), tc = document.createElement('canvas');
+        mc.width = tc.width = w; mc.height = tc.height = h;
+        const mctx = mc.getContext('2d'), tctx = tc.getContext('2d');
+        const img = mctx.createImageData(w, h), d = img.data;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const i = y * w + x;
+            if (alpha[i] <= 0) continue;
+            const t = .5 + (plqFbm(x / (1.2 * k), y / (1.2 * k), 61, 3) - .5) * 1.3;
+            const j = i * 4;
+            d[j] = d[j + 1] = d[j + 2] = 255;
+            d[j + 3] = Math.round(Math.min(alpha[i], smooth(t - .07, t + .07, soft[i])) * 255);
+        }
+        mctx.putImageData(img, 0, 0);
+        mctx.strokeStyle = '#fff';
+        mctx.lineCap = tctx.lineCap = 'round';
+        mctx.lineWidth = tctx.lineWidth = .4 * k;
+        for (let x = 2; x < w - 2; x++) {
+            if (plqHash(x, 0, 71) > .035) continue;
+            let yb = -1;
+            for (let y = h - 1; y >= 0; y--) if (alpha[y * w + x] > .6) { yb = y; break; }
+            if (yb < 0) continue;
+            const len = Math.min((2 + 7 * plqHash(x, 1, 73)) * k, h - yb - 2);
+            if (len < 1.5 * k) continue;
+            const ci = Math.max(0, yb - Math.round(2 * k)) * w + x;
+            tctx.strokeStyle = `rgb(${Math.round(R[ci] * 230)},${Math.round(G[ci] * 230)},${Math.round(B[ci] * 230)})`;
+            const bend = (plqHash(x, 2, 75) - .5) * 2 * k, end = (plqHash(x, 3, 77) - .5) * 3 * k;
+            for (const ctx of [mctx, tctx]) {
+                ctx.beginPath();
+                ctx.moveTo(x, yb - k);
+                ctx.quadraticCurveTo(x + bend, yb + len * .5, x + end, yb + len);
+                ctx.stroke();
+            }
+        }
+        const out = { mask: `url("${mc.toDataURL()}")`, threads: `url("${tc.toDataURL()}")` };
+        plaqueFrays.set(fabric, out);
+        return out;
+    }
+    function applyPlaqueFray(stage, style) {
+        const step = PLAQUE_STEPS[stage];
+        if (!step.fray) return;
+        const build = () => {
+            const f = plaqueFray(step.fabric, drapeMaps.get(step.fabric));
+            const src = plaqueArtUrl(PLAQUE_DRAPE_ART[step.fabric]);
+            const grime = step.clothDirt > 0 ? `${plaqueGrimeUrl(step.grime || 'cloth', step.clothDirt)}, ` : '';
+            style.textContent += `.bbgl-title-card.is-progressive.is-progressive[data-sign-stage="${stage}"] .bbgl-title-card-sign-face::before {\n` +
+                `background-image: ${grime}${f.threads}, ${src};\n-webkit-mask: ${f.mask} center / 100% 100% no-repeat;\nmask: ${f.mask} center / 100% 100% no-repeat;\n}\n`;
+        };
+        if (ensureDrapeMap(step.fabric, build)) build();
+    }
+
+    // Handwork on ink lettering, over the fabric's own PLAQUE_TEXT_FX. sloppy: shaky, uneven letters
+    // (jitter*), a second shifted coat on each (overpaint, share of a 240-unit face), runs below some
+    // letters (drips, lengths in font sizes), paint wicking out along the threads (wick), blotchy coverage
+    // (splotch, size in face units) and dry-brush streaks across the strokes (dry).
+    const PLAQUE_PAINT = {
+        sloppy: {
+            jitterRot: 2.2, jitterY: .8, jitterAlpha: .1, jitterScale: .04,
+            overpaint: { offset: .35, alpha: .35 },
+            drips: { chance: .2, len: [.12, .3], width: .04 },
+            wick: { radius: .8, amt: .35 },
+            splotch: { size: 9, amt: .25, pool: .2 },
+            dry: { len: 16, thin: 1.1, amt: .3 }
+        },
+        // Wood type pressed by hand: letters take uneven ink, coverage goes patchy, and a few letters
+        // were stamped twice slightly off.
+        stamped: {
+            jitterAlpha: .4,
+            overpaint: { offset: 1.1, alpha: .3, chance: .15 },
+            splotch: { size: 5, amt: .35, pool: .1 }
+        }
+    };
     const PLAQUE_DRAPE_BOX = { x0: .025, y0: .0104, w: .95, h: .9948 };
     const PLAQUE_TEXT_FX = {
         sheet: {
@@ -3673,7 +3930,8 @@ ${diamondCSS()}
         const card = face.closest('.bbgl-title-card.is-progressive');
         const step = card && PLAQUE_STEPS[parseInt(card.dataset.signStage, 10)];
         const fabric = step && step.fabric;
-        const fx = fabric && PLAQUE_TEXT_FX[fabric];
+        const paint = step && step.paint && PLAQUE_PAINT[step.paint];
+        const fx = fabric && PLAQUE_TEXT_FX[fabric] && (paint ? { ...PLAQUE_TEXT_FX[fabric], ...paint } : PLAQUE_TEXT_FX[fabric]);
         const fw = face.offsetWidth, fh = face.offsetHeight;
         if (!fx || !(fw > 0 && fh > 0) || !items.length) {
             face.classList.remove('has-baked-title');
@@ -3682,7 +3940,7 @@ ${diamondCSS()}
         // Oversample at least 2x so displacement stays crisp even on 1x displays.
         const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
         const cw = Math.ceil(fw * dpr), ch = Math.ceil(fh * dpr);
-        const fullKey = `${fabric}|${cw}x${ch}|${key}`;
+        const fullKey = `${fabric}|${step.paint || ''}|${cw}x${ch}|${key}`;
         if (face._plqBakeKey === fullKey && face.classList.contains('has-baked-title')) return;
 
         const map = ensureDrapeMap(fabric, () => {
@@ -3724,6 +3982,9 @@ ${diamondCSS()}
             tctx.translate(px, py);
             if (rot) tctx.rotate(rot);
             if (it.sx !== 1) tctx.scale(it.sx, 1);
+            if (fx.jitterScale && !it.isLabel) {
+                tctx.scale(1 + (hash(it.seed * 3 + 4) * 2 - 1) * fx.jitterScale, 1 + (hash(it.seed * 3 + 5) * 2 - 1) * fx.jitterScale);
+            }
 
             if (fx.mode === 'ink') {
                 const [r, g, b] = fx.color;
@@ -3734,6 +3995,28 @@ ${diamondCSS()}
                     tctx.shadowBlur = fx.bleed * dpr;
                 }
                 tctx.fillText(it.text, 0, yOff);
+                if (fx.overpaint && !it.isLabel && (fx.overpaint.chance == null || hash(it.seed * 5 + 9) < fx.overpaint.chance)) {
+                    const o = fx.overpaint.offset * scaleRef, ang = hash(it.seed * 5 + 7) * Math.PI * 2;
+                    tctx.globalAlpha = fx.overpaint.alpha;
+                    tctx.fillText(it.text, Math.cos(ang) * o, yOff + Math.sin(ang) * o);
+                    tctx.globalAlpha = 1;
+                }
+                if (fx.drips && !it.isLabel && it.text.trim() && hash(it.seed * 7 + 3) < fx.drips.chance) {
+                    const fs = it.fontSize * dpr, [l0, l1] = fx.drips.len;
+                    const len = fs * (l0 + (l1 - l0) * hash(it.seed * 7 + 4));
+                    const dx = (hash(it.seed * 7 + 5) - .5) * m.width * .3;
+                    const dw = fs * fx.drips.width * (.7 + .6 * hash(it.seed * 7 + 6)), y0 = yOff - fs * .06;
+                    tctx.beginPath();
+                    tctx.moveTo(dx - dw / 2, y0);
+                    tctx.quadraticCurveTo(dx - dw * .2, y0 + len * .6, dx - dw * .3, y0 + len);
+                    tctx.lineTo(dx + dw * .3, y0 + len);
+                    tctx.quadraticCurveTo(dx + dw * .2, y0 + len * .6, dx + dw / 2, y0);
+                    tctx.closePath();
+                    tctx.fill();
+                    tctx.beginPath();
+                    tctx.arc(dx, y0 + len, dw * .5, 0, Math.PI * 2);
+                    tctx.fill();
+                }
             } else if (fx.mode === 'felt') {
                 const dim = it.dim;
                 if (!it.isLabel && fx.strokeW > 0) {
@@ -3837,6 +4120,9 @@ ${diamondCSS()}
         }
 
         const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+        // Wicking: paint creeps past the stroke edge wherever the blurred coverage outruns the stroke.
+        const halo = fx.wick ? blurSeparable(dispA, bw, bh, fx.wick.radius * scaleRef, fx.wick.radius * scaleRef) : null;
+        const inkR = fx.color ? fx.color[0] / 255 : 0, inkG = fx.color ? fx.color[1] / 255 : 0, inkB = fx.color ? fx.color[2] / 255 : 0;
         for (let y = minY; y <= maxY; y++) {
             const v = (y / ch - db.y0) / db.h;
             if (v < 0 || v > 1) continue;
@@ -3848,7 +4134,8 @@ ${diamondCSS()}
                 if (aDrape < .05) continue;
                 const bx = x - minX, bi = by * bw + bx;
                 const a = dispA[bi];
-                if (a < .004) continue;
+                const hl = halo ? halo[bi] : 0;
+                if (a < .004 && hl < .01) continue;
                 const fold = sampleMap(map.fold, u, v);
                 const gr = sampleMap(map.grain, u, v);
                 const oi = (y * cw + x) * 4;
@@ -3857,10 +4144,23 @@ ${diamondCSS()}
                     const dr = sampleMap(map.R, u, v), dg = sampleMap(map.G, u, v), dbC = sampleMap(map.B, u, v);
                     const wv = clamp01(fx.weaveMin + fx.weaveAmt * smooth(-.85, .45, gr + fx.weaveBias));
                     const fShade = clamp01(1 + fold * fx.foldAmt);
-                    out[oi] = Math.round(clamp01(dr * dispR[bi] * fShade) * 255);
-                    out[oi + 1] = Math.round(clamp01(dg * dispG[bi] * fShade) * 255);
-                    out[oi + 2] = Math.round(clamp01(dbC * dispB[bi] * fShade) * 255);
-                    out[oi + 3] = Math.round(clamp01(a * wv * aDrape) * 255);
+                    const solid = a >= .004;
+                    let pa = a;
+                    if (halo) {
+                        const creep = Math.max(0, hl * 1.8 - a) * fx.wick.amt * (.4 + .6 * smooth(-.6, .6, gr)) * (.4 + plqNoise(x / (5 * scaleRef), y / (5 * scaleRef), 31));
+                        pa = clamp01(a + creep * (1 - a));
+                    }
+                    if (fx.splotch) {
+                        const s = fx.splotch.size * scaleRef, n = plqFbm(x / s, y / s, 41, 3);
+                        pa = clamp01(pa * (1 - fx.splotch.amt * smooth(.45, .66, n)) * (1 + fx.splotch.pool * smooth(.45, .3, n)));
+                    }
+                    if (fx.dry) {
+                        pa *= 1 - fx.dry.amt * smooth(.6, .8, plqNoise(x / (fx.dry.len * scaleRef), y / (fx.dry.thin * scaleRef), 53));
+                    }
+                    out[oi] = Math.round(clamp01(dr * (solid ? dispR[bi] : inkR) * fShade) * 255);
+                    out[oi + 1] = Math.round(clamp01(dg * (solid ? dispG[bi] : inkG) * fShade) * 255);
+                    out[oi + 2] = Math.round(clamp01(dbC * (solid ? dispB[bi] : inkB) * fShade) * 255);
+                    out[oi + 3] = Math.round(clamp01(pa * wv * aDrape) * 255);
                 } else {
                     const tex = fx.texAmt || 0;
                     const texShade = 1 + gr * tex * .48;
@@ -4468,17 +4768,42 @@ ${diamondCSS()}
                         margin-top: 8px;
                     }
 
-                    /* Gym page: sits in the empty top-left of the EXP bar top margin (30px, see
-                       #bbgl-gym-level-container). Absolute, so the bar layout and size never move;
-                       top -24px sits the 24px pill just above the bar. The container clip-path only
-                       clips the sides and bottom, so the pill shows above the bar. */
-                    #bbgl-gym-level-container .bbgl-bestgym {
+                    /* Gym page: in the left corner of the message block under the stat cards,
+                       vertically centred, out of the flow so the block keeps its size. */
+                    #gymroot .bbgl-bestgym {
                         position: absolute;
-                        top: -28px;
-                        left: 0;
+                        left: 10px;
+                        top: 50%;
+                        transform: translateY(-50%);
                         justify-content: flex-start;
-                        z-index: 4;
-                        margin-top: 0;
+                        margin: 0;
+                        z-index: 1;
+                        color: inherit;
+                    }
+
+                    /* Inside the tooltip area, so it shares the label's tooltip (hover or tap). */
+                    .bbgl-help-dot {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 15px;
+                        height: 15px;
+                        margin-left: 5px;
+                        border: 1px solid currentColor;
+                        border-radius: 50%;
+                        font-size: 11px;
+                        font-weight: 700;
+                        line-height: 1;
+                        opacity: .75;
+                        vertical-align: 1px;
+                        box-sizing: border-box;
+                    }
+
+                    /* The crown and the label share one tooltip area. */
+                    .bbgl-bestgym-tip {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 5px;
                     }
 
                     .bbgl-bestgym-logo {
@@ -20872,6 +21197,11 @@ const RANK_EMBLEM_SIZE = {
     'R5T1-HaBr': [525, 297], 'R5T2-MoBr': [525, 297], 'R5T3-CoBr': [525, 297],
     'R6T3-FuBr': [500, 294]
 };
+// Card emblem scale per band, [x, y] (the whole label, overlays included): the solid rectangular plates
+// read heavier than the shaped ones, so they sit shorter, and wider so the board shows as much at the
+// sides as below.
+const RANK_EMBLEM_SCALE = { R1: [.96, .88], R2: [.96, .88], R3: [.98, .94]
+};
 const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
     'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],
@@ -20939,9 +21269,11 @@ function achRankPlaqueHTML(cls, tip, finish, label, name) {
     const shineKind = finish === 'silver' ? 'card' : finish === 'gold' ? 'goldcard' : null;
     const shine = shineKind ? shineHTML(shineKind, name) : '';
     const dia = finish === 'pearl' ? diamondPlaqueHTML(name) : null;
-    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');`;
+    const scale = RANK_EMBLEM_SCALE[name.slice(0, 2)];
+    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');${scale ? `--rank-scale:${scale[1]};--rank-scale-x:${scale[0]};` : ''}`;
     const inner = (dia ? dia.back : '') +
         `<img class="bbgl-rank-emblem" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false">` +
+        (name.startsWith('R1') ? '<span class="bbgl-rank-dirt"></span>' : '') +
         shine +
         (dia ? dia.front : '') +
         (finish === 'machined' ? '<span class="bbgl-rank-bulb-light"></span>' : '') +
@@ -27134,20 +27466,22 @@ const BestGymController = {
             dom.bestGym = existing;
             return;
         }
-        // Lives in the empty top-right of the gym EXP bar's top margin, absolutely positioned
-        // (#bbgl-gym-level-container .bbgl-bestgym, 04-section-iii-styles.js) so the bar's sizing
-        // is untouched. handleDomMutation() injects the bar first; if it isn't there yet, the
-        // next mutation retries.
-        const levelContainer = document.getElementById('bbgl-gym-level-container');
-        if (!levelContainer) return;
+        // Sits in the empty left corner of Torn's message block under the stat cards ("What would
+        // you like to train today?", centred), absolutely positioned so nothing else moves. If the
+        // block isn't rendered yet, or Torn re-renders and drops it, the next mutation retries.
+        const gymRoot = document.getElementById('gymroot');
+        const properties = gymRoot && gymRoot.querySelector('[class*="properties___"]');
+        const host = properties && properties.nextElementSibling;
+        if (!host) return;
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
         const pill = document.createElement('div');
         pill.id = 'bbgl-bestgym';
         pill.className = 'bbgl-bestgym';
-        pill.innerHTML = `<label class="bbgl-switch bbgl-switch-purple"><input type="checkbox" id="bbgl-bestgym-input"><span class="slider"></span></label><svg class="bbgl-bestgym-logo" xmlns="http://www.w3.org/2000/svg" viewBox="60 20 280 215"><g transform="scale(1, 1.15)"><path fill="currentColor" d="${ICONS.LOGO_PATH}"></path></g></svg><span class="bbgl-bestgym-label" data-tooltip-html="${TOOLTIPS.BEST_GYM}">BB Best Gym</span>`;
+        pill.innerHTML = `<label class="bbgl-switch bbgl-switch-purple"><input type="checkbox" id="bbgl-bestgym-input"><span class="slider"></span></label><span class="bbgl-bestgym-tip" data-tooltip-html="${TOOLTIPS.BEST_GYM}"><svg class="bbgl-bestgym-logo" xmlns="http://www.w3.org/2000/svg" viewBox="60 20 280 215"><g transform="scale(1, 1.15)"><path fill="currentColor" d="${ICONS.LOGO_PATH}"></path></g></svg><span class="bbgl-bestgym-label">BB Best Gym<span class="bbgl-help-dot" aria-hidden="true">?</span></span></span>`;
         const cb = pill.querySelector('#bbgl-bestgym-input');
         cb.checked = !!userConfig.bestGym;
         cb.onchange = () => setBestGym(cb.checked);
-        levelContainer.appendChild(pill);
+        host.appendChild(pill);
         dom.bestGym = pill;
     }
 
@@ -33485,10 +33819,22 @@ const BestGymController = {
         };
         const stageOptions = PLAQUE_STEPS.map((_, s) => [String(s), `Step ${s}`]);
         const stageSelect = buildSelect([['', 'Live'], ...stageOptions]);
+        // The level EXP a player would have on reaching step s at the least energy: titles unlocked one
+        // stat at a time in rotation, trained at 1500 E a day (computeDailyLevelExp(1500) per 1500 E).
+        const stageExp = s => {
+            if (s <= 0) return 0;
+            const k = Math.floor((s - 1) / 4), j = s - 4 * k;
+            const e = j * STAT_TITLE_THRESHOLDS[k] + (4 - j) * (k > 0 ? STAT_TITLE_THRESHOLDS[k - 1] : 0);
+            return Math.round(e * computeDailyLevelExp(1500, true) / 1500);
+        };
         const setStage = s => {
             runtime._devPlaqueStage = s;
             stageSelect.value = s === null ? '' : String(s);
+            // The rank readouts follow the step, so each step shows beside its likely emblem.
+            if (s === null) delete runtime._rankDisplayExp;
+            else runtime._rankDisplayExp = stageExp(s);
             refresh();
+            if (typeof refreshRankDisplays === 'function') refreshRankDisplays();
         };
         stageSelect.addEventListener('change', () => setStage(stageSelect.value === '' ? null : parseInt(stageSelect.value, 10)));
         const stageStep = dir => {
