@@ -1050,7 +1050,7 @@
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-weekly-anchor {
-                        --bbgl-track-h: clamp(12px, calc(12px + 3px * var(--bbgl-page-t)), 15px);
+                        --bbgl-track-h: clamp(12px, calc(12px + 5px * var(--bbgl-page-t)), 17px);
                         height: var(--bbgl-track-h);
                     }
                     #bbgl-panel.bbgl-mode-page .bbgl-weekly-track {
@@ -6277,6 +6277,11 @@
 
                     #bbgl-panel.bbgl-expanded .bbgl-weekly-anchor {
                         --bbgl-tab-w: clamp(32px, calc(32px + 12px * var(--bbgl-dock-t)), 44px);
+                        --bbgl-track-h: clamp(15px, calc(15px + 2px * var(--bbgl-dock-t)), 17px);
+                        height: var(--bbgl-track-h);
+                    }
+                    #bbgl-panel.bbgl-expanded .bbgl-weekly-track {
+                        height: var(--bbgl-track-h);
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-weekly-anchor {
@@ -6623,9 +6628,14 @@
                     }
 
                     /* ─── Level EXP Bar — Structural ────────────────────── */
+                    /* --bbgl-bar-drop lowers the bar so the valve's bottom (h * 4/38 - 3px above the
+                       bar's bottom, see .bbgl-level-valve) lands on the week row's top, 2px below. The
+                       card's cut rises by the same amount (.bbgl-exp-card-cut below) so it stays at
+                       the week row's edge. */
                     #bbgl-level-container {
+                        --bbgl-bar-drop: calc(var(--bbgl-valve-h) * 4 / 38 - 1px);
                         position: absolute;
-                        bottom: 2px;
+                        bottom: calc(2px - var(--bbgl-bar-drop));
                         left: 0;
                         right: 0;
                         height: 21px;
@@ -6757,6 +6767,24 @@
                         pointer-events: none;
                     }
 
+                    /* The end housings span the valve's full height, top to bottom, so both stand flush
+                       on whatever is under the bar. Drawn behind the track SVG's own housings (z 4 under
+                       its 5), in the same 16/500 of the width, so they show only above and below them.
+                       Same vertical box as .bbgl-level-valve, its sibling in the track. */
+                    .bbgl-exp-housing {
+                        position: absolute;
+                        z-index: 4;
+                        bottom: calc(-2px - var(--bbgl-valve-rise) + var(--bbgl-valve-lift) + var(--bbgl-valve-h) * 4 / 38);
+                        height: calc(var(--bbgl-valve-h) * 30 / 38);
+                        width: 3.2%;
+                        background: linear-gradient(180deg, #242424 0%, #333333 22%, #202020 55%, #101010 100%);
+                        pointer-events: none;
+                    }
+                    .bbgl-exp-housing.is-l { left: 0; }
+                    .bbgl-exp-housing.is-r { right: 0; }
+                    #bbgl-level-container .bbgl-exp-card-cut {
+                        --bbgl-exp-card-tuck: calc(6px - var(--bbgl-bar-drop));
+                    }
                     #bbgl-gym-level-container .bbgl-exp-card-cut {
                         --bbgl-exp-card-tuck: 16px;
                     }
@@ -6782,9 +6810,15 @@
                         visibility: hidden;
                     }
 
-                    /* Hover peek: the card rises a little and lights up so it reads as something to
-                       click. Margin, not a transform, for the reason at levelCardRise (07). */
+                    /* Idle, the card sinks almost all the way under the content below the bar, so only
+                       --bbgl-exp-card-idle-show of its top pokes out above the cut: its visible height
+                       above the cut minus that. Hover peek: it rises a little above its full height and
+                       lights up so it reads as something to click. Margin, not a transform, for the
+                       reason at levelCardRise (07). */
                     .bbgl-exp-card {
+                        /* The week row paints over the cut's last few px, so this is a bit more than what shows. */
+                        --bbgl-exp-card-idle-show: 10px;
+                        margin-bottom: calc((var(--bbgl-valve-h) * 34 / 38 - 1px - var(--bbgl-valve-rise) + var(--bbgl-valve-lift) + var(--bbgl-crown-w) * .25 + var(--bbgl-exp-card-tuck, 6px) - var(--bbgl-exp-card-idle-show)) * -1);
                         transition: margin-bottom .15s cubic-bezier(.4, 0, .6, 1), border-color .15s, box-shadow .15s;
                     }
                     .bbgl-exp-peek .bbgl-exp-card {

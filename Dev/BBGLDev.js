@@ -4948,7 +4948,7 @@ ${diamondCSS()}
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-weekly-anchor {
-                        --bbgl-track-h: clamp(12px, calc(12px + 3px * var(--bbgl-page-t)), 15px);
+                        --bbgl-track-h: clamp(12px, calc(12px + 5px * var(--bbgl-page-t)), 17px);
                         height: var(--bbgl-track-h);
                     }
                     #bbgl-panel.bbgl-mode-page .bbgl-weekly-track {
@@ -10175,6 +10175,11 @@ ${diamondCSS()}
 
                     #bbgl-panel.bbgl-expanded .bbgl-weekly-anchor {
                         --bbgl-tab-w: clamp(32px, calc(32px + 12px * var(--bbgl-dock-t)), 44px);
+                        --bbgl-track-h: clamp(15px, calc(15px + 2px * var(--bbgl-dock-t)), 17px);
+                        height: var(--bbgl-track-h);
+                    }
+                    #bbgl-panel.bbgl-expanded .bbgl-weekly-track {
+                        height: var(--bbgl-track-h);
                     }
 
                     #bbgl-panel.bbgl-mode-page .bbgl-weekly-anchor {
@@ -10521,9 +10526,14 @@ ${diamondCSS()}
                     }
 
                     /* ─── Level EXP Bar — Structural ────────────────────── */
+                    /* --bbgl-bar-drop lowers the bar so the valve's bottom (h * 4/38 - 3px above the
+                       bar's bottom, see .bbgl-level-valve) lands on the week row's top, 2px below. The
+                       card's cut rises by the same amount (.bbgl-exp-card-cut below) so it stays at
+                       the week row's edge. */
                     #bbgl-level-container {
+                        --bbgl-bar-drop: calc(var(--bbgl-valve-h) * 4 / 38 - 1px);
                         position: absolute;
-                        bottom: 2px;
+                        bottom: calc(2px - var(--bbgl-bar-drop));
                         left: 0;
                         right: 0;
                         height: 21px;
@@ -10655,6 +10665,24 @@ ${diamondCSS()}
                         pointer-events: none;
                     }
 
+                    /* The end housings span the valve's full height, top to bottom, so both stand flush
+                       on whatever is under the bar. Drawn behind the track SVG's own housings (z 4 under
+                       its 5), in the same 16/500 of the width, so they show only above and below them.
+                       Same vertical box as .bbgl-level-valve, its sibling in the track. */
+                    .bbgl-exp-housing {
+                        position: absolute;
+                        z-index: 4;
+                        bottom: calc(-2px - var(--bbgl-valve-rise) + var(--bbgl-valve-lift) + var(--bbgl-valve-h) * 4 / 38);
+                        height: calc(var(--bbgl-valve-h) * 30 / 38);
+                        width: 3.2%;
+                        background: linear-gradient(180deg, #242424 0%, #333333 22%, #202020 55%, #101010 100%);
+                        pointer-events: none;
+                    }
+                    .bbgl-exp-housing.is-l { left: 0; }
+                    .bbgl-exp-housing.is-r { right: 0; }
+                    #bbgl-level-container .bbgl-exp-card-cut {
+                        --bbgl-exp-card-tuck: calc(6px - var(--bbgl-bar-drop));
+                    }
                     #bbgl-gym-level-container .bbgl-exp-card-cut {
                         --bbgl-exp-card-tuck: 16px;
                     }
@@ -10680,9 +10708,15 @@ ${diamondCSS()}
                         visibility: hidden;
                     }
 
-                    /* Hover peek: the card rises a little and lights up so it reads as something to
-                       click. Margin, not a transform, for the reason at levelCardRise (07). */
+                    /* Idle, the card sinks almost all the way under the content below the bar, so only
+                       --bbgl-exp-card-idle-show of its top pokes out above the cut: its visible height
+                       above the cut minus that. Hover peek: it rises a little above its full height and
+                       lights up so it reads as something to click. Margin, not a transform, for the
+                       reason at levelCardRise (07). */
                     .bbgl-exp-card {
+                        /* The week row paints over the cut's last few px, so this is a bit more than what shows. */
+                        --bbgl-exp-card-idle-show: 10px;
+                        margin-bottom: calc((var(--bbgl-valve-h) * 34 / 38 - 1px - var(--bbgl-valve-rise) + var(--bbgl-valve-lift) + var(--bbgl-crown-w) * .25 + var(--bbgl-exp-card-tuck, 6px) - var(--bbgl-exp-card-idle-show)) * -1);
                         transition: margin-bottom .15s cubic-bezier(.4, 0, .6, 1), border-color .15s, box-shadow .15s;
                     }
                     .bbgl-exp-peek .bbgl-exp-card {
@@ -23183,8 +23217,16 @@ const BestGymController = {
         `<linearGradient id="bbc-cast-shoulder" x1="0" y1="0" x2="0" y2="1">${CAST_SHOULDER_STOPS}</linearGradient>` +
         `<linearGradient id="bbc-term" x1="0" y1="${CAP_PAD_Y}" x2="0" y2="${CAP_PAD_Y + CAP_SLOT_H}" gradientUnits="userSpaceOnUse">` +
         BAR_TERMINAL_STOPS + `</linearGradient>` +
+        `<linearGradient id="bbc-cyl" x1="0" y1="0" x2="0" y2="1">` + BAR_TERMINAL_STOPS + `</linearGradient>` +
+        `<radialGradient id="bbc-rivet" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#d8d8d8"/><stop offset=".35" stop-color="#7a7a7a"/><stop offset=".8" stop-color="#2a2a2a"/><stop offset="1" stop-color="#111"/></radialGradient>` +
         `<linearGradient id="bbc-tube-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".48"/><stop offset=".12" stop-color="#fff" stop-opacity=".08"/><stop offset=".23" stop-color="#fff" stop-opacity=".58"/><stop offset=".3" stop-color="#fff" stop-opacity=".32"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".58" stop-color="#000" stop-opacity=".08"/><stop offset=".76" stop-color="#000" stop-opacity=".22"/><stop offset=".9" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>` +
         `<linearGradient id="bbc-glass-empty" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dcd8" stop-opacity=".5"/><stop offset=".08" stop-color="#9fb4b0" stop-opacity=".2"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#9fb4b0" stop-opacity=".08"/><stop offset=".95" stop-color="#c9dcd8" stop-opacity=".26"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>` +
+        // Depth layers, all in user space over the visible window (rows 34-66; the plates hide the
+        // rest of the tube): the fill's own curvature, the glass's contact shadow where it enters the
+        // collars, and a crisp top specular. bbc-glass-highlight above sits under the top plate.
+        `<linearGradient id="bbc-fill-vol" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="66"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset=".28" stop-color="#000" stop-opacity="0"/><stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>` +
+        `<linearGradient id="bbc-end-occl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".07" stop-color="#000" stop-opacity=".12"/><stop offset=".16" stop-color="#000" stop-opacity="0"/><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset=".93" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>` +
+        `<linearGradient id="bbc-spec" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".1" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset=".9" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
         `<linearGradient id="bbc-glass-highlight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity=".52"/><stop offset=".7" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
         `<linearGradient id="bbc-recess-shadow" x1="0" y1="0" x2="0" y2="1">` +
         `<stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".5" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>` +
@@ -23211,6 +23253,11 @@ const BestGymController = {
         `<filter id="bbc-tube-glow" x="-5%" y="-15%" width="110%" height="130%" color-interpolation-filters="sRGB">` +
         `<feGaussianBlur stdDeviation="1.2 3"/>` +
         `<feComponentTransfer result="blur"><feFuncA type="linear" slope=".85"/></feComponentTransfer>` +
+        `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+        `</filter>` +
+        `<filter id="bbc-tube-glow-diamond" x="-8%" y="-25%" width="116%" height="150%" color-interpolation-filters="sRGB">` +
+        `<feGaussianBlur stdDeviation="1.8 4"/>` +
+        `<feComponentTransfer result="blur"><feFuncA type="linear" slope="1.3"/></feComponentTransfer>` +
         `<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>` +
         `</filter>` +
         // Gold stands out over green: a wider, fuller glow.
@@ -23345,11 +23392,19 @@ const BestGymController = {
 
             // Glow filter is safe to leave static — the sweep animation lives in the HTML overlay, not here.
             // 'glass' is a fitted tube with no fill; null (above) is a bare bay with no tube.
-            if (color !== 'glass') {
+            // 'metal' closes the casing: the plates run straight across with no window, for archived
+            // (pre-install) weeks.
+            const closed = color === 'metal';
+            if (closed) {
+                // Nothing in the window; the full-height plate below covers it.
+            } else if (color !== 'glass') {
                 out += `<rect x="${f(gx - 1)}" y="${winY}" width="${f(gw + 2)}" height="${winH}" rx="3" ry="9" fill="#0b0e0c"/>`;
-                if (lit && color !== 'silver') out += `<g filter="url(#bbc-tube-glow${color === 'gold' ? '-gold' : ''})">`;
+                if (lit && color !== 'silver') out += `<g filter="url(#bbc-tube-glow${color === 'gold' ? '-gold' : color === 'diamond' ? '-diamond' : ''})">`;
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-${fillId})"/>`;
                 if (lit && color !== 'silver') out += `</g>`;
+                // The fill is itself a cylinder: darker at its top and bottom curve. Lighter when lit,
+                // since glowing gas lights its own edges.
+                out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-fill-vol)" opacity="${lit && color !== 'silver' ? '.55' : '1'}"/>`;
                 out += `<rect x="${f(gx)}" y="${fy}" width="${f(gw)}" height="${fh}" rx="2" ry="7" fill="url(#bbc-tube-glass)"/>`;
                 out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .19)}" width="${f(gw - 4)}" height="${f(fh * .055)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
             } else {
@@ -23362,10 +23417,40 @@ const BestGymController = {
                 out += `<rect x="${f(gx + 2)}" y="${f(fy + fh * .17)}" width="${f(gw - 4)}" height="${f(fh * .06)}" rx="1" fill="url(#bbc-glass-highlight)"/>`;
                 out += `<rect x="${f(gx + 4)}" y="${f(fy + fh * .79)}" width="${f(gw - 8)}" height="${f(fh * .035)}" rx="1" fill="url(#bbc-glass-highlight)" opacity=".5"/>`;
             }
-            out += `<path d="M${f(bx)} 27H${f(bx + slotW)}V34H${f(bx)}Z M${f(bx)} 66H${f(bx + slotW)}V73H${f(bx)}Z" fill="#050806" fill-opacity=".72"/>`;
-            out += `<path d="M${f(bx)} 4H${f(bx + slotW)}V30H${f(bx)}Z M${f(bx)} 70H${f(bx + slotW)}V96H${f(bx)}Z" fill="url(#bbc-term)"/>`;
-            out += `<path d="M${f(bx)} 25H${f(bx + slotW)}V30H${f(bx)}Z" fill="#101610" fill-opacity=".75"/><path d="M${f(bx)} 70H${f(bx + slotW)}V75H${f(bx)}Z" fill="#a6afa1" fill-opacity=".35"/>`;
-            out += `<path d="M${f(bx + 1)} 24H${f(bx + slotW - 1)} M${f(bx + 1)} 71H${f(bx + slotW - 1)}" stroke="#b4bcb4" stroke-opacity=".4" stroke-width="1"/><path d="M${f(bx + 1)} 6H${f(bx + slotW - 1)} M${f(bx + 1)} 94H${f(bx + slotW - 1)}" stroke="#080b09" stroke-opacity=".5" stroke-width="1"/>`;
+            // Visible-window glass detail, shared by every tube: a crisp specular just under the top
+            // plate, a faint caustic where light focuses through the lower wall with the wall's own
+            // shadow beneath it, and contact shadow where the glass runs into the collars.
+            const glow = lit && color !== 'silver' && color !== 'glass' && !closed;
+            if (closed) {
+                // Inset from the collars' height so it reads as a cylinder seated in them; its own
+                // gradient spans just its height so the full metal shading still shows.
+                out += `<rect x="${f(bx)}" y="19" width="${f(slotW)}" height="62" rx="1.5" ry="6" fill="url(#bbc-cyl)"/>`;
+                // Industrial detail: a bolted seam running the cylinder's length, where its two halves
+                // meet, with a row of rivets along it. The bar is stretched far wider than tall
+                // (viewBox 500x100 into a ~15px track), so rivets are ellipses about 7x narrower than
+                // tall to read round.
+                const sx0 = bx + termW + 1, sx1 = bx + slotW - termW - 1;
+                out += `<rect x="${f(sx0)}" y="46.5" width="${f(sx1 - sx0)}" height="7" fill="#000" opacity=".18"/>`;
+                out += `<path d="M${f(sx0)} 49.3H${f(sx1)}" stroke="#050505" stroke-opacity=".9" stroke-width="1.6"/>`;
+                out += `<path d="M${f(sx0)} 51.4H${f(sx1)}" stroke="#d6d6d6" stroke-opacity=".28" stroke-width=".9"/>`;
+                out += `<path d="M${f(sx0)} 47.2H${f(sx1)}" stroke="#d6d6d6" stroke-opacity=".12" stroke-width=".6"/>`;
+                const rivets = 4, step = (sx1 - sx0) / rivets;
+                for (let k = 0; k < rivets; k++) {
+                    const rx = sx0 + step * (k + .5);
+                    out += `<ellipse cx="${f(rx + .2)}" cy="51.6" rx=".95" ry="5.2" fill="#000" opacity=".55"/>`;
+                    out += `<ellipse cx="${f(rx)}" cy="50" rx=".85" ry="4.6" fill="url(#bbc-rivet)"/>`;
+                }
+            } else {
+                out += `<rect x="${f(gx + 3)}" y="35.6" width="${f(gw - 6)}" height="1" rx=".5" fill="url(#bbc-spec)" opacity="${glow ? '.4' : '.32'}"/>`;
+                out += `<rect x="${f(gx + 5)}" y="60.6" width="${f(gw - 10)}" height="1.6" rx=".8" fill="url(#bbc-glass-highlight)" opacity="${glow ? '.32' : color === 'glass' ? '.16' : '.2'}"/>`;
+                out += `<rect x="${f(gx)}" y="63.4" width="${f(gw)}" height="2.6" fill="#000" opacity=".16"/>`;
+                out += `<rect x="${f(gx)}" y="34" width="${f(gw)}" height="32" fill="url(#bbc-end-occl)" opacity="${glow ? '.45' : '1'}"/>`;
+                out += `<path d="M${f(bx)} 27H${f(bx + slotW)}V34H${f(bx)}Z M${f(bx)} 66H${f(bx + slotW)}V73H${f(bx)}Z" fill="#050806" fill-opacity=".72"/>`;
+                out += `<path d="M${f(bx)} 4H${f(bx + slotW)}V30H${f(bx)}Z M${f(bx)} 70H${f(bx + slotW)}V96H${f(bx)}Z" fill="url(#bbc-term)"/>`;
+                out += `<path d="M${f(bx)} 25H${f(bx + slotW)}V30H${f(bx)}Z" fill="#101610" fill-opacity=".75"/><path d="M${f(bx)} 70H${f(bx + slotW)}V75H${f(bx)}Z" fill="#a6afa1" fill-opacity=".35"/>`;
+                out += `<path d="M${f(bx + 1)} 24H${f(bx + slotW - 1)} M${f(bx + 1)} 71H${f(bx + slotW - 1)}" stroke="#b4bcb4" stroke-opacity=".4" stroke-width="1"/>`;
+            }
+            if (!closed) out += `<path d="M${f(bx + 1)} 6H${f(bx + slotW - 1)} M${f(bx + 1)} 94H${f(bx + slotW - 1)}" stroke="#080b09" stroke-opacity=".5" stroke-width="1"/>`;
             // Collars cover the glass ends.
             for (const [tx, innerX] of [[bx, gx - 1], [bx + slotW - termW, gx + gw]]) {
                 out += `<rect x="${f(tx)}" y="${by}" width="${termW}" height="${slotH}" rx="1.5" ry="5" fill="url(#bbc-term)"/>`;
@@ -23374,19 +23459,20 @@ const BestGymController = {
                     <path d="M${f(tx + 1.4)} ${by + 5}v${slotH - 10} M${f(tx + 3.2)} ${by + 3}v${slotH - 6}" stroke="#080b0d" stroke-opacity=".5" stroke-width=".45"/>
                     <rect x="${f(rimX)}" y="${by + 3}" width="2" height="${slotH - 6}" rx=".6" ry="4" fill="url(#bbc-collar-rim)"/>
                     <path d="M${f(tx + .8)} ${by + 5}v${slotH * .23}" stroke="#edf2f3" stroke-opacity=".5" stroke-width=".55"/>`;
-                out += `<rect x="${f(innerX)}" y="${by + 4}" width="1" height="${slotH - 8}" fill="#101310"/><path d="M${f(tx + 2)} ${by + 8}v${slotH - 16}" stroke="#b7bcb5" stroke-opacity=".28" stroke-width=".8"/>`;
+                if (!closed) out += `<rect x="${f(innerX)}" y="${by + 4}" width="1" height="${slotH - 8}" fill="#101310"/>`;
+                out += `<path d="M${f(tx + 2)} ${by + 8}v${slotH - 16}" stroke="#b7bcb5" stroke-opacity=".28" stroke-width=".8"/>`;
             }
-            if (lit && color !== 'silver' && color !== 'glass') {
+            if (glow) {
                 const bloom = { green: '#a5ff52', gold: '#ffbe45', diamond: '#c6a4ff' }[color];
                 if (color === 'gold') out += `<rect x="${f(gx + 2)}" y="38" width="${f(gw - 4)}" height="24" rx="3" ry="10" fill="${bloom}" opacity=".7" filter="url(#bbc-gold-halo)" mask="url(#bbc-gold-halo-mask)"/>`;
-                out += `<rect x="${f(gx + 1)}" y="32" width="${f(gw - 2)}" height="36" rx="3" ry="10" fill="${bloom}" opacity=".4" filter="url(#bbc-end-bloom)"/>`;
+                out += `<rect x="${f(gx + 1)}" y="32" width="${f(gw - 2)}" height="36" rx="3" ry="10" fill="${bloom}" opacity="${color === 'diamond' ? '.52' : '.4'}" filter="url(#bbc-end-bloom)"/>`;
                 for (const edge of [gx + .5, gx + gw - .5]) {
                     out += `<ellipse cx="${f(edge)}" cy="50" rx="3" ry="24" fill="${bloom}" opacity="1" filter="url(#bbc-end-bloom)"/>`;
                 }
             }
             const clipX = bx + slotW * .35, clipW = slotW * .3;
-            out += buildTubeBrackets(clipX, clipW);
-            if (animated && lit && color !== 'silver' && color !== 'glass') {
+            if (!closed) out += buildTubeBrackets(clipX, clipW);
+            if (animated && glow) {
                 // Keep the sweep behind the retaining brackets.
                 const cl = f((clipX - 2 - gx) / gw * 100), cr = f((clipX + clipW + 2 - gx) / gw * 100);
                 const ct = f((43 - fy) / fh * 100), cb = f((57 - fy) / fh * 100);
@@ -24738,9 +24824,9 @@ const BestGymController = {
             cont.appendChild(anchor);
             return;
         }
-        // Archived / pre-install weeks: five silver placeholder capsules (no real reward data).
+        // Archived / pre-install weeks: five closed casings, no window (no real reward data).
         if (installWeekKey && _wk < installWeekKey) {
-            tr.innerHTML = buildCapsuleBar(['silver', 'silver', 'silver', 'silver', 'silver'], false, false);
+            tr.innerHTML = buildCapsuleBar(['metal', 'metal', 'metal', 'metal', 'metal'], false, false);
             anchor.appendChild(tr);
             addCenterTab(sl);
             cont.appendChild(anchor);
@@ -28120,7 +28206,7 @@ const BestGymController = {
 
     function buildLevelBarHTML(gym = false) {
         const prefix = gym ? 'bbgl-gym-level' : 'bbgl-level';
-        return `<div id="${prefix}-container" class="bbgl-exp-bar"><div id="${prefix}-flag-clip" class="bbgl-exp-flag"><span id="${prefix}-num">Lv 1</span></div><div id="${prefix}-track" class="bbgl-exp-track"><div class="bbgl-exp-halo"><i></i></div><div id="${prefix}-fill"><div class="bbgl-exp-gain"></div><div class="bbgl-exp-charge"></div></div>${buildLevelValveSVG(prefix)}${buildLevelTrackSVG()}<div class="bbgl-exp-glow"></div></div><div class="bbgl-exp-card-cut" aria-hidden="true"><div class="bbgl-exp-card"></div></div><div class="bbgl-exp-hit" aria-hidden="true"></div></div>`;
+        return `<div id="${prefix}-container" class="bbgl-exp-bar"><div id="${prefix}-flag-clip" class="bbgl-exp-flag"><span id="${prefix}-num">Lv 1</span></div><div id="${prefix}-track" class="bbgl-exp-track"><div class="bbgl-exp-halo"><i></i></div><div id="${prefix}-fill"><div class="bbgl-exp-gain"></div><div class="bbgl-exp-charge"></div></div>${buildLevelValveSVG(prefix)}<div class="bbgl-exp-housing is-l"></div><div class="bbgl-exp-housing is-r"></div>${buildLevelTrackSVG()}<div class="bbgl-exp-glow"></div></div><div class="bbgl-exp-card-cut" aria-hidden="true"><div class="bbgl-exp-card"></div></div><div class="bbgl-exp-hit" aria-hidden="true"></div></div>`;
     }
 
     function buildLevelValveSVG(prefix) {
