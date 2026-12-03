@@ -2505,7 +2505,9 @@
             if (w > max) fit = Math.min(fit, max / w);
         });
         value.style.setProperty('--plq-fit', fit.toFixed(4));
-        const B = PLAQUE_BEND;
+        const card = face.closest('[data-sign-stage]');
+        const stepFabric = card && (PLAQUE_STEPS[parseInt(card.dataset.signStage, 10)] || {}).fabric;
+        const B = { ...PLAQUE_BEND, ...PLAQUE_BEND_FABRIC[stepFabric] };
         let seed = 1;
         const keyParts = [labelText, fit.toFixed(4), short ? '1' : '0'];
         lines.forEach((line, i) => {
@@ -2517,13 +2519,19 @@
             const cs0 = getComputedStyle(chs[0]);
             const fs0 = parseFloat(cs0.fontSize) || 14;
             const upper = cs0.textTransform === 'uppercase';
-            const sag = (short ? B.sagShort : (i === 0 ? B.sagTop : B.sagBottom)) * fs0;
+            // sagByWidth: a word sags in proportion to how much of its line's span it fills, so a short word
+            // isn't bent as hard as a long one across its few letters.
+            const spanMax = face.offsetWidth * (i === 0 ? PLAQUE_FIT.top : PLAQUE_FIT.bottom);
+            const widthK = B.sagByWidth ? Math.min(1, 2 * half / spanMax) : 1;
+            // endLift (bottom line, em): extra curve that raises the ends instead of dropping the middle.
+            const lift = (!short && i > 0 ? B.endLift || 0 : 0) * fs0 * widthK;
+            const sag = (short ? B.sagShort : (i === 0 ? B.sagTop : B.sagBottom)) * fs0 * widthK + lift;
             chs.forEach((c, j) => {
                 const r = rs[j];
                 const t = Math.max(-1, Math.min(1, ((r.left + r.right) / 2 - mid) / k / half));
                 const t2 = t * t;
                 const dx = -B.wrap * t * t2 * half;
-                const dy = sag * (1 - t2);
+                const dy = sag * (1 - t2) - lift;
                 const rotRad = Math.atan2(-2 * sag * t, half);
                 const sx = 1 - 3 * B.wrap * t2;
                 const dim = 1 - B.dim * t2 * t2;
