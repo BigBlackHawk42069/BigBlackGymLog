@@ -115,7 +115,7 @@
             if (de) de.innerText = Formatter.datePretty(l) || l;
             runtime.isViewAnimating = false;
         } else {
-            if (viewState.achEnhPeriodMode && tp.classList.contains('viewing-achievements')) {
+            if (viewState.achEnhPeriodMode && tp.classList.contains('viewing-ledger-stats')) {
                 achRefreshPageDom();
                 runtime.isViewAnimating = false;
                 return;
@@ -193,7 +193,6 @@
     const SWIPE_GATES = {
         calendar: { id: 'swipe-area', canGoLeft: () => true },
         stickers: { id: 'bbgl-sticker-container', canGoLeft: () => runtime.currentStickerPage > STICKER_SPONSOR_PAGE },
-        achievements: { id: 'bbgl-achievements-container', canGoLeft: () => runtime._achPage > 0 },
         library: { id: 'bbgl-library-container', canGoLeft: () => (viewState.libraryPage || 0) > 0 }
     };
     const _flyoutPassTimers = {};
@@ -458,7 +457,6 @@
             // A View button pressed with no panel open sends a new tab here to land on the titles page.
             if (window.location.hash === '#gymlog-ranks') {
                 viewState.subView = 'achievements';
-                viewState.achPage = 0;
                 history.replaceState(null, '', '/calendar.php#gymlog');
             }
             document.title = "Gym Log | TORN";
@@ -676,7 +674,9 @@
     // Top-panel views, each shown by a `viewing-<name>` class on #bbgl-top-panel (the ledger is the
     // absence of all of them). Listed in the order they're checked when reading the current view.
     const TOP_PANEL_VIEWS = ['graph', 'stickers', 'achievements', 'library'];
-    const TOP_PANEL_VIEW_CLASSES = TOP_PANEL_VIEWS.map(v => 'viewing-' + v);
+    // viewing-ledger-stats isn't a view of its own: it marks the Ledger while one of its stat pages
+    // (1-5) is up, cleared with the view classes on every switch.
+    const TOP_PANEL_VIEW_CLASSES = TOP_PANEL_VIEWS.map(v => 'viewing-' + v).concat('viewing-ledger-stats');
 
     function topPanelView(tp) {
         return TOP_PANEL_VIEWS.find(v => tp.classList.contains('viewing-' + v)) || null;
@@ -718,7 +718,7 @@
                 if (m === 'stickers') return dom.stickerContainer;
                 if (m === 'achievements') return dom.achievementsContainer;
                 if (m === 'library') return dom.libraryContainer;
-                return dom.ledgerView;
+                return ledgerPage() > 0 ? dom.achievementsContainer : dom.ledgerView;
             },
             cel = gel(cm),
             nel = gel(tgt);
@@ -748,7 +748,7 @@
                 delete tp.dataset.navTarget;
                 then();
             });
-            if (opening) tp.classList.remove('viewing-graph', 'viewing-stickers', 'viewing-achievements');
+            if (opening) tp.classList.remove('viewing-graph', 'viewing-stickers', 'viewing-achievements', 'viewing-ledger-stats');
             tp.classList.toggle('viewing-library', opening);
         };
         // Timed as switchView:<target>, with the style/layout it queues as switchView:<target>:layout.
@@ -918,7 +918,14 @@
                 resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-library');
                 renderLibrary();
-            } else if (!calendarFresh) renderPanelContent();
+            } else if (tgt === 'ledger') {
+                // On a stat page, renderPanelContent() draws it too (it follows viewing-ledger-stats).
+                const stats = ledgerPage() > 0;
+                if (stats) tp.classList.add('viewing-ledger-stats');
+                if (!calendarFresh) renderPanelContent();
+                else if (stats) renderAchievements();
+                updateLedgerRail();
+            }
             // Calendar renders are skipped while the Library covers it; catch up on the way out.
             if (runtime._calendarStale && tgt !== 'library') renderPanelContent();
             // Re-apply the scan mask for the newly active view (settings gets the "unavailable"
@@ -1048,6 +1055,7 @@
         exitDemo(null);
         viewState.isOpen = false;
         viewState.subView = 'ledger';
+        viewState.ledgerPage = 0;
         viewState.activeViewLabel = null;
         viewState.achEnhPeriodMode = false;
         viewState.graphStats = undefined;
@@ -1106,8 +1114,132 @@
     }
 
     function toggleLedgerView() {
-        switchView('ledger');
+        // Already on the Ledger, the icon goes back to its first page.
+        if (dom.topPanel && !topPanelView(dom.topPanel) && !dom.settingsView.classList.contains('active-view') &&
+            !(dom.welcomeView && dom.welcomeView.classList.contains('active-view'))) gotoLedgerPage(0);
+        else switchView('ledger');
         saveViewState();
+    }
+
+    // The Ledger's rail (arrows + dots) and its vertical paging: a vertical swipe or wheel over the
+    // Ledger's content steps one page, and is always the Ledger's (no pass-through at the first or
+    // last page; that exists for horizontal swipes only, for Torn's sidebar). Anywhere else the
+    // gesture is left alone. One page per wheel gesture: the gesture ends after
+    // WHEEL_IDLE_MS without wheel events.
+    function bindLedgerPaging(root) {
+        const tp = root.querySelector('#bbgl-top-panel'),
+            rail = root.querySelector('#bbgl-ledger-rail');
+        if (!tp || !rail) return;
+        const step = (dir) => gotoLedgerPage(ledgerPage() + dir);
+        const prev = rail.querySelector('.bbgl-ach-prev'),
+            next = rail.querySelector('.bbgl-ach-next');
+        if (prev) prev.onclick = (e) => {
+            e.stopPropagation();
+            step(-1);
+        };
+        if (next) next.onclick = (e) => {
+            e.stopPropagation();
+            step(1);
+        };
+        updateLedgerRail();
+        // The whole top panel below the toolbar, not just the page elements: a CRT blink squashes
+        // the page mid-change, and a quick second swipe lands on the panel behind it.
+        const inLedger = (t) => !topPanelView(tp) && !!(t && t.closest && t.closest('#bbgl-top-panel') && !t.closest('#bbgl-toolbar'));
+        const WHEEL_IDLE_MS = 200,
+            WHEEL_STEP = 30;
+        let wheelHeld = false,
+            wheelAcc = 0,
+            wheelTimer = null;
+        tp.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || !inLedger(e.target) || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            const dir = e.deltaY > 0 ? 1 : -1;
+            e.preventDefault();
+            clearTimeout(wheelTimer);
+            wheelTimer = setTimeout(() => {
+                wheelHeld = false;
+                wheelAcc = 0;
+            }, WHEEL_IDLE_MS);
+            if (wheelHeld) return;
+            wheelAcc += e.deltaMode ? dir * WHEEL_STEP : e.deltaY;
+            if (Math.abs(wheelAcc) < WHEEL_STEP) return;
+            wheelHeld = true;
+            step(dir);
+        }, {
+            passive: false
+        });
+        // Decided on the first few px of travel: vertical takes the gesture (preventDefault stops
+        // the page scrolling under it); anything else is left to the browser.
+        let tx = 0,
+            ty = 0,
+            tMode = 'off';
+        tp.addEventListener('touchstart', (e) => {
+            tMode = e.touches.length === 1 && inLedger(e.target) ? null : 'off';
+            if (tMode === 'off') return;
+            tx = e.touches[0].clientX;
+            ty = e.touches[0].clientY;
+        }, {
+            passive: true
+        });
+        tp.addEventListener('touchmove', (e) => {
+            if (tMode === 'off') return;
+            const dx = e.touches[0].clientX - tx,
+                dy = e.touches[0].clientY - ty;
+            if (tMode === null) {
+                if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+                tMode = Math.abs(dy) > Math.abs(dx) ? 'page' : 'off';
+            }
+            if (tMode === 'page' && e.cancelable) e.preventDefault();
+        }, {
+            passive: false
+        });
+        tp.addEventListener('touchend', (e) => {
+            const mode = tMode;
+            tMode = 'off';
+            if (mode !== 'page' || window._bbglScrubbing) return;
+            const dy = e.changedTouches[0].clientY - ty;
+            if (Math.abs(dy) > 30) step(dy < 0 ? 1 : -1);
+        }, {
+            passive: true
+        });
+    }
+
+    // Steps the Ledger to page p with the same CRT blink as a view switch. Page 0 is
+    // #bbgl-ledger-view, 1-5 are stat pages in #bbgl-achievements-container, so the blink can
+    // cross from one element to the other. Returns whether a page change is happening.
+    function gotoLedgerPage(p) {
+        const tp = dom.topPanel;
+        if (!tp || topPanelView(tp)) return false;
+        const target = Math.max(0, Math.min(LEDGER_PAGE_COUNT - 1, p)),
+            cur = ledgerPage();
+        if (target === cur || runtime._achAnimating || runtime.isViewAnimating) return false;
+        const elFor = (n) => n > 0 ? dom.achievementsContainer : dom.ledgerView,
+            curEl = elFor(cur),
+            nextEl = elFor(target);
+        const apply = () => {
+            viewState.ledgerPage = target;
+            saveViewState();
+            // A view switch that landed mid-blink owns the panel now; the page is just saved.
+            if (topPanelView(tp)) return;
+            tp.classList.toggle('viewing-ledger-stats', target > 0);
+            if (target > 0) renderAchievements();
+            updateLedgerRail();
+        };
+        if (!userConfig.animations) {
+            apply();
+            return true;
+        }
+        runtime._achAnimating = true;
+        curEl.classList.add('bbgl-crt-out');
+        setTimeout(() => {
+            curEl.classList.remove('bbgl-crt-out');
+            apply();
+            nextEl.classList.add('bbgl-crt-in');
+            setTimeout(() => {
+                nextEl.classList.remove('bbgl-crt-in');
+                runtime._achAnimating = false;
+            }, 300);
+        }, 280);
+        return true;
     }
 
     function toggleGraphView() {
@@ -1902,20 +2034,11 @@
         GraphController.setupControls();
         setupStickerGrid();
         refreshInitLock();
-        const achPrev = get('bbgl-achievements-container') ? root.querySelector('#bbgl-ach-footer .bbgl-ach-prev') : null;
-        const achNext = get('bbgl-achievements-container') ? root.querySelector('#bbgl-ach-footer .bbgl-ach-next') : null;
-        if (achPrev) achPrev.onclick = (e) => {
-            e.stopPropagation();
-            gotoAchievementsPage(-1);
-        };
-        if (achNext) achNext.onclick = (e) => {
-            e.stopPropagation();
-            gotoAchievementsPage(1);
-        };
+        bindLedgerPaging(root);
         // Set up once here, not per achievements/stickers DOM rebuild — #bbgl-top-panel and the
         // toolbar icons it watches are never destroyed, unlike .bbgl-title-block (see
         // observeTitleBlockFrames() for the contrasting per-rebuild case). Keeps whichever
-        // pagination cluster is active (#bbgl-ach-footer or #bbgl-sticker-pagination-bar) centred
+        // pagination cluster is active (#bbgl-sticker-pagination-bar or #bbgl-lib-pagination-bar) centred
         // against the SVG icon toolbar as the panel resizes or changes mode — see
         // layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
         // (07-section-vi-ui.js).
@@ -1950,16 +2073,6 @@
                 const touch = e.changedTouches[0],
                     dx = touch.clientX - _achX,
                     dy = touch.clientY - _achY;
-                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-                    // gotoAchievementsPage() applies its page bump asynchronously (mid-animation),
-                    // so its own bounds/animating guard is mirrored here rather than checked after.
-                    const dir = dx < 0 ? 1 : -1,
-                        willChangePage = !runtime._achAnimating && runtime._achPage + dir >= 0 && runtime._achPage + dir <= 5;
-                    gotoAchievementsPage(dir);
-                    if (dx > 0 && willChangePage) openFlyoutPass('achievements');
-                    _achTouchStar = null;
-                    return;
-                }
                 // Crown interaction on touch must not wait for the browser's synthetic click: the
                 // document-level tooltip handler processes this same gesture and mobile browsers
                 // can retarget/delay that click. Require a true tap (<=10px travel) that starts and

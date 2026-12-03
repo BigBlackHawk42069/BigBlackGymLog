@@ -438,7 +438,7 @@
         calMonth: null,
         activeViewLabel: null,
         currentStickerPage: 0,
-        achPage: 0,
+        ledgerPage: 0,
         achEnhPeriodMode: false
     };
     let calendarState = {

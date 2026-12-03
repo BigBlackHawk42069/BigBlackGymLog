@@ -510,7 +510,7 @@
         calMonth: null,
         activeViewLabel: null,
         currentStickerPage: 0,
-        achPage: 0,
+        ledgerPage: 0,
         achEnhPeriodMode: false
     };
     let calendarState = {
@@ -5573,7 +5573,7 @@ ${diamondCSS()}
         LEDGER: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="18" height="20" rx="2" fill="none"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>`,
         GRAPH: `<svg viewBox="1.5 0 22 22"><path d="M3,12 L7,16 L13,6 L18,14 L22,8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
         STICKERBOOK: `<svg viewBox="1.5 0.75 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5" fill="none"/><circle cx="12" cy="5.5" r="3.5" fill="none"/><circle cx="18" cy="10" r="3.5" fill="none"/><circle cx="16" cy="17" r="3.5" fill="none"/><circle cx="8" cy="17" r="3.5" fill="none"/><circle cx="6" cy="10" r="3.5" fill="none"/></svg>`,
-        LIBRARY: `<svg viewBox="0 0.24 24.03 24.03" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="5" height="16" rx="1" fill="none"/><rect x="6" y="2.5" width="5.5" height="19.5" rx="1" fill="none"/><rect x="17.8" y="8" width="5.5" height="14" rx="1" fill="none" transform="rotate(-18 17.8 22)"/></svg>`,
+        LIBRARY: `<svg viewBox="18.7 19.7 474 474" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path fill="none" d="M149.688 85.625c-1.234.005-2.465.033-3.72.063-33.913.806-75.48 10.704-127.25 33.718V362.78c60.77-28.82 106.718-37.067 144.22-33.092 33.502 3.55 59.685 16.66 83.562 31.187v-242.97c-23.217-17.744-50.195-30.04-85.97-32a184.47 184.47 0 0 0-10.843-.28zm211.968 0c-3.7-.016-7.322.088-10.844.28-35.773 1.96-62.75 14.256-85.968 32v242.97c23.876-14.527 50.06-27.637 83.562-31.188 37.502-3.974 83.45 4.272 144.22 33.094V119.407c-51.77-23.014-93.337-32.912-127.25-33.72-1.255-.028-2.486-.056-3.72-.06zm5.72 261.78c-1.038-.002-2.074.017-3.095.033-4.808.075-9.43.37-13.905.843-33.932 3.597-59.603 17.976-85.53 34.44v.28c-6.554-1.99-13.02-2.37-19.408-.97-25.566-16.177-51.003-30.202-84.468-33.75-5.595-.592-11.44-.883-17.564-.842-32.04.213-71.833 9.778-124.687 35.937v42.53c60.77-28.823 106.714-37.067 144.218-33.092 18.545 1.965 34.837 6.845 49.75 13.28-4.682 6.064-9.308 13.268-13.875 21.688h117.156c-5.93-8.22-11.798-15.414-17.626-21.56 14.996-6.503 31.39-11.43 50.062-13.408 37.503-3.974 83.448 4.27 144.22 33.094v-42.53c-53.16-26.31-93.115-35.863-125.25-35.97z"/></svg>`,
         ACHIEVEMENTS: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" fill="none"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" fill="none"></path><path d="M4 22h16" fill="none"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" fill="none"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" fill="none"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="none"></path></svg>`,
         PASTE: `<svg viewBox="0 0 24 24"><path d="M19,20H5V4H7V7H17V4H19M12,2A1,1 0 0,1 13,3A1,1 0 0,1 12,4A1,1 0 0,1 11,3A1,1 0 0,1 12,2M19,2H14.82C14.4,0.84 13.3,0 12,0C10.7,0 9.6,0.84 9.18,2H5A2,2 0 0,0 3,4V20A2,2 0 0,0 5,22H19A2,2 0 0,0 21,20V4A2,2 0 0,0 19,2Z"/></svg>`,
         CHECK: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17 4 12" fill="none"/></svg>`,
@@ -5600,7 +5600,7 @@ ${diamondCSS()}
         // the plaques' old engraved "?", since this now sits directly in plain text among the
         // unlocked bands' own labels instead of on an ornate plate of its own.
         LOCK: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
-        // Achievements pagination prev/next (#bbgl-ach-footer, 07-section-vi-ui.js). Was a plain
+        // Pagination prev/next (the Ledger rail, stickerbook and Library bars). Was a plain
         // Unicode "❮"/"❯" (U+276E/U+276F) glyph pair — replaced because those characters' actual
         // ink in Arial doesn't sit centred in their own line-box the way ordinary text does, which
         // only became visible once these needed pixel-precise vertical alignment against the
@@ -6757,17 +6757,16 @@ ${diamondCSS()}
                         --bbgl-ach-container-pt: clamp(19px, calc(28px - 9px * var(--bbgl-page-t)), 28px);
                     }
 
-                    #bbgl-panel.bbgl-mode-page #bbgl-ach-footer {
-                        --bbgl-ach-dot-gap: clamp(5px, calc(5px + 3px * var(--bbgl-page-t)), 8px);
-                        --bbgl-ach-dot-w: clamp(6px, calc(6px + 2px * var(--bbgl-page-t)), 8px);
-                        --bbgl-ach-nav-size: clamp(7px, calc(1.3 * var(--bbgl-ach-dot-w)), 11px);
-                        --bbgl-ach-nav-py: clamp(3px, calc(3px + 1px * var(--bbgl-page-t)), 4px);
-                        --bbgl-ach-nav-px: clamp(4px, calc(4px + 4px * var(--bbgl-page-t)), 10px);
+                    #bbgl-panel.bbgl-mode-page #bbgl-top-panel {
+                        --bbgl-rail-dot: clamp(5.5px, calc(5.5px + 2.5px * var(--bbgl-page-t)), 8px);
                     }
 
-                    #bbgl-panel.bbgl-mode-page #bbgl-ach-pageindicator .pg-dot {
-                        width: var(--bbgl-ach-dot-w);
-                        height: var(--bbgl-ach-dot-w);
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-top-panel {
+                        --bbgl-rail-dot: clamp(6.5px, calc(6.5px + 1.5px * var(--bbgl-dock-t, 0)), 8px);
+                    }
+
+                    #bbgl-panel.bbgl-compact #bbgl-top-panel {
+                        --bbgl-rail-dot: 6px;
                     }
 
                     #bbgl-panel.bbgl-mode-page .col-header,
@@ -7749,6 +7748,23 @@ ${diamondCSS()}
                     }
 
                     #bbgl-top-panel {
+                        /* The Ledger's page rail (#bbgl-ledger-rail). -edge and -edge-r are the
+                           glass overlay's glare bands, left and right (0.86% and 0.98% of the overlay
+                           image's width; the overlay stretches to the panel, and cqi here is
+                           #bbgl-panel's width). The dots sit -gap past the left glare in every mode.
+                           -dot is the rail's own dot size, set per mode with #bbgl-ledger-rail's gaps.
+                           -pad is the space from the active dot (1.1x, so 1.05 dots from the inset to
+                           its right edge) to the content, and the content stops the same -pad short
+                           of the right glare. -w and -right are the room the Ledger's pages leave on
+                           each side. */
+                        --bbgl-rail-dot: 8px;
+                        --bbgl-rail-edge: 0.86cqi;
+                        --bbgl-rail-edge-r: 0.98cqi;
+                        --bbgl-rail-gap: 7px;
+                        --bbgl-rail-pad: 6px;
+                        --bbgl-rail-inset: calc(var(--bbgl-rail-edge) + var(--bbgl-rail-gap));
+                        --bbgl-rail-w: calc(var(--bbgl-rail-inset) + 1.05 * var(--bbgl-rail-dot) + var(--bbgl-rail-pad));
+                        --bbgl-rail-right: calc(var(--bbgl-rail-edge-r) + var(--bbgl-rail-pad));
                         box-sizing: border-box;
                         background-color: #2b2b2b;
                         box-shadow: inset 0 0 40px rgba(0, 0, 0, .95);
@@ -8092,7 +8108,7 @@ ${diamondCSS()}
                         border-radius: inherit;
                     }
 
-                    #bbgl-top-panel.viewing-achievements .glass-overlay {
+                    #bbgl-top-panel.viewing-ledger-stats .glass-overlay {
                         z-index: 21;
                     }
 
@@ -8155,6 +8171,8 @@ ${diamondCSS()}
                     .viewing-graph .ui-floating-summary,
                     .viewing-achievements .ui-floating-label,
                     .viewing-achievements .ui-floating-summary,
+                    .viewing-ledger-stats .ui-floating-label,
+                    .viewing-ledger-stats .ui-floating-summary,
                     .viewing-library .ui-floating-label,
                     .viewing-library .ui-floating-summary {
                         opacity: 0;
@@ -8178,13 +8196,31 @@ ${diamondCSS()}
                     }
 
                     #bbgl-top-panel.viewing-achievements,
+                    #bbgl-top-panel.viewing-ledger-stats,
                     #bbgl-top-panel.viewing-library {
                         border-bottom: none !important;
                     }
 
-                    #bbgl-top-panel.viewing-achievements::after,
+                    #bbgl-top-panel.viewing-ledger-stats::after,
                     #bbgl-top-panel.viewing-library::after {
                         box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .2) !important;
+                    }
+
+                    /* Achievements and the sticker book are the reward pages: no glass or scanlines.
+                       Achievements sits on the tooltip's flat grey (#bbgl-tooltip) until it has a
+                       background image of its own. */
+                    #bbgl-panel #bbgl-top-panel.viewing-achievements {
+                        background-color: #464646;
+                        box-shadow: none;
+                    }
+
+                    #bbgl-panel:not(.bbgl-mode-page) #bbgl-top-panel.viewing-achievements {
+                        box-shadow: 0 5px 15px rgba(0, 0, 0, .5);
+                    }
+
+                    #bbgl-top-panel.viewing-achievements::after,
+                    #bbgl-top-panel.viewing-achievements .glass-overlay {
+                        display: none !important;
                     }
 
                     .ledger-content {
@@ -8203,6 +8239,7 @@ ${diamondCSS()}
                     .viewing-graph #bbgl-ledger-view,
                     .viewing-stickers #bbgl-ledger-view,
                     .viewing-achievements #bbgl-ledger-view,
+                    .viewing-ledger-stats #bbgl-ledger-view,
                     .viewing-library #bbgl-ledger-view {
                         display: none !important;
                     }
@@ -8222,12 +8259,14 @@ ${diamondCSS()}
                         height: auto;
                         flex: none;
                         grid-template-rows: minmax(0, 1fr);
-                        padding: 0 2px;
+                        /* Four equal tracks between the rail's room and the right glare's, each
+                           column's content centred in its track. */
+                        padding: 0 var(--bbgl-rail-right) 0 var(--bbgl-rail-w);
                         overflow: hidden;
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-view {
-                        padding: 0 4px !important;
+                        padding: 0 var(--bbgl-rail-right) 0 var(--bbgl-rail-w) !important;
                         overflow: hidden !important;
                         align-content: normal;
                     }
@@ -8248,6 +8287,12 @@ ${diamondCSS()}
                     #bbgl-achievements-container {
                         padding-left: 8px;
                         padding-right: 8px;
+                    }
+
+                    /* The Ledger's stat pages share the main page's left and right edges. */
+                    .viewing-ledger-stats #bbgl-achievements-container {
+                        padding-left: var(--bbgl-rail-w);
+                        padding-right: var(--bbgl-rail-right);
                     }
 
                     /* Titles owns a three-track edge-to-edge layout; every other achievements page
@@ -8441,6 +8486,7 @@ ${diamondCSS()}
 
                     .viewing-graph #bbgl-graph-container,
                     .viewing-achievements #bbgl-achievements-container,
+                    .viewing-ledger-stats #bbgl-achievements-container,
                     .viewing-library #bbgl-library-container {
                         display: flex;
                     }
@@ -9179,7 +9225,7 @@ ${diamondCSS()}
                         overflow: hidden;
                     }
 
-                    .viewing-achievements #bbgl-achievements-container.ledger-content {
+                    :is(.viewing-achievements, .viewing-ledger-stats) #bbgl-achievements-container.ledger-content {
                         grid-template-columns: unset;
                         grid-template-rows: unset !important;
                         gap: 0;
@@ -9625,37 +9671,18 @@ ${diamondCSS()}
                         width: 100%;
                     }
 
-                    /* The dots+arrows cluster here reuses the achievements pagination's own
-                       treatment wholesale — same classes (.pg-dot, .bbgl-ach-nav) and the same
-                       ID-scoped sizing/hover/active rules (#bbgl-ach-pageindicator .pg-dot etc.,
-                       further down this file) extended to also match #bbgl-sticker-pagination, so
-                       there's one set of rules to keep in sync rather than two copies. This wrapper
-                       carries the same custom-property values #bbgl-ach-footer defines (--bbgl-ach-
-                       dot-gap/-dot-w/-nav-size/-nav-py/-nav-px) since those rules read var()s that
-                       only resolve if something in the ancestor chain actually sets them —
-                       #bbgl-sticker-pagination-bar isn't a descendant of #bbgl-ach-footer, so it
-                       needs its own copies of the same values.
+                    /* The dots+arrows cluster here shares one rule set with the Ledger rail's
+                       (.pg-dot, .bbgl-ach-nav, and the ID-scoped dot rules further down this file).
+                       Those rules read --bbgl-ach-dot-gap/-dot-w/-nav-size/-nav-py/-nav-px, so this
+                       wrapper sets its own copies.
 
-                       Position is ALSO JS-driven now, same mechanism as #bbgl-ach-footer
-                       (--bbgl-ach-dot-x/-y, layoutToolbarPaginationPosition() in
-                       07-section-vi-ui.js) rather than a fixed top/full-width-centre guess.
-
-                       This element is a direct child of #bbgl-top-panel now — a sibling of the
-                       toolbar icons and of #bbgl-sticker-container, NOT nested inside the container
-                       — for the same reason #bbgl-ach-footer is a sibling of
-                       #bbgl-achievements-container rather than nested inside it: the icons'
-                       Y-position is only in the same coordinate space as this element's offsetParent
-                       when that offsetParent IS #bbgl-top-panel. Nested one level deeper inside the
-                       container (which itself starts below the icon row), the JS's "icon centre
-                       relative to my own parent" math correctly came out negative — the icons ARE
-                       above where the container starts — which pushed this whole bar above the
-                       container's top edge and off-screen. Being a top-panel-level sibling makes the
-                       coordinate math trivially correct instead of needing a correction for it.
-
-                       Because it's no longer nested inside #bbgl-sticker-container, it no longer
-                       inherits that container's .viewing-stickers show/hide for free — see the
-                       display:none default here and the .viewing-stickers override below, mirroring
-                       #bbgl-top-panel.viewing-achievements #bbgl-ach-footer further down this file.
+                       Position is JS-driven: --bbgl-ach-dot-x/-y from
+                       layoutToolbarPaginationPosition() (07-section-vi-ui.js) dock it in the toolbar
+                       row. It's a direct child of #bbgl-top-panel so its offsetParent shares the
+                       icons' coordinate space; nested inside the container (which starts below the
+                       icon row) the computed Y came out negative and the bar rendered off-screen.
+                       Being outside #bbgl-sticker-container, it needs its own display:none default
+                       and .viewing-stickers override below.
 
                        The stickerbook's original big edge arrows (.sticker-nav-btn) are unrelated,
                        stayed inside #bbgl-sticker-container, and are untouched by any of this. */
@@ -9700,7 +9727,7 @@ ${diamondCSS()}
 
                     .pg-dot.active {
                         background: #fff;
-                        transform: scale(1.2);
+                        transform: scale(1.1);
                         box-shadow: 0 0 5px rgba(255, 255, 255, .5);
                     }
 
@@ -9802,6 +9829,7 @@ ${diamondCSS()}
                     /* Copy session + item counters are ledger-only: hide on every non-ledger view. */
                     .viewing-graph .copy-hist-btn,
                     .viewing-achievements .copy-hist-btn,
+                    .viewing-ledger-stats .copy-hist-btn,
                     .viewing-library .copy-hist-btn {
                         display: none !important;
                     }
@@ -9829,6 +9857,7 @@ ${diamondCSS()}
 
                     .viewing-graph #bbgl-item-counters,
                     .viewing-achievements #bbgl-item-counters,
+                    .viewing-ledger-stats #bbgl-item-counters,
                     .viewing-library #bbgl-item-counters,
                     .viewing-stickers #bbgl-item-counters {
                         display: none !important;
@@ -14578,6 +14607,37 @@ ${diamondCSS()}
                         --bbgl-ach-fs-tag: clamp(5px, calc(5px + 5px * var(--bbgl-page-t, 0)), 10px);
                     }
 
+                    /* Expanded Ledger pages start from their full-width sizes; fitLedgerExpanded()
+                       (07) scales them by --bbgl-fit-k only as far as the panel's width demands, and
+                       sets the gaps and row padding (--bbgl-fit-cgap, --bbgl-fit-vgap,
+                       --bbgl-ach-row-pad-v) inline. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-ledger-view {
+                        --bbgl-f-label: calc(14.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-f-top: calc(14.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-f-bot: calc(12.5px * var(--bbgl-fit-k, 1));
+                    }
+
+                    /* The content box sits the rail's -pad below the toolbar band and stops the
+                       right edge's gap short of the panel's bottom, which fitLedgerExpanded() reads
+                       back as the bottom padding. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .viewing-ledger-stats #bbgl-achievements-container {
+                        --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
+                        padding-bottom: var(--bbgl-rail-right) !important;
+                        --bbgl-ach-fs-icon: calc(40px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-message: calc(14px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-subtitle: calc(9px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-row: calc(11px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-label: calc(9px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-date: calc(10px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-time: calc(8.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-hint: calc(7.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-tag: calc(8px * var(--bbgl-fit-k, 1));
+                    }
+
+                    #bbgl-achievements-container.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot {
                         height: 88px;
                     }
@@ -14785,63 +14845,61 @@ ${diamondCSS()}
                         padding-top: var(--bbgl-ach-container-pt);
                     }
 
-                    /* Docked into the SVG icon toolbar row (top of #bbgl-top-panel) rather than a
-                       full-width bar of its own at the bottom — see
-                       layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
-                       (07-section-vi-ui.js), which set --bbgl-ach-dot-x/-y to the live computed
-                       centre: centred across the full #bbgl-top-panel width if the toolbar occupies
-                       <=25% of it, and centred in the remaining space to the toolbar's right
-                       otherwise. The stickerbook's own #bbgl-sticker-pagination-bar shares
-                       this exact same mechanism (and these same two custom properties) — see its
-                       own comment further down this file. #bbgl-top-panel is already
-                       position:relative, the same containing block the toolbar icons themselves
-                       use, so this only needed a re-target of where it draws, not a DOM move.
-                       Sized to its own content now (no more grid-template-columns spreading prev/
-                       dots/next across the full width) since it's a small cluster living inline
-                       with the icons rather than a bar spanning the panel. */
-                    #bbgl-ach-footer {
-                        /* Very slightly wider than the dots' own diameter — a bit more breathing
-                           room between them now that they've grown. */
-                        --bbgl-ach-dot-gap: 8px;
-                        /* Bigger than the base .pg-dot (6px, still what the stickerbook's own
-                           sponsor dot and any other bare .pg-dot use) — these sit inline with the
-                           SVG toolbar icons rather than in their own dedicated bar, so they need
-                           more visual weight to read as a distinct, tappable control instead of
-                           getting lost next to the icons. #bbgl-sticker-pagination-bar copies this
-                           same value for its own dots, which reuse this whole rule set — see its
-                           own comment further up this file. */
-                        --bbgl-ach-dot-w: 8px;
-                        /* Tap targets (--bbgl-ach-nav-py/-px below, the dot's own ::before hit-box)
-                           stayed put across these size passes — only the VISUAL size keeps coming
-                           down, since clickability was already right early on. */
+                    /* The Ledger's page rail: arrows and dots stacked down the left edge, centred on
+                       the band between the toolbar and the footer row. Shown on every Ledger page,
+                       hidden on the other views. The same controls as the Library's bar
+                       (#bbgl-lib-pagination-bar), turned vertical: the arrows' padding swaps axes, so
+                       -nav-px runs along the rail. Expanded at full width uses the Library bar's own
+                       sizes, which span the ledger columns from the top of the stat label to the
+                       bottom of the Starting stat; compact and the narrower expanded/page widths
+                       shrink the dots, gaps and arrow padding to stay inside that span. */
+                    #bbgl-ledger-rail {
+                        --bbgl-ach-dot-gap: clamp(6.5px, calc(6.5px + 1.5px * var(--bbgl-dock-t, 0)), 8px);
+                        --bbgl-ach-dot-w: var(--bbgl-rail-dot);
                         --bbgl-ach-nav-size: clamp(7px, calc(1.3 * var(--bbgl-ach-dot-w)), 11px);
-                        /* Was 0 — the glyph itself was the entire tap target, no room around it to
-                           actually hit. Real vertical padding here, plus the hit-area background on
-                           .bbgl-ach-nav below, are what make these properly tappable rather than
-                           just visually present. */
                         --bbgl-ach-nav-py: 4px;
                         --bbgl-ach-nav-px: clamp(4px, calc(4px + 8px * var(--bbgl-dock-t, 0)), 12px);
-                        /* top is JS-computed too (--bbgl-ach-dot-y, layoutToolbarPaginationPosition() in
-                           07-section-vi-ui.js) — the vertical centre of the toolbar icons
-                           themselves, same idea as --bbgl-ach-dot-x for the horizontal placement.
-                           Replaces separate hand-tuned top values per panel mode (compact/expanded/
-                           tall all shared one flat px, page mode had its own clamp) with one rule
-                           that stays correct automatically if the icons' own size/position ever
-                           changes again. */
                         position: absolute;
-                        top: var(--bbgl-ach-dot-y, 12px);
-                        left: var(--bbgl-ach-dot-x, 50%);
-                        transform: translate(-50%, -50%);
+                        top: var(--bbgl-toolbar-h);
+                        bottom: var(--bbgl-toolbar-h);
+                        left: var(--bbgl-rail-inset);
+                        width: var(--bbgl-rail-dot);
                         z-index: 61;
                         display: none;
+                        flex-direction: column;
                         align-items: center;
+                        justify-content: center;
                         gap: var(--bbgl-ach-dot-gap);
-                        min-height: 0;
                         box-sizing: border-box;
                     }
 
-                    #bbgl-top-panel.viewing-achievements #bbgl-ach-footer {
+                    #bbgl-top-panel:not(.viewing-graph):not(.viewing-stickers):not(.viewing-achievements):not(.viewing-library):not([data-nav-target]) #bbgl-ledger-rail {
                         display: flex;
+                    }
+
+                    #bbgl-ledger-rail .bbgl-ach-nav {
+                        padding: var(--bbgl-ach-nav-px) var(--bbgl-ach-nav-py);
+                    }
+
+                    #bbgl-panel.bbgl-compact #bbgl-ledger-rail {
+                        --bbgl-ach-dot-gap: 6px;
+                        --bbgl-ach-nav-px: 4px;
+                    }
+
+                    /* A little steeper than the Library bar's page-mode curve at the small end, where
+                       the ledger columns are shortest. */
+                    #bbgl-panel.bbgl-mode-page #bbgl-ledger-rail {
+                        --bbgl-ach-dot-gap: clamp(4.5px, calc(4.5px + 3.5px * var(--bbgl-page-t)), 8px);
+                        --bbgl-ach-nav-py: clamp(3px, calc(3px + 1px * var(--bbgl-page-t)), 4px);
+                        --bbgl-ach-nav-px: clamp(3px, calc(3px + 7px * var(--bbgl-page-t)), 10px);
+                    }
+
+                    #bbgl-ledger-rail .bbgl-ach-prev svg {
+                        transform: rotate(90deg);
+                    }
+
+                    #bbgl-ledger-rail .bbgl-ach-next svg {
+                        transform: rotate(-90deg);
                     }
 
                     /* An inline SVG chevron now (ICONS.CHEVRON, 07-section-vi-ui.js), not a Unicode
@@ -17410,7 +17468,7 @@ ${TITLE_PLAQUE_CSS}
                     .bbgl-ach-cols {
                         display: grid;
                         grid-template-columns: repeat(4, minmax(0, 1fr));
-                        column-gap: clamp(8px, calc(8px + 10px * var(--bbgl-dock-t, 0)), 18px);
+                        column-gap: var(--bbgl-fit-cgap, clamp(4px, calc(4px + 4px * var(--bbgl-dock-t, 0)), 8px));
                         row-gap: 0;
                         align-items: start;
                         width: 100%;
@@ -17418,7 +17476,10 @@ ${TITLE_PLAQUE_CSS}
                         padding: 0px 0 2px;
                     }
 
-                    @container bbgl-ach (max-width:360px) {
+                    /* 316, not 360: this is the box's own width, and four columns' text needs
+                       about 44px less of it than before: each row's last value no longer carries
+                       12px of trailing padding, and the column gap is a quarter of what it was. */
+                    @container bbgl-ach (max-width:316px) {
                         .bbgl-ach-cols {
                             grid-template-columns: repeat(2, minmax(0, 1fr));
                         }
@@ -17488,10 +17549,12 @@ ${TITLE_PLAQUE_CSS}
                         width: 100%;
                     }
 
+                    /* Values are spaced by the gap (which skips mode-hidden values), so the last
+                       visible one ends flush with its column. */
                     .ach-v-wrap {
                         display: flex;
                         align-items: flex-end;
-                        gap: 3px;
+                        gap: var(--bbgl-fit-vgap, 15px);
                         flex-shrink: 0;
                         justify-content: flex-end;
                     }
@@ -17519,6 +17582,10 @@ ${TITLE_PLAQUE_CSS}
                         flex-wrap: nowrap;
                         gap: 4px;
                         padding-right: 12px;
+                    }
+
+                    .bbgl-ach-row .ach-v-wrap > .ach-value {
+                        padding-right: 0;
                     }
 
                     .bbgl-ach-row .ach-value .view-std,
@@ -17674,8 +17741,9 @@ ${TITLE_PLAQUE_CSS}
                         animation: none;
                     }
 
-                    #bbgl-ach-pageindicator {
+                    #bbgl-ledger-rail-dots {
                         display: flex;
+                        flex-direction: column;
                         justify-content: center;
                         align-items: center;
                         gap: var(--bbgl-ach-dot-gap);
@@ -17690,7 +17758,7 @@ ${TITLE_PLAQUE_CSS}
                        its own even at its new bigger size. Both containers share this one rule set
                        rather than each carrying their own copy — see #bbgl-sticker-pagination-bar's
                        own comment further up this file for why. */
-                    #bbgl-ach-pageindicator .pg-dot,
+                    #bbgl-ledger-rail-dots .pg-dot,
                     #bbgl-sticker-pagination .pg-dot,
                     #bbgl-lib-pagination .pg-dot {
                         position: relative;
@@ -17698,7 +17766,7 @@ ${TITLE_PLAQUE_CSS}
                         height: var(--bbgl-ach-dot-w);
                     }
 
-                    #bbgl-ach-pageindicator .pg-dot::before,
+                    #bbgl-ledger-rail-dots .pg-dot::before,
                     #bbgl-sticker-pagination .pg-dot::before,
                     #bbgl-lib-pagination .pg-dot::before {
                         content: '';
@@ -17710,10 +17778,10 @@ ${TITLE_PLAQUE_CSS}
                         border-radius: 50%;
                     }
 
-                    #bbgl-ach-pageindicator .pg-dot.active,
+                    #bbgl-ledger-rail-dots .pg-dot.active,
                     #bbgl-sticker-pagination .pg-dot.active,
                     #bbgl-lib-pagination .pg-dot.active {
-                        transform: scale(1.2);
+                        transform: scale(1.1);
                         box-shadow: 0 0 clamp(3px, calc(3px + 5px * var(--bbgl-dock-t, 0)), 8px) rgba(255, 255, 255, .5);
                     }
 
@@ -17723,7 +17791,7 @@ ${TITLE_PLAQUE_CSS}
                        as "the dot itself is lighting up," matching .active's own colour treatment
                        instead of introducing a separate glow-based hover language. Doesn't apply to
                        an already-active dot (already at full brightness). */
-                    body:not(.is-touch-device) #bbgl-ach-pageindicator .pg-dot:not(.active):hover,
+                    body:not(.is-touch-device) #bbgl-ledger-rail-dots .pg-dot:not(.active):hover,
                     body:not(.is-touch-device) #bbgl-sticker-pagination .pg-dot:not(.active):hover,
                     body:not(.is-touch-device) #bbgl-lib-pagination .pg-dot:not(.active):hover {
                         background: rgba(255, 255, 255, .6);
@@ -22233,7 +22301,6 @@ function achRefreshPageDomBody() {
     runtime._achLiveFingerprint = runtime._achPage === 0 ? achLiveInputsFingerprint() : null;
     runtime._achLiveRankKey = runtime._achPage === 0 ? liveRankState().key : null;
     Perf.end('achRefreshPageDom:fingerprint');
-    Perf.wrap('achRefreshPageDom:indicator', updateAchPageIndicator);
     // layoutTitlesPageGeometry() generates every stat block's label-gapped neon frame and centres
     // the rank assembly in the live geometric space below the lower cards; see its component passes
     // in 07-section-vi-ui.js. Running synchronously avoids a bad first paint, while the observer
@@ -22262,10 +22329,7 @@ function achRefreshPageDomBody() {
     } else if (runtime.titleFrameResizeObserver) {
         runtime.titleFrameResizeObserver.disconnect();
     }
-    // The pagination dot cluster's position (docked against the SVG icon toolbar, see
-    // layoutToolbarPaginationPosition(), 07-section-vi-ui.js) doesn't depend on which ach page is
-    // showing, so this runs unconditionally rather than only on page 0 like the block above.
-    Perf.wrap('achRefreshPageDom:toolbarLayout', () => retryToolbarPaginationLayout(() => document.getElementById('bbgl-top-panel').classList.contains('viewing-achievements')));
+    scheduleLedgerFit();
 }
 
 function renderAchievements() {
@@ -22302,67 +22366,40 @@ function renderAchievementsBody() {
         runtime._achPrewarm = null;
         runtime._achCache = pre && pre.day === Formatter.dateLogical() ? pre.cache :
             Perf.wrap('computeAchievements', () => computeAchievements(s));
-        runtime._achPage = viewState.achPage || 0;
     }
     if (!runtime._achCache) return;
+    // One container serves both the Achievements view (the Titles page, buildAchievementsPage(0))
+    // and the Ledger's stat pages (1-5), so the page it shows follows whichever view is up.
+    runtime._achPage = dom.topPanel && dom.topPanel.classList.contains('viewing-ledger-stats') ? ledgerPage() : 0;
     achRefreshPageDom();
 }
 
-function updateAchPageIndicator() {
-    const ind = document.getElementById('bbgl-ach-pageindicator');
-    if (!ind) return;
-    ind.innerHTML = '';
-    for (let i = 0; i < 6; i++) {
-        const d = document.createElement('div');
-        d.className = 'pg-dot' + (i === runtime._achPage ? ' active' : '');
-        d.onclick = () => {
-            if (i !== runtime._achPage) gotoAchievementsPage(i - runtime._achPage);
-        };
-        ind.appendChild(d);
-    }
-    // Scoped to the footer: the stickerbook and Library bars reuse these classes.
-    const p = document.querySelector('#bbgl-ach-footer .bbgl-ach-prev'),
-        n = document.querySelector('#bbgl-ach-footer .bbgl-ach-next');
-    if (p) {
-        p.style.display = '';
-        p.removeAttribute('aria-hidden');
-    }
-    if (n) {
-        n.style.display = '';
-        n.removeAttribute('aria-hidden');
-    }
+// The Ledger's pages: 0 is the ledger columns (#bbgl-ledger-view), 1-5 are the stat pages drawn
+// into #bbgl-achievements-container. A saved value out of range falls back to the ledger.
+const LEDGER_PAGE_COUNT = 6;
+
+function ledgerPage() {
+    const p = Number(viewState.ledgerPage);
+    return Number.isInteger(p) && p >= 0 && p < LEDGER_PAGE_COUNT ? p : 0;
 }
 
-function gotoAchievementsPage(dir) {
-    if (runtime._achAnimating) return;
-    const container = document.getElementById('bbgl-achievements-container');
-    if (!container || !runtime._achCache) return;
-    const newPage = runtime._achPage + dir;
-    if (newPage < 0 || newPage > 5) return;
-    // Leaving the titles page abandons any half-finished title pick — see handleTitleStarPick()
-    // in 07-section-vi-ui.js.
-    clearTitlePick();
-    const apply = () => {
-        runtime._achPage = newPage;
-        viewState.achPage = newPage;
-        saveViewState();
-        achRefreshPageDom();
-    };
-    if (userConfig.animations) {
-        runtime._achAnimating = true;
-        container.classList.add('bbgl-crt-out');
-        setTimeout(() => {
-            container.classList.remove('bbgl-crt-out');
-            apply();
-            container.classList.add('bbgl-crt-in');
-            setTimeout(() => {
-                container.classList.remove('bbgl-crt-in');
-                runtime._achAnimating = false;
-            }, 300);
-        }, 280);
-    } else {
-        apply();
+function updateLedgerRail() {
+    const ind = document.getElementById('bbgl-ledger-rail-dots');
+    if (!ind) return;
+    const cur = ledgerPage();
+    if (ind.childElementCount !== LEDGER_PAGE_COUNT) {
+        ind.innerHTML = '';
+        for (let i = 0; i < LEDGER_PAGE_COUNT; i++) {
+            const d = document.createElement('div');
+            d.className = 'pg-dot';
+            d.onclick = (e) => {
+                e.stopPropagation();
+                gotoLedgerPage(i);
+            };
+            ind.appendChild(d);
+        }
     }
+    Array.from(ind.children).forEach((d, i) => d.classList.toggle('active', i === cur));
 }
 
 function achLedgerClip(n) {
@@ -24656,6 +24693,7 @@ async function factoryReset() {
     runtime.stickerSlots = [];
     runtime.currentStats = null;
     runtime._achPage = 0;
+    viewState.ledgerPage = 0;
     const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', animations: true, buttonLocation: 'both', ratesEnabled: true, bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, drugTracker: 'xanax', privacyAgreed: '' };
     ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
     saveConfig();
@@ -25156,7 +25194,7 @@ const BestGymController = {
     // See computeBookData() for when a book counts as read.
     const LIBRARY_PAGE_COUNT = 4;
 
-    // Same CRT switch-off/on as the achievements pages (gotoAchievementsPage()): the page swaps at the
+    // Same CRT switch-off/on as the Ledger pages (gotoLedgerPage()): the page swaps at the
     // blink, between the two halves. Returns whether a page change is happening, since with
     // animations on it lands after this returns (the swipe handler needs to know up front).
     function gotoLibraryPage(p) {
@@ -25550,6 +25588,110 @@ const BestGymController = {
         });
     }
 
+    // Expanded is the only mode whose width varies while the top panel's height stays fixed, so a
+    // narrow panel has spare height. The Ledger pages there start from their full-width sizes
+    // (the --bbgl-fit-k rules in CSS) and give ground in order: four-column grids may drop to two,
+    // gaps tighten, and only then does the text scale down, just enough that no label is cut off
+    // and nothing overflows. Spare height left after that goes to row spacing on the stat pages.
+    const LEDGER_FIT = {
+        K_MIN: .7,
+        CGAP: [3, 8],
+        VGAP: [8, 15],
+        PAD: 3,
+        PAD_MAX: 9
+    };
+
+    function scheduleLedgerFit() {
+        if (!runtime._ledgerFitObserver && window.ResizeObserver && dom.topPanel) {
+            runtime._ledgerFitObserver = new ResizeObserver(scheduleLedgerFit);
+            runtime._ledgerFitObserver.observe(dom.topPanel);
+            if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', scheduleLedgerFit);
+        }
+        if (runtime._ledgerFitRaf) return;
+        runtime._ledgerFitRaf = window.requestAnimationFrame(() => {
+            runtime._ledgerFitRaf = null;
+            Perf.wrap('fitLedgerExpanded', fitLedgerExpanded);
+        });
+    }
+
+    // Largest value in [lo, hi] for which ok(v) holds, assuming ok is monotone (true below some
+    // point). Returns lo when nothing passes.
+    function fitSearch(lo, hi, ok, steps) {
+        if (ok(hi)) return hi;
+        let a = lo, b = hi;
+        for (let i = 0; i < steps; i++) {
+            const m = (a + b) / 2;
+            if (ok(m)) a = m;
+            else b = m;
+        }
+        return a;
+    }
+
+    function fitLedgerExpanded() {
+        const p = dom.panel, tp = dom.topPanel;
+        const lv = dom.ledgerView, ac = dom.achievementsContainer;
+        const on = !!(p && tp && p.classList.contains('bbgl-expanded') && !p.classList.contains('bbgl-mode-page')) && !topPanelView(tp);
+        const stats = on && tp.classList.contains('viewing-ledger-stats');
+        if (lv && !(on && !stats)) lv.style.removeProperty('--bbgl-fit-k');
+        if (ac && !stats) {
+            ['--bbgl-fit-k', '--bbgl-fit-cgap', '--bbgl-fit-vgap', '--bbgl-ach-row-pad-v'].forEach(v => ac.style.removeProperty(v));
+            ac.classList.remove('bbgl-fit-2col');
+        }
+        if (!on) return;
+        if (!stats) {
+            if (!lv || !lv.clientWidth) return;
+            const cols = Array.from(lv.querySelectorAll('.stat-column'));
+            const fits = (k) => {
+                lv.style.setProperty('--bbgl-fit-k', k);
+                return cols.every(col => {
+                    if (col.scrollHeight > col.clientHeight + 1) return false;
+                    const room = col.clientWidth - 4;
+                    return Array.from(col.querySelectorAll('.l-top, .l-bot')).every(el => Math.max(el.offsetWidth, el.scrollWidth) <= room + .5);
+                });
+            };
+            fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
+            return;
+        }
+        if (!ac || !ac.clientWidth) return;
+        const set = (k, g, pad) => {
+            ac.style.setProperty('--bbgl-fit-k', k);
+            ac.style.setProperty('--bbgl-fit-cgap', (LEDGER_FIT.CGAP[0] + g * (LEDGER_FIT.CGAP[1] - LEDGER_FIT.CGAP[0])) + 'px');
+            ac.style.setProperty('--bbgl-fit-vgap', (LEDGER_FIT.VGAP[0] + g * (LEDGER_FIT.VGAP[1] - LEDGER_FIT.VGAP[0])) + 'px');
+            ac.style.setProperty('--bbgl-ach-row-pad-v', pad + 'px');
+        };
+        const wide = () => Array.from(ac.querySelectorAll('.ach-k')).every(el => el.scrollWidth <= el.clientWidth + .5) &&
+            Array.from(ac.querySelectorAll('.bbgl-ach-cols, .bbgl-ach-col')).every(el => el.scrollWidth <= el.clientWidth + .5);
+        // Measured against the children's own boxes: scrollHeight doesn't reliably count the
+        // bottom padding, which is the gap this content must keep from the panel's bottom edge.
+        // Layout offsets, not client rects: the panel's open animation and the page blink scale
+        // the panel, which shrinks rects but not the computed padding.
+        const tall = () => {
+            const floor = ac.clientHeight - parseFloat(getComputedStyle(ac).paddingBottom || 0);
+            let bottom = 0;
+            for (const el of ac.children) {
+                if (el.offsetHeight) bottom = Math.max(bottom, el.offsetTop + el.offsetHeight);
+            }
+            return bottom <= floor + .5;
+        };
+        const ok = (k, g, pad) => { set(k, g, pad); return wide() && tall(); };
+        // Best text scale for the current column layout, and the widest gaps that allow it.
+        const solve = () => {
+            if (ok(1, 1, LEDGER_FIT.PAD)) return { k: 1, g: 1 };
+            if (ok(1, 0, LEDGER_FIT.PAD)) return { k: 1, g: fitSearch(0, 1, g => ok(1, g, LEDGER_FIT.PAD), 4) };
+            return { k: fitSearch(LEDGER_FIT.K_MIN, 1, k => ok(k, 0, LEDGER_FIT.PAD), 6), g: 0 };
+        };
+        ac.classList.remove('bbgl-fit-2col');
+        let best = solve();
+        if (best.k < 1 && ac.querySelector('.bbgl-ach-cols:not([style*="grid-template-columns"])')) {
+            ac.classList.add('bbgl-fit-2col');
+            const two = solve();
+            if (two.k > best.k + .01) best = two;
+            else ac.classList.remove('bbgl-fit-2col');
+        }
+        const pad = fitSearch(LEDGER_FIT.PAD, LEDGER_FIT.PAD_MAX, v => ok(best.k, best.g, v), 5);
+        set(best.k, best.g, pad);
+    }
+
     function renderPanelContent() {
         // The Library covers the calendar; switchView() renders it once on the way out. Data
         // updates still refresh the Library itself.
@@ -25703,7 +25845,7 @@ const BestGymController = {
                 const canPatchLive = runtime._achPage === 0 && runtime._achCache &&
                     achLiveInputsFingerprint() === runtime._achLiveFingerprint;
                 if (!canPatchLive || !renderRankReadoutLive()) renderAchievements();
-            }
+            } else if (tp.classList.contains('viewing-ledger-stats')) renderAchievements();
         }
         Perf.start('renderPanel:stats');
         if (!calendarState.selectedData) renderStats(DataController.getSlice('DAY', Formatter.dateLogical()), Formatter.dateLogical());
@@ -27397,8 +27539,8 @@ const BestGymController = {
             .forEach(el => runtime.titleFrameResizeObserver.observe(el));
     }
 
-    // Shared toolbar-relative measurement for both pagination clusters that dock against the SVG
-    // icon toolbar (#bbgl-ach-footer, #bbgl-sticker-pagination-bar). The icons no longer carry
+    // Shared toolbar-relative measurement for the pagination clusters that dock against the SVG
+    // icon toolbar (#bbgl-sticker-pagination-bar, #bbgl-lib-pagination-bar). The icons no longer carry
     // hand-tuned individual coordinates that had to be reduced over one by one — they are a flex
     // row inside #bbgl-toolbar-icons, so that element's own box IS the answer to "how wide is the
     // toolbar", and #bbgl-toolbar's box is the answer to "where is its centreline".
@@ -27454,24 +27596,21 @@ const BestGymController = {
         el.style.setProperty('--bbgl-ach-dot-y', `${center.centerY - dy}px`);
     }
 
-    // Centres whichever pagination cluster is currently relevant — achievements footer or the
-    // stickerbook's own bar — against the SVG icon toolbar, off one shared measurement
-    // (measureToolbarCenter() above). Both are checked rather than assumed, so one call site
-    // covers whichever view is active.
+    // Centres whichever pagination cluster is currently relevant — the stickerbook's or the
+    // Library's bar — against the SVG icon toolbar, off one shared measurement
+    // (measureToolbarCenter() above). The Ledger's page rail is plain CSS and isn't handled here.
     //
     // Returns false if nothing relevant has measured to a real size yet — callers
-    // (achRefreshPageDom()/renderStickers()) retry next frame, needed for the very first paint
+    // (renderStickers()/renderLibrary()) retry next frame, needed for the very first paint
     // after display:none -> flex.
     function layoutToolbarPaginationPosition() {
         const topPanel = document.getElementById('bbgl-top-panel');
         if (!topPanel) return true;
-        const achFooter = topPanel.classList.contains('viewing-achievements') ? document.getElementById('bbgl-ach-footer') : null;
         const stickerBar = topPanel.classList.contains('viewing-stickers') ? document.getElementById('bbgl-sticker-pagination-bar') : null;
         const libBar = topPanel.classList.contains('viewing-library') ? document.getElementById('bbgl-lib-pagination-bar') : null;
-        if (!achFooter && !stickerBar && !libBar) return true;
+        if (!stickerBar && !libBar) return true;
         const center = measureToolbarCenter();
         if (!center) return false;
-        if (achFooter) writeToolbarPaginationVars(achFooter, center);
         if (stickerBar) writeToolbarPaginationVars(stickerBar, center);
         if (libBar) writeToolbarPaginationVars(libBar, center);
         return true;
@@ -28195,6 +28334,7 @@ const BestGymController = {
             return `<div class="stat-column" data-copy-stat="${k}"><div class="col-header cell-stack"><div class="l-top c-label ${cl} bbgl-copy-label" data-tooltip="Click to copy ${ft} data" style="cursor:pointer"><span class="view-std">${lc}</span><span class="view-exp">${ft}</span></div><div class="l-bot" data-tooltip="${isP ? `Energy Used on ${ft}` : `Energy Used`}">${Formatter.dual(d.cost)} E</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-gain"><div class="l-top" data-tooltip="${ft} Gained">+${Formatter.dual(d.gain)}</div><div class="l-bot" data-tooltip="${rt}">${rh}</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-total"><div class="l-top" data-tooltip="${isCurrentPeriod ? 'Current' : 'Ending'} ${ft}">${Formatter.dual(d.end)}</div><div class="l-bot" data-tooltip="Starting ${ft}">${Formatter.dual(d.start)}</div></div></div>`;
         };
         c.innerHTML = ` ${col('STR', 'str', 't-str')} ${col('DEF', 'def', 't-def')} ${col('SPD', 'spd', 't-spd')} ${col('DEX', 'dex', 't-dex')} `;
+        scheduleLedgerFit();
     }
 
     function generateRichTooltip(sl) {
@@ -29939,7 +30079,7 @@ const BestGymController = {
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-achievements-container" class="ledger-content"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-footer"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous achievements page">${ICONS.CHEVRON}</button><div id="bbgl-ach-pageindicator"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next achievements page">${ICONS.CHEVRON}</button></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-achievements-container" class="ledger-content"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**
@@ -32128,7 +32268,7 @@ const BestGymController = {
             if (de) de.innerText = Formatter.datePretty(l) || l;
             runtime.isViewAnimating = false;
         } else {
-            if (viewState.achEnhPeriodMode && tp.classList.contains('viewing-achievements')) {
+            if (viewState.achEnhPeriodMode && tp.classList.contains('viewing-ledger-stats')) {
                 achRefreshPageDom();
                 runtime.isViewAnimating = false;
                 return;
@@ -32206,7 +32346,6 @@ const BestGymController = {
     const SWIPE_GATES = {
         calendar: { id: 'swipe-area', canGoLeft: () => true },
         stickers: { id: 'bbgl-sticker-container', canGoLeft: () => runtime.currentStickerPage > STICKER_SPONSOR_PAGE },
-        achievements: { id: 'bbgl-achievements-container', canGoLeft: () => runtime._achPage > 0 },
         library: { id: 'bbgl-library-container', canGoLeft: () => (viewState.libraryPage || 0) > 0 }
     };
     const _flyoutPassTimers = {};
@@ -32471,7 +32610,6 @@ const BestGymController = {
             // A View button pressed with no panel open sends a new tab here to land on the titles page.
             if (window.location.hash === '#gymlog-ranks') {
                 viewState.subView = 'achievements';
-                viewState.achPage = 0;
                 history.replaceState(null, '', '/calendar.php#gymlog');
             }
             document.title = "Gym Log | TORN";
@@ -32689,7 +32827,9 @@ const BestGymController = {
     // Top-panel views, each shown by a `viewing-<name>` class on #bbgl-top-panel (the ledger is the
     // absence of all of them). Listed in the order they're checked when reading the current view.
     const TOP_PANEL_VIEWS = ['graph', 'stickers', 'achievements', 'library'];
-    const TOP_PANEL_VIEW_CLASSES = TOP_PANEL_VIEWS.map(v => 'viewing-' + v);
+    // viewing-ledger-stats isn't a view of its own: it marks the Ledger while one of its stat pages
+    // (1-5) is up, cleared with the view classes on every switch.
+    const TOP_PANEL_VIEW_CLASSES = TOP_PANEL_VIEWS.map(v => 'viewing-' + v).concat('viewing-ledger-stats');
 
     function topPanelView(tp) {
         return TOP_PANEL_VIEWS.find(v => tp.classList.contains('viewing-' + v)) || null;
@@ -32731,7 +32871,7 @@ const BestGymController = {
                 if (m === 'stickers') return dom.stickerContainer;
                 if (m === 'achievements') return dom.achievementsContainer;
                 if (m === 'library') return dom.libraryContainer;
-                return dom.ledgerView;
+                return ledgerPage() > 0 ? dom.achievementsContainer : dom.ledgerView;
             },
             cel = gel(cm),
             nel = gel(tgt);
@@ -32761,7 +32901,7 @@ const BestGymController = {
                 delete tp.dataset.navTarget;
                 then();
             });
-            if (opening) tp.classList.remove('viewing-graph', 'viewing-stickers', 'viewing-achievements');
+            if (opening) tp.classList.remove('viewing-graph', 'viewing-stickers', 'viewing-achievements', 'viewing-ledger-stats');
             tp.classList.toggle('viewing-library', opening);
         };
         // Timed as switchView:<target>, with the style/layout it queues as switchView:<target>:layout.
@@ -32931,7 +33071,14 @@ const BestGymController = {
                 resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-library');
                 renderLibrary();
-            } else if (!calendarFresh) renderPanelContent();
+            } else if (tgt === 'ledger') {
+                // On a stat page, renderPanelContent() draws it too (it follows viewing-ledger-stats).
+                const stats = ledgerPage() > 0;
+                if (stats) tp.classList.add('viewing-ledger-stats');
+                if (!calendarFresh) renderPanelContent();
+                else if (stats) renderAchievements();
+                updateLedgerRail();
+            }
             // Calendar renders are skipped while the Library covers it; catch up on the way out.
             if (runtime._calendarStale && tgt !== 'library') renderPanelContent();
             // Re-apply the scan mask for the newly active view (settings gets the "unavailable"
@@ -33061,6 +33208,7 @@ const BestGymController = {
         exitDemo(null);
         viewState.isOpen = false;
         viewState.subView = 'ledger';
+        viewState.ledgerPage = 0;
         viewState.activeViewLabel = null;
         viewState.achEnhPeriodMode = false;
         viewState.graphStats = undefined;
@@ -33119,8 +33267,132 @@ const BestGymController = {
     }
 
     function toggleLedgerView() {
-        switchView('ledger');
+        // Already on the Ledger, the icon goes back to its first page.
+        if (dom.topPanel && !topPanelView(dom.topPanel) && !dom.settingsView.classList.contains('active-view') &&
+            !(dom.welcomeView && dom.welcomeView.classList.contains('active-view'))) gotoLedgerPage(0);
+        else switchView('ledger');
         saveViewState();
+    }
+
+    // The Ledger's rail (arrows + dots) and its vertical paging: a vertical swipe or wheel over the
+    // Ledger's content steps one page, and is always the Ledger's (no pass-through at the first or
+    // last page; that exists for horizontal swipes only, for Torn's sidebar). Anywhere else the
+    // gesture is left alone. One page per wheel gesture: the gesture ends after
+    // WHEEL_IDLE_MS without wheel events.
+    function bindLedgerPaging(root) {
+        const tp = root.querySelector('#bbgl-top-panel'),
+            rail = root.querySelector('#bbgl-ledger-rail');
+        if (!tp || !rail) return;
+        const step = (dir) => gotoLedgerPage(ledgerPage() + dir);
+        const prev = rail.querySelector('.bbgl-ach-prev'),
+            next = rail.querySelector('.bbgl-ach-next');
+        if (prev) prev.onclick = (e) => {
+            e.stopPropagation();
+            step(-1);
+        };
+        if (next) next.onclick = (e) => {
+            e.stopPropagation();
+            step(1);
+        };
+        updateLedgerRail();
+        // The whole top panel below the toolbar, not just the page elements: a CRT blink squashes
+        // the page mid-change, and a quick second swipe lands on the panel behind it.
+        const inLedger = (t) => !topPanelView(tp) && !!(t && t.closest && t.closest('#bbgl-top-panel') && !t.closest('#bbgl-toolbar'));
+        const WHEEL_IDLE_MS = 200,
+            WHEEL_STEP = 30;
+        let wheelHeld = false,
+            wheelAcc = 0,
+            wheelTimer = null;
+        tp.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || !inLedger(e.target) || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            const dir = e.deltaY > 0 ? 1 : -1;
+            e.preventDefault();
+            clearTimeout(wheelTimer);
+            wheelTimer = setTimeout(() => {
+                wheelHeld = false;
+                wheelAcc = 0;
+            }, WHEEL_IDLE_MS);
+            if (wheelHeld) return;
+            wheelAcc += e.deltaMode ? dir * WHEEL_STEP : e.deltaY;
+            if (Math.abs(wheelAcc) < WHEEL_STEP) return;
+            wheelHeld = true;
+            step(dir);
+        }, {
+            passive: false
+        });
+        // Decided on the first few px of travel: vertical takes the gesture (preventDefault stops
+        // the page scrolling under it); anything else is left to the browser.
+        let tx = 0,
+            ty = 0,
+            tMode = 'off';
+        tp.addEventListener('touchstart', (e) => {
+            tMode = e.touches.length === 1 && inLedger(e.target) ? null : 'off';
+            if (tMode === 'off') return;
+            tx = e.touches[0].clientX;
+            ty = e.touches[0].clientY;
+        }, {
+            passive: true
+        });
+        tp.addEventListener('touchmove', (e) => {
+            if (tMode === 'off') return;
+            const dx = e.touches[0].clientX - tx,
+                dy = e.touches[0].clientY - ty;
+            if (tMode === null) {
+                if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+                tMode = Math.abs(dy) > Math.abs(dx) ? 'page' : 'off';
+            }
+            if (tMode === 'page' && e.cancelable) e.preventDefault();
+        }, {
+            passive: false
+        });
+        tp.addEventListener('touchend', (e) => {
+            const mode = tMode;
+            tMode = 'off';
+            if (mode !== 'page' || window._bbglScrubbing) return;
+            const dy = e.changedTouches[0].clientY - ty;
+            if (Math.abs(dy) > 30) step(dy < 0 ? 1 : -1);
+        }, {
+            passive: true
+        });
+    }
+
+    // Steps the Ledger to page p with the same CRT blink as a view switch. Page 0 is
+    // #bbgl-ledger-view, 1-5 are stat pages in #bbgl-achievements-container, so the blink can
+    // cross from one element to the other. Returns whether a page change is happening.
+    function gotoLedgerPage(p) {
+        const tp = dom.topPanel;
+        if (!tp || topPanelView(tp)) return false;
+        const target = Math.max(0, Math.min(LEDGER_PAGE_COUNT - 1, p)),
+            cur = ledgerPage();
+        if (target === cur || runtime._achAnimating || runtime.isViewAnimating) return false;
+        const elFor = (n) => n > 0 ? dom.achievementsContainer : dom.ledgerView,
+            curEl = elFor(cur),
+            nextEl = elFor(target);
+        const apply = () => {
+            viewState.ledgerPage = target;
+            saveViewState();
+            // A view switch that landed mid-blink owns the panel now; the page is just saved.
+            if (topPanelView(tp)) return;
+            tp.classList.toggle('viewing-ledger-stats', target > 0);
+            if (target > 0) renderAchievements();
+            updateLedgerRail();
+        };
+        if (!userConfig.animations) {
+            apply();
+            return true;
+        }
+        runtime._achAnimating = true;
+        curEl.classList.add('bbgl-crt-out');
+        setTimeout(() => {
+            curEl.classList.remove('bbgl-crt-out');
+            apply();
+            nextEl.classList.add('bbgl-crt-in');
+            setTimeout(() => {
+                nextEl.classList.remove('bbgl-crt-in');
+                runtime._achAnimating = false;
+            }, 300);
+        }, 280);
+        return true;
     }
 
     function toggleGraphView() {
@@ -33915,20 +34187,11 @@ const BestGymController = {
         GraphController.setupControls();
         setupStickerGrid();
         refreshInitLock();
-        const achPrev = get('bbgl-achievements-container') ? root.querySelector('#bbgl-ach-footer .bbgl-ach-prev') : null;
-        const achNext = get('bbgl-achievements-container') ? root.querySelector('#bbgl-ach-footer .bbgl-ach-next') : null;
-        if (achPrev) achPrev.onclick = (e) => {
-            e.stopPropagation();
-            gotoAchievementsPage(-1);
-        };
-        if (achNext) achNext.onclick = (e) => {
-            e.stopPropagation();
-            gotoAchievementsPage(1);
-        };
+        bindLedgerPaging(root);
         // Set up once here, not per achievements/stickers DOM rebuild — #bbgl-top-panel and the
         // toolbar icons it watches are never destroyed, unlike .bbgl-title-block (see
         // observeTitleBlockFrames() for the contrasting per-rebuild case). Keeps whichever
-        // pagination cluster is active (#bbgl-ach-footer or #bbgl-sticker-pagination-bar) centred
+        // pagination cluster is active (#bbgl-sticker-pagination-bar or #bbgl-lib-pagination-bar) centred
         // against the SVG icon toolbar as the panel resizes or changes mode — see
         // layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
         // (07-section-vi-ui.js).
@@ -33963,16 +34226,6 @@ const BestGymController = {
                 const touch = e.changedTouches[0],
                     dx = touch.clientX - _achX,
                     dy = touch.clientY - _achY;
-                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-                    // gotoAchievementsPage() applies its page bump asynchronously (mid-animation),
-                    // so its own bounds/animating guard is mirrored here rather than checked after.
-                    const dir = dx < 0 ? 1 : -1,
-                        willChangePage = !runtime._achAnimating && runtime._achPage + dir >= 0 && runtime._achPage + dir <= 5;
-                    gotoAchievementsPage(dir);
-                    if (dx > 0 && willChangePage) openFlyoutPass('achievements');
-                    _achTouchStar = null;
-                    return;
-                }
                 // Crown interaction on touch must not wait for the browser's synthetic click: the
                 // document-level tooltip handler processes this same gesture and mobile browsers
                 // can retarget/delay that click. Require a true tap (<=10px travel) that starts and

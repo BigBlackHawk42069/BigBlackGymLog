@@ -375,7 +375,7 @@
     // See computeBookData() for when a book counts as read.
     const LIBRARY_PAGE_COUNT = 4;
 
-    // Same CRT switch-off/on as the achievements pages (gotoAchievementsPage()): the page swaps at the
+    // Same CRT switch-off/on as the Ledger pages (gotoLedgerPage()): the page swaps at the
     // blink, between the two halves. Returns whether a page change is happening, since with
     // animations on it lands after this returns (the swipe handler needs to know up front).
     function gotoLibraryPage(p) {
@@ -769,6 +769,110 @@
         });
     }
 
+    // Expanded is the only mode whose width varies while the top panel's height stays fixed, so a
+    // narrow panel has spare height. The Ledger pages there start from their full-width sizes
+    // (the --bbgl-fit-k rules in CSS) and give ground in order: four-column grids may drop to two,
+    // gaps tighten, and only then does the text scale down, just enough that no label is cut off
+    // and nothing overflows. Spare height left after that goes to row spacing on the stat pages.
+    const LEDGER_FIT = {
+        K_MIN: .7,
+        CGAP: [3, 8],
+        VGAP: [8, 15],
+        PAD: 3,
+        PAD_MAX: 9
+    };
+
+    function scheduleLedgerFit() {
+        if (!runtime._ledgerFitObserver && window.ResizeObserver && dom.topPanel) {
+            runtime._ledgerFitObserver = new ResizeObserver(scheduleLedgerFit);
+            runtime._ledgerFitObserver.observe(dom.topPanel);
+            if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', scheduleLedgerFit);
+        }
+        if (runtime._ledgerFitRaf) return;
+        runtime._ledgerFitRaf = window.requestAnimationFrame(() => {
+            runtime._ledgerFitRaf = null;
+            Perf.wrap('fitLedgerExpanded', fitLedgerExpanded);
+        });
+    }
+
+    // Largest value in [lo, hi] for which ok(v) holds, assuming ok is monotone (true below some
+    // point). Returns lo when nothing passes.
+    function fitSearch(lo, hi, ok, steps) {
+        if (ok(hi)) return hi;
+        let a = lo, b = hi;
+        for (let i = 0; i < steps; i++) {
+            const m = (a + b) / 2;
+            if (ok(m)) a = m;
+            else b = m;
+        }
+        return a;
+    }
+
+    function fitLedgerExpanded() {
+        const p = dom.panel, tp = dom.topPanel;
+        const lv = dom.ledgerView, ac = dom.achievementsContainer;
+        const on = !!(p && tp && p.classList.contains('bbgl-expanded') && !p.classList.contains('bbgl-mode-page')) && !topPanelView(tp);
+        const stats = on && tp.classList.contains('viewing-ledger-stats');
+        if (lv && !(on && !stats)) lv.style.removeProperty('--bbgl-fit-k');
+        if (ac && !stats) {
+            ['--bbgl-fit-k', '--bbgl-fit-cgap', '--bbgl-fit-vgap', '--bbgl-ach-row-pad-v'].forEach(v => ac.style.removeProperty(v));
+            ac.classList.remove('bbgl-fit-2col');
+        }
+        if (!on) return;
+        if (!stats) {
+            if (!lv || !lv.clientWidth) return;
+            const cols = Array.from(lv.querySelectorAll('.stat-column'));
+            const fits = (k) => {
+                lv.style.setProperty('--bbgl-fit-k', k);
+                return cols.every(col => {
+                    if (col.scrollHeight > col.clientHeight + 1) return false;
+                    const room = col.clientWidth - 4;
+                    return Array.from(col.querySelectorAll('.l-top, .l-bot')).every(el => Math.max(el.offsetWidth, el.scrollWidth) <= room + .5);
+                });
+            };
+            fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
+            return;
+        }
+        if (!ac || !ac.clientWidth) return;
+        const set = (k, g, pad) => {
+            ac.style.setProperty('--bbgl-fit-k', k);
+            ac.style.setProperty('--bbgl-fit-cgap', (LEDGER_FIT.CGAP[0] + g * (LEDGER_FIT.CGAP[1] - LEDGER_FIT.CGAP[0])) + 'px');
+            ac.style.setProperty('--bbgl-fit-vgap', (LEDGER_FIT.VGAP[0] + g * (LEDGER_FIT.VGAP[1] - LEDGER_FIT.VGAP[0])) + 'px');
+            ac.style.setProperty('--bbgl-ach-row-pad-v', pad + 'px');
+        };
+        const wide = () => Array.from(ac.querySelectorAll('.ach-k')).every(el => el.scrollWidth <= el.clientWidth + .5) &&
+            Array.from(ac.querySelectorAll('.bbgl-ach-cols, .bbgl-ach-col')).every(el => el.scrollWidth <= el.clientWidth + .5);
+        // Measured against the children's own boxes: scrollHeight doesn't reliably count the
+        // bottom padding, which is the gap this content must keep from the panel's bottom edge.
+        // Layout offsets, not client rects: the panel's open animation and the page blink scale
+        // the panel, which shrinks rects but not the computed padding.
+        const tall = () => {
+            const floor = ac.clientHeight - parseFloat(getComputedStyle(ac).paddingBottom || 0);
+            let bottom = 0;
+            for (const el of ac.children) {
+                if (el.offsetHeight) bottom = Math.max(bottom, el.offsetTop + el.offsetHeight);
+            }
+            return bottom <= floor + .5;
+        };
+        const ok = (k, g, pad) => { set(k, g, pad); return wide() && tall(); };
+        // Best text scale for the current column layout, and the widest gaps that allow it.
+        const solve = () => {
+            if (ok(1, 1, LEDGER_FIT.PAD)) return { k: 1, g: 1 };
+            if (ok(1, 0, LEDGER_FIT.PAD)) return { k: 1, g: fitSearch(0, 1, g => ok(1, g, LEDGER_FIT.PAD), 4) };
+            return { k: fitSearch(LEDGER_FIT.K_MIN, 1, k => ok(k, 0, LEDGER_FIT.PAD), 6), g: 0 };
+        };
+        ac.classList.remove('bbgl-fit-2col');
+        let best = solve();
+        if (best.k < 1 && ac.querySelector('.bbgl-ach-cols:not([style*="grid-template-columns"])')) {
+            ac.classList.add('bbgl-fit-2col');
+            const two = solve();
+            if (two.k > best.k + .01) best = two;
+            else ac.classList.remove('bbgl-fit-2col');
+        }
+        const pad = fitSearch(LEDGER_FIT.PAD, LEDGER_FIT.PAD_MAX, v => ok(best.k, best.g, v), 5);
+        set(best.k, best.g, pad);
+    }
+
     function renderPanelContent() {
         // The Library covers the calendar; switchView() renders it once on the way out. Data
         // updates still refresh the Library itself.
@@ -922,7 +1026,7 @@
                 const canPatchLive = runtime._achPage === 0 && runtime._achCache &&
                     achLiveInputsFingerprint() === runtime._achLiveFingerprint;
                 if (!canPatchLive || !renderRankReadoutLive()) renderAchievements();
-            }
+            } else if (tp.classList.contains('viewing-ledger-stats')) renderAchievements();
         }
         Perf.start('renderPanel:stats');
         if (!calendarState.selectedData) renderStats(DataController.getSlice('DAY', Formatter.dateLogical()), Formatter.dateLogical());
@@ -2616,8 +2720,8 @@
             .forEach(el => runtime.titleFrameResizeObserver.observe(el));
     }
 
-    // Shared toolbar-relative measurement for both pagination clusters that dock against the SVG
-    // icon toolbar (#bbgl-ach-footer, #bbgl-sticker-pagination-bar). The icons no longer carry
+    // Shared toolbar-relative measurement for the pagination clusters that dock against the SVG
+    // icon toolbar (#bbgl-sticker-pagination-bar, #bbgl-lib-pagination-bar). The icons no longer carry
     // hand-tuned individual coordinates that had to be reduced over one by one — they are a flex
     // row inside #bbgl-toolbar-icons, so that element's own box IS the answer to "how wide is the
     // toolbar", and #bbgl-toolbar's box is the answer to "where is its centreline".
@@ -2673,24 +2777,21 @@
         el.style.setProperty('--bbgl-ach-dot-y', `${center.centerY - dy}px`);
     }
 
-    // Centres whichever pagination cluster is currently relevant — achievements footer or the
-    // stickerbook's own bar — against the SVG icon toolbar, off one shared measurement
-    // (measureToolbarCenter() above). Both are checked rather than assumed, so one call site
-    // covers whichever view is active.
+    // Centres whichever pagination cluster is currently relevant — the stickerbook's or the
+    // Library's bar — against the SVG icon toolbar, off one shared measurement
+    // (measureToolbarCenter() above). The Ledger's page rail is plain CSS and isn't handled here.
     //
     // Returns false if nothing relevant has measured to a real size yet — callers
-    // (achRefreshPageDom()/renderStickers()) retry next frame, needed for the very first paint
+    // (renderStickers()/renderLibrary()) retry next frame, needed for the very first paint
     // after display:none -> flex.
     function layoutToolbarPaginationPosition() {
         const topPanel = document.getElementById('bbgl-top-panel');
         if (!topPanel) return true;
-        const achFooter = topPanel.classList.contains('viewing-achievements') ? document.getElementById('bbgl-ach-footer') : null;
         const stickerBar = topPanel.classList.contains('viewing-stickers') ? document.getElementById('bbgl-sticker-pagination-bar') : null;
         const libBar = topPanel.classList.contains('viewing-library') ? document.getElementById('bbgl-lib-pagination-bar') : null;
-        if (!achFooter && !stickerBar && !libBar) return true;
+        if (!stickerBar && !libBar) return true;
         const center = measureToolbarCenter();
         if (!center) return false;
-        if (achFooter) writeToolbarPaginationVars(achFooter, center);
         if (stickerBar) writeToolbarPaginationVars(stickerBar, center);
         if (libBar) writeToolbarPaginationVars(libBar, center);
         return true;
@@ -3414,6 +3515,7 @@
             return `<div class="stat-column" data-copy-stat="${k}"><div class="col-header cell-stack"><div class="l-top c-label ${cl} bbgl-copy-label" data-tooltip="Click to copy ${ft} data" style="cursor:pointer"><span class="view-std">${lc}</span><span class="view-exp">${ft}</span></div><div class="l-bot" data-tooltip="${isP ? `Energy Used on ${ft}` : `Energy Used`}">${Formatter.dual(d.cost)} E</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-gain"><div class="l-top" data-tooltip="${ft} Gained">+${Formatter.dual(d.gain)}</div><div class="l-bot" data-tooltip="${rt}">${rh}</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-total"><div class="l-top" data-tooltip="${isCurrentPeriod ? 'Current' : 'Ending'} ${ft}">${Formatter.dual(d.end)}</div><div class="l-bot" data-tooltip="Starting ${ft}">${Formatter.dual(d.start)}</div></div></div>`;
         };
         c.innerHTML = ` ${col('STR', 'str', 't-str')} ${col('DEF', 'def', 't-def')} ${col('SPD', 'spd', 't-spd')} ${col('DEX', 'dex', 't-dex')} `;
+        scheduleLedgerFit();
     }
 
     function generateRichTooltip(sl) {
@@ -5158,7 +5260,7 @@
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-achievements-container" class="ledger-content"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-footer"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous achievements page">${ICONS.CHEVRON}</button><div id="bbgl-ach-pageindicator"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next achievements page">${ICONS.CHEVRON}</button></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-achievements-container" class="ledger-content"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**

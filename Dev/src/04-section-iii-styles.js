@@ -71,7 +71,7 @@
         LEDGER: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="18" height="20" rx="2" fill="none"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>`,
         GRAPH: `<svg viewBox="1.5 0 22 22"><path d="M3,12 L7,16 L13,6 L18,14 L22,8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
         STICKERBOOK: `<svg viewBox="1.5 0.75 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5" fill="none"/><circle cx="12" cy="5.5" r="3.5" fill="none"/><circle cx="18" cy="10" r="3.5" fill="none"/><circle cx="16" cy="17" r="3.5" fill="none"/><circle cx="8" cy="17" r="3.5" fill="none"/><circle cx="6" cy="10" r="3.5" fill="none"/></svg>`,
-        LIBRARY: `<svg viewBox="0 0.24 24.03 24.03" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="5" height="16" rx="1" fill="none"/><rect x="6" y="2.5" width="5.5" height="19.5" rx="1" fill="none"/><rect x="17.8" y="8" width="5.5" height="14" rx="1" fill="none" transform="rotate(-18 17.8 22)"/></svg>`,
+        LIBRARY: `<svg viewBox="18.7 19.7 474 474" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path fill="none" d="M149.688 85.625c-1.234.005-2.465.033-3.72.063-33.913.806-75.48 10.704-127.25 33.718V362.78c60.77-28.82 106.718-37.067 144.22-33.092 33.502 3.55 59.685 16.66 83.562 31.187v-242.97c-23.217-17.744-50.195-30.04-85.97-32a184.47 184.47 0 0 0-10.843-.28zm211.968 0c-3.7-.016-7.322.088-10.844.28-35.773 1.96-62.75 14.256-85.968 32v242.97c23.876-14.527 50.06-27.637 83.562-31.188 37.502-3.974 83.45 4.272 144.22 33.094V119.407c-51.77-23.014-93.337-32.912-127.25-33.72-1.255-.028-2.486-.056-3.72-.06zm5.72 261.78c-1.038-.002-2.074.017-3.095.033-4.808.075-9.43.37-13.905.843-33.932 3.597-59.603 17.976-85.53 34.44v.28c-6.554-1.99-13.02-2.37-19.408-.97-25.566-16.177-51.003-30.202-84.468-33.75-5.595-.592-11.44-.883-17.564-.842-32.04.213-71.833 9.778-124.687 35.937v42.53c60.77-28.823 106.714-37.067 144.218-33.092 18.545 1.965 34.837 6.845 49.75 13.28-4.682 6.064-9.308 13.268-13.875 21.688h117.156c-5.93-8.22-11.798-15.414-17.626-21.56 14.996-6.503 31.39-11.43 50.062-13.408 37.503-3.974 83.448 4.27 144.22 33.094v-42.53c-53.16-26.31-93.115-35.863-125.25-35.97z"/></svg>`,
         ACHIEVEMENTS: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" fill="none"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" fill="none"></path><path d="M4 22h16" fill="none"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" fill="none"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" fill="none"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="none"></path></svg>`,
         PASTE: `<svg viewBox="0 0 24 24"><path d="M19,20H5V4H7V7H17V4H19M12,2A1,1 0 0,1 13,3A1,1 0 0,1 12,4A1,1 0 0,1 11,3A1,1 0 0,1 12,2M19,2H14.82C14.4,0.84 13.3,0 12,0C10.7,0 9.6,0.84 9.18,2H5A2,2 0 0,0 3,4V20A2,2 0 0,0 5,22H19A2,2 0 0,0 21,20V4A2,2 0 0,0 19,2Z"/></svg>`,
         CHECK: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17 4 12" fill="none"/></svg>`,
@@ -98,7 +98,7 @@
         // the plaques' old engraved "?", since this now sits directly in plain text among the
         // unlocked bands' own labels instead of on an ornate plate of its own.
         LOCK: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`,
-        // Achievements pagination prev/next (#bbgl-ach-footer, 07-section-vi-ui.js). Was a plain
+        // Pagination prev/next (the Ledger rail, stickerbook and Library bars). Was a plain
         // Unicode "❮"/"❯" (U+276E/U+276F) glyph pair — replaced because those characters' actual
         // ink in Arial doesn't sit centred in their own line-box the way ordinary text does, which
         // only became visible once these needed pixel-precise vertical alignment against the
@@ -1255,17 +1255,16 @@
                         --bbgl-ach-container-pt: clamp(19px, calc(28px - 9px * var(--bbgl-page-t)), 28px);
                     }
 
-                    #bbgl-panel.bbgl-mode-page #bbgl-ach-footer {
-                        --bbgl-ach-dot-gap: clamp(5px, calc(5px + 3px * var(--bbgl-page-t)), 8px);
-                        --bbgl-ach-dot-w: clamp(6px, calc(6px + 2px * var(--bbgl-page-t)), 8px);
-                        --bbgl-ach-nav-size: clamp(7px, calc(1.3 * var(--bbgl-ach-dot-w)), 11px);
-                        --bbgl-ach-nav-py: clamp(3px, calc(3px + 1px * var(--bbgl-page-t)), 4px);
-                        --bbgl-ach-nav-px: clamp(4px, calc(4px + 4px * var(--bbgl-page-t)), 10px);
+                    #bbgl-panel.bbgl-mode-page #bbgl-top-panel {
+                        --bbgl-rail-dot: clamp(5.5px, calc(5.5px + 2.5px * var(--bbgl-page-t)), 8px);
                     }
 
-                    #bbgl-panel.bbgl-mode-page #bbgl-ach-pageindicator .pg-dot {
-                        width: var(--bbgl-ach-dot-w);
-                        height: var(--bbgl-ach-dot-w);
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-top-panel {
+                        --bbgl-rail-dot: clamp(6.5px, calc(6.5px + 1.5px * var(--bbgl-dock-t, 0)), 8px);
+                    }
+
+                    #bbgl-panel.bbgl-compact #bbgl-top-panel {
+                        --bbgl-rail-dot: 6px;
                     }
 
                     #bbgl-panel.bbgl-mode-page .col-header,
@@ -2247,6 +2246,23 @@
                     }
 
                     #bbgl-top-panel {
+                        /* The Ledger's page rail (#bbgl-ledger-rail). -edge and -edge-r are the
+                           glass overlay's glare bands, left and right (0.86% and 0.98% of the overlay
+                           image's width; the overlay stretches to the panel, and cqi here is
+                           #bbgl-panel's width). The dots sit -gap past the left glare in every mode.
+                           -dot is the rail's own dot size, set per mode with #bbgl-ledger-rail's gaps.
+                           -pad is the space from the active dot (1.1x, so 1.05 dots from the inset to
+                           its right edge) to the content, and the content stops the same -pad short
+                           of the right glare. -w and -right are the room the Ledger's pages leave on
+                           each side. */
+                        --bbgl-rail-dot: 8px;
+                        --bbgl-rail-edge: 0.86cqi;
+                        --bbgl-rail-edge-r: 0.98cqi;
+                        --bbgl-rail-gap: 7px;
+                        --bbgl-rail-pad: 6px;
+                        --bbgl-rail-inset: calc(var(--bbgl-rail-edge) + var(--bbgl-rail-gap));
+                        --bbgl-rail-w: calc(var(--bbgl-rail-inset) + 1.05 * var(--bbgl-rail-dot) + var(--bbgl-rail-pad));
+                        --bbgl-rail-right: calc(var(--bbgl-rail-edge-r) + var(--bbgl-rail-pad));
                         box-sizing: border-box;
                         background-color: #2b2b2b;
                         box-shadow: inset 0 0 40px rgba(0, 0, 0, .95);
@@ -2590,7 +2606,7 @@
                         border-radius: inherit;
                     }
 
-                    #bbgl-top-panel.viewing-achievements .glass-overlay {
+                    #bbgl-top-panel.viewing-ledger-stats .glass-overlay {
                         z-index: 21;
                     }
 
@@ -2653,6 +2669,8 @@
                     .viewing-graph .ui-floating-summary,
                     .viewing-achievements .ui-floating-label,
                     .viewing-achievements .ui-floating-summary,
+                    .viewing-ledger-stats .ui-floating-label,
+                    .viewing-ledger-stats .ui-floating-summary,
                     .viewing-library .ui-floating-label,
                     .viewing-library .ui-floating-summary {
                         opacity: 0;
@@ -2676,13 +2694,31 @@
                     }
 
                     #bbgl-top-panel.viewing-achievements,
+                    #bbgl-top-panel.viewing-ledger-stats,
                     #bbgl-top-panel.viewing-library {
                         border-bottom: none !important;
                     }
 
-                    #bbgl-top-panel.viewing-achievements::after,
+                    #bbgl-top-panel.viewing-ledger-stats::after,
                     #bbgl-top-panel.viewing-library::after {
                         box-shadow: inset 1px 1px 1px rgba(255, 255, 255, .2) !important;
+                    }
+
+                    /* Achievements and the sticker book are the reward pages: no glass or scanlines.
+                       Achievements sits on the tooltip's flat grey (#bbgl-tooltip) until it has a
+                       background image of its own. */
+                    #bbgl-panel #bbgl-top-panel.viewing-achievements {
+                        background-color: #464646;
+                        box-shadow: none;
+                    }
+
+                    #bbgl-panel:not(.bbgl-mode-page) #bbgl-top-panel.viewing-achievements {
+                        box-shadow: 0 5px 15px rgba(0, 0, 0, .5);
+                    }
+
+                    #bbgl-top-panel.viewing-achievements::after,
+                    #bbgl-top-panel.viewing-achievements .glass-overlay {
+                        display: none !important;
                     }
 
                     .ledger-content {
@@ -2701,6 +2737,7 @@
                     .viewing-graph #bbgl-ledger-view,
                     .viewing-stickers #bbgl-ledger-view,
                     .viewing-achievements #bbgl-ledger-view,
+                    .viewing-ledger-stats #bbgl-ledger-view,
                     .viewing-library #bbgl-ledger-view {
                         display: none !important;
                     }
@@ -2720,12 +2757,14 @@
                         height: auto;
                         flex: none;
                         grid-template-rows: minmax(0, 1fr);
-                        padding: 0 2px;
+                        /* Four equal tracks between the rail's room and the right glare's, each
+                           column's content centred in its track. */
+                        padding: 0 var(--bbgl-rail-right) 0 var(--bbgl-rail-w);
                         overflow: hidden;
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-view {
-                        padding: 0 4px !important;
+                        padding: 0 var(--bbgl-rail-right) 0 var(--bbgl-rail-w) !important;
                         overflow: hidden !important;
                         align-content: normal;
                     }
@@ -2746,6 +2785,12 @@
                     #bbgl-achievements-container {
                         padding-left: 8px;
                         padding-right: 8px;
+                    }
+
+                    /* The Ledger's stat pages share the main page's left and right edges. */
+                    .viewing-ledger-stats #bbgl-achievements-container {
+                        padding-left: var(--bbgl-rail-w);
+                        padding-right: var(--bbgl-rail-right);
                     }
 
                     /* Titles owns a three-track edge-to-edge layout; every other achievements page
@@ -2939,6 +2984,7 @@
 
                     .viewing-graph #bbgl-graph-container,
                     .viewing-achievements #bbgl-achievements-container,
+                    .viewing-ledger-stats #bbgl-achievements-container,
                     .viewing-library #bbgl-library-container {
                         display: flex;
                     }
@@ -3677,7 +3723,7 @@
                         overflow: hidden;
                     }
 
-                    .viewing-achievements #bbgl-achievements-container.ledger-content {
+                    :is(.viewing-achievements, .viewing-ledger-stats) #bbgl-achievements-container.ledger-content {
                         grid-template-columns: unset;
                         grid-template-rows: unset !important;
                         gap: 0;
@@ -4123,37 +4169,18 @@
                         width: 100%;
                     }
 
-                    /* The dots+arrows cluster here reuses the achievements pagination's own
-                       treatment wholesale — same classes (.pg-dot, .bbgl-ach-nav) and the same
-                       ID-scoped sizing/hover/active rules (#bbgl-ach-pageindicator .pg-dot etc.,
-                       further down this file) extended to also match #bbgl-sticker-pagination, so
-                       there's one set of rules to keep in sync rather than two copies. This wrapper
-                       carries the same custom-property values #bbgl-ach-footer defines (--bbgl-ach-
-                       dot-gap/-dot-w/-nav-size/-nav-py/-nav-px) since those rules read var()s that
-                       only resolve if something in the ancestor chain actually sets them —
-                       #bbgl-sticker-pagination-bar isn't a descendant of #bbgl-ach-footer, so it
-                       needs its own copies of the same values.
+                    /* The dots+arrows cluster here shares one rule set with the Ledger rail's
+                       (.pg-dot, .bbgl-ach-nav, and the ID-scoped dot rules further down this file).
+                       Those rules read --bbgl-ach-dot-gap/-dot-w/-nav-size/-nav-py/-nav-px, so this
+                       wrapper sets its own copies.
 
-                       Position is ALSO JS-driven now, same mechanism as #bbgl-ach-footer
-                       (--bbgl-ach-dot-x/-y, layoutToolbarPaginationPosition() in
-                       07-section-vi-ui.js) rather than a fixed top/full-width-centre guess.
-
-                       This element is a direct child of #bbgl-top-panel now — a sibling of the
-                       toolbar icons and of #bbgl-sticker-container, NOT nested inside the container
-                       — for the same reason #bbgl-ach-footer is a sibling of
-                       #bbgl-achievements-container rather than nested inside it: the icons'
-                       Y-position is only in the same coordinate space as this element's offsetParent
-                       when that offsetParent IS #bbgl-top-panel. Nested one level deeper inside the
-                       container (which itself starts below the icon row), the JS's "icon centre
-                       relative to my own parent" math correctly came out negative — the icons ARE
-                       above where the container starts — which pushed this whole bar above the
-                       container's top edge and off-screen. Being a top-panel-level sibling makes the
-                       coordinate math trivially correct instead of needing a correction for it.
-
-                       Because it's no longer nested inside #bbgl-sticker-container, it no longer
-                       inherits that container's .viewing-stickers show/hide for free — see the
-                       display:none default here and the .viewing-stickers override below, mirroring
-                       #bbgl-top-panel.viewing-achievements #bbgl-ach-footer further down this file.
+                       Position is JS-driven: --bbgl-ach-dot-x/-y from
+                       layoutToolbarPaginationPosition() (07-section-vi-ui.js) dock it in the toolbar
+                       row. It's a direct child of #bbgl-top-panel so its offsetParent shares the
+                       icons' coordinate space; nested inside the container (which starts below the
+                       icon row) the computed Y came out negative and the bar rendered off-screen.
+                       Being outside #bbgl-sticker-container, it needs its own display:none default
+                       and .viewing-stickers override below.
 
                        The stickerbook's original big edge arrows (.sticker-nav-btn) are unrelated,
                        stayed inside #bbgl-sticker-container, and are untouched by any of this. */
@@ -4198,7 +4225,7 @@
 
                     .pg-dot.active {
                         background: #fff;
-                        transform: scale(1.2);
+                        transform: scale(1.1);
                         box-shadow: 0 0 5px rgba(255, 255, 255, .5);
                     }
 
@@ -4300,6 +4327,7 @@
                     /* Copy session + item counters are ledger-only: hide on every non-ledger view. */
                     .viewing-graph .copy-hist-btn,
                     .viewing-achievements .copy-hist-btn,
+                    .viewing-ledger-stats .copy-hist-btn,
                     .viewing-library .copy-hist-btn {
                         display: none !important;
                     }
@@ -4327,6 +4355,7 @@
 
                     .viewing-graph #bbgl-item-counters,
                     .viewing-achievements #bbgl-item-counters,
+                    .viewing-ledger-stats #bbgl-item-counters,
                     .viewing-library #bbgl-item-counters,
                     .viewing-stickers #bbgl-item-counters {
                         display: none !important;
@@ -9076,6 +9105,37 @@
                         --bbgl-ach-fs-tag: clamp(5px, calc(5px + 5px * var(--bbgl-page-t, 0)), 10px);
                     }
 
+                    /* Expanded Ledger pages start from their full-width sizes; fitLedgerExpanded()
+                       (07) scales them by --bbgl-fit-k only as far as the panel's width demands, and
+                       sets the gaps and row padding (--bbgl-fit-cgap, --bbgl-fit-vgap,
+                       --bbgl-ach-row-pad-v) inline. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-ledger-view {
+                        --bbgl-f-label: calc(14.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-f-top: calc(14.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-f-bot: calc(12.5px * var(--bbgl-fit-k, 1));
+                    }
+
+                    /* The content box sits the rail's -pad below the toolbar band and stops the
+                       right edge's gap short of the panel's bottom, which fitLedgerExpanded() reads
+                       back as the bottom padding. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .viewing-ledger-stats #bbgl-achievements-container {
+                        --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
+                        padding-bottom: var(--bbgl-rail-right) !important;
+                        --bbgl-ach-fs-icon: calc(40px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-message: calc(14px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-subtitle: calc(9px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-row: calc(11px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-label: calc(9px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-date: calc(10px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-time: calc(8.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-hint: calc(7.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-tag: calc(8px * var(--bbgl-fit-k, 1));
+                    }
+
+                    #bbgl-achievements-container.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                    }
+
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot {
                         height: 88px;
                     }
@@ -9283,63 +9343,61 @@
                         padding-top: var(--bbgl-ach-container-pt);
                     }
 
-                    /* Docked into the SVG icon toolbar row (top of #bbgl-top-panel) rather than a
-                       full-width bar of its own at the bottom — see
-                       layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
-                       (07-section-vi-ui.js), which set --bbgl-ach-dot-x/-y to the live computed
-                       centre: centred across the full #bbgl-top-panel width if the toolbar occupies
-                       <=25% of it, and centred in the remaining space to the toolbar's right
-                       otherwise. The stickerbook's own #bbgl-sticker-pagination-bar shares
-                       this exact same mechanism (and these same two custom properties) — see its
-                       own comment further down this file. #bbgl-top-panel is already
-                       position:relative, the same containing block the toolbar icons themselves
-                       use, so this only needed a re-target of where it draws, not a DOM move.
-                       Sized to its own content now (no more grid-template-columns spreading prev/
-                       dots/next across the full width) since it's a small cluster living inline
-                       with the icons rather than a bar spanning the panel. */
-                    #bbgl-ach-footer {
-                        /* Very slightly wider than the dots' own diameter — a bit more breathing
-                           room between them now that they've grown. */
-                        --bbgl-ach-dot-gap: 8px;
-                        /* Bigger than the base .pg-dot (6px, still what the stickerbook's own
-                           sponsor dot and any other bare .pg-dot use) — these sit inline with the
-                           SVG toolbar icons rather than in their own dedicated bar, so they need
-                           more visual weight to read as a distinct, tappable control instead of
-                           getting lost next to the icons. #bbgl-sticker-pagination-bar copies this
-                           same value for its own dots, which reuse this whole rule set — see its
-                           own comment further up this file. */
-                        --bbgl-ach-dot-w: 8px;
-                        /* Tap targets (--bbgl-ach-nav-py/-px below, the dot's own ::before hit-box)
-                           stayed put across these size passes — only the VISUAL size keeps coming
-                           down, since clickability was already right early on. */
+                    /* The Ledger's page rail: arrows and dots stacked down the left edge, centred on
+                       the band between the toolbar and the footer row. Shown on every Ledger page,
+                       hidden on the other views. The same controls as the Library's bar
+                       (#bbgl-lib-pagination-bar), turned vertical: the arrows' padding swaps axes, so
+                       -nav-px runs along the rail. Expanded at full width uses the Library bar's own
+                       sizes, which span the ledger columns from the top of the stat label to the
+                       bottom of the Starting stat; compact and the narrower expanded/page widths
+                       shrink the dots, gaps and arrow padding to stay inside that span. */
+                    #bbgl-ledger-rail {
+                        --bbgl-ach-dot-gap: clamp(6.5px, calc(6.5px + 1.5px * var(--bbgl-dock-t, 0)), 8px);
+                        --bbgl-ach-dot-w: var(--bbgl-rail-dot);
                         --bbgl-ach-nav-size: clamp(7px, calc(1.3 * var(--bbgl-ach-dot-w)), 11px);
-                        /* Was 0 — the glyph itself was the entire tap target, no room around it to
-                           actually hit. Real vertical padding here, plus the hit-area background on
-                           .bbgl-ach-nav below, are what make these properly tappable rather than
-                           just visually present. */
                         --bbgl-ach-nav-py: 4px;
                         --bbgl-ach-nav-px: clamp(4px, calc(4px + 8px * var(--bbgl-dock-t, 0)), 12px);
-                        /* top is JS-computed too (--bbgl-ach-dot-y, layoutToolbarPaginationPosition() in
-                           07-section-vi-ui.js) — the vertical centre of the toolbar icons
-                           themselves, same idea as --bbgl-ach-dot-x for the horizontal placement.
-                           Replaces separate hand-tuned top values per panel mode (compact/expanded/
-                           tall all shared one flat px, page mode had its own clamp) with one rule
-                           that stays correct automatically if the icons' own size/position ever
-                           changes again. */
                         position: absolute;
-                        top: var(--bbgl-ach-dot-y, 12px);
-                        left: var(--bbgl-ach-dot-x, 50%);
-                        transform: translate(-50%, -50%);
+                        top: var(--bbgl-toolbar-h);
+                        bottom: var(--bbgl-toolbar-h);
+                        left: var(--bbgl-rail-inset);
+                        width: var(--bbgl-rail-dot);
                         z-index: 61;
                         display: none;
+                        flex-direction: column;
                         align-items: center;
+                        justify-content: center;
                         gap: var(--bbgl-ach-dot-gap);
-                        min-height: 0;
                         box-sizing: border-box;
                     }
 
-                    #bbgl-top-panel.viewing-achievements #bbgl-ach-footer {
+                    #bbgl-top-panel:not(.viewing-graph):not(.viewing-stickers):not(.viewing-achievements):not(.viewing-library):not([data-nav-target]) #bbgl-ledger-rail {
                         display: flex;
+                    }
+
+                    #bbgl-ledger-rail .bbgl-ach-nav {
+                        padding: var(--bbgl-ach-nav-px) var(--bbgl-ach-nav-py);
+                    }
+
+                    #bbgl-panel.bbgl-compact #bbgl-ledger-rail {
+                        --bbgl-ach-dot-gap: 6px;
+                        --bbgl-ach-nav-px: 4px;
+                    }
+
+                    /* A little steeper than the Library bar's page-mode curve at the small end, where
+                       the ledger columns are shortest. */
+                    #bbgl-panel.bbgl-mode-page #bbgl-ledger-rail {
+                        --bbgl-ach-dot-gap: clamp(4.5px, calc(4.5px + 3.5px * var(--bbgl-page-t)), 8px);
+                        --bbgl-ach-nav-py: clamp(3px, calc(3px + 1px * var(--bbgl-page-t)), 4px);
+                        --bbgl-ach-nav-px: clamp(3px, calc(3px + 7px * var(--bbgl-page-t)), 10px);
+                    }
+
+                    #bbgl-ledger-rail .bbgl-ach-prev svg {
+                        transform: rotate(90deg);
+                    }
+
+                    #bbgl-ledger-rail .bbgl-ach-next svg {
+                        transform: rotate(-90deg);
                     }
 
                     /* An inline SVG chevron now (ICONS.CHEVRON, 07-section-vi-ui.js), not a Unicode
@@ -11908,7 +11966,7 @@ ${TITLE_PLAQUE_CSS}
                     .bbgl-ach-cols {
                         display: grid;
                         grid-template-columns: repeat(4, minmax(0, 1fr));
-                        column-gap: clamp(8px, calc(8px + 10px * var(--bbgl-dock-t, 0)), 18px);
+                        column-gap: var(--bbgl-fit-cgap, clamp(4px, calc(4px + 4px * var(--bbgl-dock-t, 0)), 8px));
                         row-gap: 0;
                         align-items: start;
                         width: 100%;
@@ -11916,7 +11974,10 @@ ${TITLE_PLAQUE_CSS}
                         padding: 0px 0 2px;
                     }
 
-                    @container bbgl-ach (max-width:360px) {
+                    /* 316, not 360: this is the box's own width, and four columns' text needs
+                       about 44px less of it than before: each row's last value no longer carries
+                       12px of trailing padding, and the column gap is a quarter of what it was. */
+                    @container bbgl-ach (max-width:316px) {
                         .bbgl-ach-cols {
                             grid-template-columns: repeat(2, minmax(0, 1fr));
                         }
@@ -11986,10 +12047,12 @@ ${TITLE_PLAQUE_CSS}
                         width: 100%;
                     }
 
+                    /* Values are spaced by the gap (which skips mode-hidden values), so the last
+                       visible one ends flush with its column. */
                     .ach-v-wrap {
                         display: flex;
                         align-items: flex-end;
-                        gap: 3px;
+                        gap: var(--bbgl-fit-vgap, 15px);
                         flex-shrink: 0;
                         justify-content: flex-end;
                     }
@@ -12017,6 +12080,10 @@ ${TITLE_PLAQUE_CSS}
                         flex-wrap: nowrap;
                         gap: 4px;
                         padding-right: 12px;
+                    }
+
+                    .bbgl-ach-row .ach-v-wrap > .ach-value {
+                        padding-right: 0;
                     }
 
                     .bbgl-ach-row .ach-value .view-std,
@@ -12172,8 +12239,9 @@ ${TITLE_PLAQUE_CSS}
                         animation: none;
                     }
 
-                    #bbgl-ach-pageindicator {
+                    #bbgl-ledger-rail-dots {
                         display: flex;
+                        flex-direction: column;
                         justify-content: center;
                         align-items: center;
                         gap: var(--bbgl-ach-dot-gap);
@@ -12188,7 +12256,7 @@ ${TITLE_PLAQUE_CSS}
                        its own even at its new bigger size. Both containers share this one rule set
                        rather than each carrying their own copy — see #bbgl-sticker-pagination-bar's
                        own comment further up this file for why. */
-                    #bbgl-ach-pageindicator .pg-dot,
+                    #bbgl-ledger-rail-dots .pg-dot,
                     #bbgl-sticker-pagination .pg-dot,
                     #bbgl-lib-pagination .pg-dot {
                         position: relative;
@@ -12196,7 +12264,7 @@ ${TITLE_PLAQUE_CSS}
                         height: var(--bbgl-ach-dot-w);
                     }
 
-                    #bbgl-ach-pageindicator .pg-dot::before,
+                    #bbgl-ledger-rail-dots .pg-dot::before,
                     #bbgl-sticker-pagination .pg-dot::before,
                     #bbgl-lib-pagination .pg-dot::before {
                         content: '';
@@ -12208,10 +12276,10 @@ ${TITLE_PLAQUE_CSS}
                         border-radius: 50%;
                     }
 
-                    #bbgl-ach-pageindicator .pg-dot.active,
+                    #bbgl-ledger-rail-dots .pg-dot.active,
                     #bbgl-sticker-pagination .pg-dot.active,
                     #bbgl-lib-pagination .pg-dot.active {
-                        transform: scale(1.2);
+                        transform: scale(1.1);
                         box-shadow: 0 0 clamp(3px, calc(3px + 5px * var(--bbgl-dock-t, 0)), 8px) rgba(255, 255, 255, .5);
                     }
 
@@ -12221,7 +12289,7 @@ ${TITLE_PLAQUE_CSS}
                        as "the dot itself is lighting up," matching .active's own colour treatment
                        instead of introducing a separate glow-based hover language. Doesn't apply to
                        an already-active dot (already at full brightness). */
-                    body:not(.is-touch-device) #bbgl-ach-pageindicator .pg-dot:not(.active):hover,
+                    body:not(.is-touch-device) #bbgl-ledger-rail-dots .pg-dot:not(.active):hover,
                     body:not(.is-touch-device) #bbgl-sticker-pagination .pg-dot:not(.active):hover,
                     body:not(.is-touch-device) #bbgl-lib-pagination .pg-dot:not(.active):hover {
                         background: rgba(255, 255, 255, .6);

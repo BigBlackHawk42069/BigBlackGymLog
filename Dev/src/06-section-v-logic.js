@@ -1957,7 +1957,6 @@ function achRefreshPageDomBody() {
     runtime._achLiveFingerprint = runtime._achPage === 0 ? achLiveInputsFingerprint() : null;
     runtime._achLiveRankKey = runtime._achPage === 0 ? liveRankState().key : null;
     Perf.end('achRefreshPageDom:fingerprint');
-    Perf.wrap('achRefreshPageDom:indicator', updateAchPageIndicator);
     // layoutTitlesPageGeometry() generates every stat block's label-gapped neon frame and centres
     // the rank assembly in the live geometric space below the lower cards; see its component passes
     // in 07-section-vi-ui.js. Running synchronously avoids a bad first paint, while the observer
@@ -1986,10 +1985,7 @@ function achRefreshPageDomBody() {
     } else if (runtime.titleFrameResizeObserver) {
         runtime.titleFrameResizeObserver.disconnect();
     }
-    // The pagination dot cluster's position (docked against the SVG icon toolbar, see
-    // layoutToolbarPaginationPosition(), 07-section-vi-ui.js) doesn't depend on which ach page is
-    // showing, so this runs unconditionally rather than only on page 0 like the block above.
-    Perf.wrap('achRefreshPageDom:toolbarLayout', () => retryToolbarPaginationLayout(() => document.getElementById('bbgl-top-panel').classList.contains('viewing-achievements')));
+    scheduleLedgerFit();
 }
 
 function renderAchievements() {
@@ -2026,67 +2022,40 @@ function renderAchievementsBody() {
         runtime._achPrewarm = null;
         runtime._achCache = pre && pre.day === Formatter.dateLogical() ? pre.cache :
             Perf.wrap('computeAchievements', () => computeAchievements(s));
-        runtime._achPage = viewState.achPage || 0;
     }
     if (!runtime._achCache) return;
+    // One container serves both the Achievements view (the Titles page, buildAchievementsPage(0))
+    // and the Ledger's stat pages (1-5), so the page it shows follows whichever view is up.
+    runtime._achPage = dom.topPanel && dom.topPanel.classList.contains('viewing-ledger-stats') ? ledgerPage() : 0;
     achRefreshPageDom();
 }
 
-function updateAchPageIndicator() {
-    const ind = document.getElementById('bbgl-ach-pageindicator');
-    if (!ind) return;
-    ind.innerHTML = '';
-    for (let i = 0; i < 6; i++) {
-        const d = document.createElement('div');
-        d.className = 'pg-dot' + (i === runtime._achPage ? ' active' : '');
-        d.onclick = () => {
-            if (i !== runtime._achPage) gotoAchievementsPage(i - runtime._achPage);
-        };
-        ind.appendChild(d);
-    }
-    // Scoped to the footer: the stickerbook and Library bars reuse these classes.
-    const p = document.querySelector('#bbgl-ach-footer .bbgl-ach-prev'),
-        n = document.querySelector('#bbgl-ach-footer .bbgl-ach-next');
-    if (p) {
-        p.style.display = '';
-        p.removeAttribute('aria-hidden');
-    }
-    if (n) {
-        n.style.display = '';
-        n.removeAttribute('aria-hidden');
-    }
+// The Ledger's pages: 0 is the ledger columns (#bbgl-ledger-view), 1-5 are the stat pages drawn
+// into #bbgl-achievements-container. A saved value out of range falls back to the ledger.
+const LEDGER_PAGE_COUNT = 6;
+
+function ledgerPage() {
+    const p = Number(viewState.ledgerPage);
+    return Number.isInteger(p) && p >= 0 && p < LEDGER_PAGE_COUNT ? p : 0;
 }
 
-function gotoAchievementsPage(dir) {
-    if (runtime._achAnimating) return;
-    const container = document.getElementById('bbgl-achievements-container');
-    if (!container || !runtime._achCache) return;
-    const newPage = runtime._achPage + dir;
-    if (newPage < 0 || newPage > 5) return;
-    // Leaving the titles page abandons any half-finished title pick — see handleTitleStarPick()
-    // in 07-section-vi-ui.js.
-    clearTitlePick();
-    const apply = () => {
-        runtime._achPage = newPage;
-        viewState.achPage = newPage;
-        saveViewState();
-        achRefreshPageDom();
-    };
-    if (userConfig.animations) {
-        runtime._achAnimating = true;
-        container.classList.add('bbgl-crt-out');
-        setTimeout(() => {
-            container.classList.remove('bbgl-crt-out');
-            apply();
-            container.classList.add('bbgl-crt-in');
-            setTimeout(() => {
-                container.classList.remove('bbgl-crt-in');
-                runtime._achAnimating = false;
-            }, 300);
-        }, 280);
-    } else {
-        apply();
+function updateLedgerRail() {
+    const ind = document.getElementById('bbgl-ledger-rail-dots');
+    if (!ind) return;
+    const cur = ledgerPage();
+    if (ind.childElementCount !== LEDGER_PAGE_COUNT) {
+        ind.innerHTML = '';
+        for (let i = 0; i < LEDGER_PAGE_COUNT; i++) {
+            const d = document.createElement('div');
+            d.className = 'pg-dot';
+            d.onclick = (e) => {
+                e.stopPropagation();
+                gotoLedgerPage(i);
+            };
+            ind.appendChild(d);
+        }
     }
+    Array.from(ind.children).forEach((d, i) => d.classList.toggle('active', i === cur));
 }
 
 function achLedgerClip(n) {
@@ -4380,6 +4349,7 @@ async function factoryReset() {
     runtime.stickerSlots = [];
     runtime.currentStats = null;
     runtime._achPage = 0;
+    viewState.ledgerPage = 0;
     const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', animations: true, buttonLocation: 'both', ratesEnabled: true, bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, drugTracker: 'xanax', privacyAgreed: '' };
     ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
     saveConfig();
