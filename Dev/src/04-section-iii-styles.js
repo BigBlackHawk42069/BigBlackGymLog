@@ -9132,6 +9132,24 @@
                         --bbgl-ach-fs-tag: calc(8px * var(--bbgl-fit-k, 1));
                     }
 
+                    /* Page mode's stat pages start from the largest page tier's sizes, and
+                       fitLedgerExpanded() scales them down per tier as needed. Its toolbar band is
+                       taller than its icons need, so the box starts -pad below the icons' bottom
+                       edge (the icons are centred in the band) rather than below the band. */
+                    #bbgl-panel.bbgl-mode-page .viewing-ledger-stats #bbgl-achievements-container {
+                        --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) / 2 + var(--bbgl-view-icon) / 2 + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
+                        padding-bottom: var(--bbgl-rail-right) !important;
+                        --bbgl-ach-fs-icon: calc(42px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-message: calc(16px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-subtitle: calc(12px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-row: calc(13px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-label: calc(11px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-date: calc(12px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-time: calc(10.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-hint: calc(9.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-tag: calc(10px * var(--bbgl-fit-k, 1));
+                    }
+
                     #bbgl-achievements-container.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
                         grid-template-columns: repeat(2, minmax(0, 1fr));
                     }
@@ -9387,9 +9405,11 @@
                     /* A little steeper than the Library bar's page-mode curve at the small end, where
                        the ledger columns are shortest. */
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-rail {
-                        --bbgl-ach-dot-gap: clamp(4.5px, calc(4.5px + 3.5px * var(--bbgl-page-t)), 8px);
+                        /* The rail has the height for full-width spacing even on the smallest page
+                           tier (about 123px of 133 there), so only the arrows' clearance eases off. */
+                        --bbgl-ach-dot-gap: 8px;
                         --bbgl-ach-nav-py: clamp(3px, calc(3px + 1px * var(--bbgl-page-t)), 4px);
-                        --bbgl-ach-nav-px: clamp(3px, calc(3px + 7px * var(--bbgl-page-t)), 10px);
+                        --bbgl-ach-nav-px: clamp(5px, calc(5px + 5px * var(--bbgl-page-t)), 10px);
                     }
 
                     #bbgl-ledger-rail .bbgl-ach-prev svg {

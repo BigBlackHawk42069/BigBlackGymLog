@@ -14634,6 +14634,24 @@ ${diamondCSS()}
                         --bbgl-ach-fs-tag: calc(8px * var(--bbgl-fit-k, 1));
                     }
 
+                    /* Page mode's stat pages start from the largest page tier's sizes, and
+                       fitLedgerExpanded() scales them down per tier as needed. Its toolbar band is
+                       taller than its icons need, so the box starts -pad below the icons' bottom
+                       edge (the icons are centred in the band) rather than below the band. */
+                    #bbgl-panel.bbgl-mode-page .viewing-ledger-stats #bbgl-achievements-container {
+                        --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) / 2 + var(--bbgl-view-icon) / 2 + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
+                        padding-bottom: var(--bbgl-rail-right) !important;
+                        --bbgl-ach-fs-icon: calc(42px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-message: calc(16px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-subtitle: calc(12px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-row: calc(13px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-label: calc(11px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-date: calc(12px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-time: calc(10.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-hint: calc(9.5px * var(--bbgl-fit-k, 1));
+                        --bbgl-ach-fs-tag: calc(10px * var(--bbgl-fit-k, 1));
+                    }
+
                     #bbgl-achievements-container.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
                         grid-template-columns: repeat(2, minmax(0, 1fr));
                     }
@@ -14889,9 +14907,11 @@ ${diamondCSS()}
                     /* A little steeper than the Library bar's page-mode curve at the small end, where
                        the ledger columns are shortest. */
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-rail {
-                        --bbgl-ach-dot-gap: clamp(4.5px, calc(4.5px + 3.5px * var(--bbgl-page-t)), 8px);
+                        /* The rail has the height for full-width spacing even on the smallest page
+                           tier (about 123px of 133 there), so only the arrows' clearance eases off. */
+                        --bbgl-ach-dot-gap: 8px;
                         --bbgl-ach-nav-py: clamp(3px, calc(3px + 1px * var(--bbgl-page-t)), 4px);
-                        --bbgl-ach-nav-px: clamp(3px, calc(3px + 7px * var(--bbgl-page-t)), 10px);
+                        --bbgl-ach-nav-px: clamp(5px, calc(5px + 5px * var(--bbgl-page-t)), 10px);
                     }
 
                     #bbgl-ledger-rail .bbgl-ach-prev svg {
@@ -25588,17 +25608,20 @@ const BestGymController = {
         });
     }
 
-    // Expanded is the only mode whose width varies while the top panel's height stays fixed, so a
-    // narrow panel has spare height. The Ledger pages there start from their full-width sizes
-    // (the --bbgl-fit-k rules in CSS) and give ground in order: four-column grids may drop to two,
-    // gaps tighten, and only then does the text scale down, just enough that no label is cut off
-    // and nothing overflows. Spare height left after that goes to row spacing on the stat pages.
+    // Expanded's width varies while the top panel's height stays fixed, so a narrow panel has
+    // spare height; page mode's steps give its stat pages more height than their sizes use. The
+    // Ledger pages start from their largest sizes (the --bbgl-fit-k rules in CSS) and give ground
+    // in order: four-column grids may drop to two, gaps tighten, and only then does the text scale
+    // down, just enough that no label is cut off and nothing overflows. Spare height left after
+    // that goes to row spacing on the stat pages. Page mode's main Ledger page keeps its own sizes.
     const LEDGER_FIT = {
         K_MIN: .7,
+        K_MIN_PAGE: .6,
         CGAP: [3, 8],
         VGAP: [8, 15],
         PAD: 3,
-        PAD_MAX: 9
+        PAD_MAX: 9,
+        PAD_MAX_PAGE: 12
     };
 
     function scheduleLedgerFit() {
@@ -25630,16 +25653,19 @@ const BestGymController = {
     function fitLedgerExpanded() {
         const p = dom.panel, tp = dom.topPanel;
         const lv = dom.ledgerView, ac = dom.achievementsContainer;
-        const on = !!(p && tp && p.classList.contains('bbgl-expanded') && !p.classList.contains('bbgl-mode-page')) && !topPanelView(tp);
+        const page = !!(p && p.classList.contains('bbgl-mode-page'));
+        const exp = !!(p && p.classList.contains('bbgl-expanded')) && !page;
+        const on = (exp || page) && !!tp && !topPanelView(tp);
         const stats = on && tp.classList.contains('viewing-ledger-stats');
-        if (lv && !(on && !stats)) lv.style.removeProperty('--bbgl-fit-k');
+        const kMin = page ? LEDGER_FIT.K_MIN_PAGE : LEDGER_FIT.K_MIN;
+        if (lv && !(exp && on && !stats)) lv.style.removeProperty('--bbgl-fit-k');
         if (ac && !stats) {
             ['--bbgl-fit-k', '--bbgl-fit-cgap', '--bbgl-fit-vgap', '--bbgl-ach-row-pad-v'].forEach(v => ac.style.removeProperty(v));
             ac.classList.remove('bbgl-fit-2col');
         }
         if (!on) return;
         if (!stats) {
-            if (!lv || !lv.clientWidth) return;
+            if (!exp || !lv || !lv.clientWidth) return;
             const cols = Array.from(lv.querySelectorAll('.stat-column'));
             const fits = (k) => {
                 lv.style.setProperty('--bbgl-fit-k', k);
@@ -25678,7 +25704,7 @@ const BestGymController = {
         const solve = () => {
             if (ok(1, 1, LEDGER_FIT.PAD)) return { k: 1, g: 1 };
             if (ok(1, 0, LEDGER_FIT.PAD)) return { k: 1, g: fitSearch(0, 1, g => ok(1, g, LEDGER_FIT.PAD), 4) };
-            return { k: fitSearch(LEDGER_FIT.K_MIN, 1, k => ok(k, 0, LEDGER_FIT.PAD), 6), g: 0 };
+            return { k: fitSearch(kMin, 1, k => ok(k, 0, LEDGER_FIT.PAD), 6), g: 0 };
         };
         ac.classList.remove('bbgl-fit-2col');
         let best = solve();
@@ -25688,7 +25714,7 @@ const BestGymController = {
             if (two.k > best.k + .01) best = two;
             else ac.classList.remove('bbgl-fit-2col');
         }
-        const pad = fitSearch(LEDGER_FIT.PAD, LEDGER_FIT.PAD_MAX, v => ok(best.k, best.g, v), 5);
+        const pad = fitSearch(LEDGER_FIT.PAD, page ? LEDGER_FIT.PAD_MAX_PAGE : LEDGER_FIT.PAD_MAX, v => ok(best.k, best.g, v), 5);
         set(best.k, best.g, pad);
     }
 
@@ -27355,7 +27381,7 @@ const BestGymController = {
     // Fits the plaque title to its line spans, bends its letters onto the drape (PLAQUE_FIT,
     // PLAQUE_BEND, 04-section-iii-plaque.js), and bakes the title onto the face's overlay canvas against
     // the real drape image (bakePlaqueTitle()). Measured with the bend switched off (is-measuring), in
-    // the face's own px (k undoes any scaling above the card). Skipped while the card isn't laid out.
+    // the face's own px. Skipped while the card isn't laid out.
     // A card rendered before it has a size (panel still opening, page hidden) is watched and laid
     // out once it gets one; otherwise nothing would retry, since cached fonts fire no loadingdone.
     const plaqueSizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
@@ -27375,8 +27401,18 @@ const BestGymController = {
             if (plaqueSizeWatch) plaqueSizeWatch.observe(face);
             return;
         }
+        // kx and ky undo any scaling above the face, separately: the view switch's CRT blink passes
+        // through scale(1, .005), so the width ratio alone would squash every letter's height. A
+        // face caught almost collapsed is retried on the next frames.
         const fr = face.getBoundingClientRect();
-        const k = fr.width / face.offsetWidth || 1;
+        const kx = fr.width / face.offsetWidth, ky = fr.height / (face.offsetHeight || 1);
+        if (!(kx > .05 && ky > .05)) {
+            const tries = (value._plqRetry || 0) + 1;
+            value._plqRetry = tries;
+            if (tries <= 90) window.requestAnimationFrame(() => { if (value.isConnected) layoutPlaqueTitle(value); });
+            return;
+        }
+        value._plqRetry = 0;
         const items = [];
         const addLabelEl = (el, textNodeOnly) => {
             if (!el) return '';
@@ -27398,9 +27434,9 @@ const BestGymController = {
             const txt = cs.textTransform === 'uppercase' ? text.toUpperCase() : text;
             items.push({
                 text: txt, isLabel: true,
-                cx: ((rect.left + rect.right) / 2 - fr.left) / k,
-                top: (rect.top - fr.top) / k,
-                bh: rect.height / k,
+                cx: ((rect.left + rect.right) / 2 - fr.left) / kx,
+                top: (rect.top - fr.top) / ky,
+                bh: rect.height / ky,
                 dx: 0, dy: 0, rot: 0, sx: 1, dim: 1, seed: 0,
                 fontStyle: cs.fontStyle, fontWeight: cs.fontWeight,
                 fontSize: parseFloat(cs.fontSize) || 12, fontFamily: cs.fontFamily
@@ -27420,7 +27456,7 @@ const BestGymController = {
         const charsOf = line => line.flatMap(w => Array.from(w.children));
         value.classList.add('is-measuring');
         value.style.setProperty('--plq-fit', '1');
-        const span = chs => chs.length ? (chs[chs.length - 1].getBoundingClientRect().right - chs[0].getBoundingClientRect().left) / k : 0;
+        const span = chs => chs.length ? (chs[chs.length - 1].getBoundingClientRect().right - chs[0].getBoundingClientRect().left) / kx : 0;
         let fit = 1;
         lines.forEach((line, i) => {
             const w = span(charsOf(line));
@@ -27438,7 +27474,7 @@ const BestGymController = {
             if (!chs.length) return;
             const rs = chs.map(c => c.getBoundingClientRect());
             const left = rs[0].left, right = rs[rs.length - 1].right;
-            const mid = (left + right) / 2, half = Math.max(1, (right - left) / 2 / k);
+            const mid = (left + right) / 2, half = Math.max(1, (right - left) / 2 / kx);
             const cs0 = getComputedStyle(chs[0]);
             const fs0 = parseFloat(cs0.fontSize) || 14;
             const upper = cs0.textTransform === 'uppercase';
@@ -27451,7 +27487,7 @@ const BestGymController = {
             const sag = (short ? B.sagShort : (i === 0 ? B.sagTop : B.sagBottom)) * fs0 * widthK + lift;
             chs.forEach((c, j) => {
                 const r = rs[j];
-                const t = Math.max(-1, Math.min(1, ((r.left + r.right) / 2 - mid) / k / half));
+                const t = Math.max(-1, Math.min(1, ((r.left + r.right) / 2 - mid) / kx / half));
                 const t2 = t * t;
                 const dx = -B.wrap * t * t2 * half;
                 const dy = sag * (1 - t2) - lift;
@@ -27465,9 +27501,9 @@ const BestGymController = {
                     const txt = upper ? rawCh.toUpperCase() : rawCh;
                     items.push({
                         text: txt, isLabel: false,
-                        cx: ((r.left + r.right) / 2 - fr.left) / k,
-                        top: (r.top - fr.top) / k,
-                        bh: r.height / k,
+                        cx: ((r.left + r.right) / 2 - fr.left) / kx,
+                        top: (r.top - fr.top) / ky,
+                        bh: r.height / ky,
                         dx, dy, rot: rotRad, sx, dim, seed: seed++,
                         fontStyle: cs0.fontStyle, fontWeight: cs0.fontWeight,
                         fontSize: fs0, fontFamily: cs0.fontFamily
