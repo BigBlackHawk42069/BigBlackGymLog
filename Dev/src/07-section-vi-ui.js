@@ -811,6 +811,27 @@
         return a;
     }
 
+    // Main Ledger page, every mode: CSS cuts the box into four equal cells with the content centred.
+    // In expanded the text scales down if the widest figure can't keep -pad either side in its cell.
+    // Element widths are their text's own width (centred flex items, nowrap), whatever the cell width.
+    function fitLedgerMain(lv, exp) {
+        if (!lv) return;
+        lv.style.removeProperty('--bbgl-lv-col');
+        if (!exp || !lv.clientWidth) return;
+        const cs = getComputedStyle(lv);
+        const room = lv.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const pad = parseFloat(getComputedStyle(dom.topPanel).getPropertyValue('--bbgl-rail-pad')) || 6;
+        const cap = Math.max(0, room / 4 - 2 * pad);
+        const els = Array.from(lv.querySelectorAll('.l-top, .l-bot'));
+        const cols = Array.from(lv.querySelectorAll('.stat-column'));
+        const widest = () => els.reduce((m, el) => Math.max(m, el.offsetWidth, el.scrollWidth), 0);
+        const fits = (k) => {
+            lv.style.setProperty('--bbgl-fit-k', k);
+            return widest() <= cap + .5 && cols.every(c => c.scrollHeight <= c.clientHeight + 1);
+        };
+        fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
+    }
+
     function fitLedgerExpanded() {
         const p = dom.panel, tp = dom.topPanel;
         const lv = dom.ledgerView, ac = dom.achievementsContainer;
@@ -819,26 +840,17 @@
         const on = (exp || page) && !!tp && !topPanelView(tp);
         const stats = on && tp.classList.contains('viewing-ledger-stats');
         const kMin = page ? LEDGER_FIT.K_MIN_PAGE : LEDGER_FIT.K_MIN;
-        if (lv && !(exp && on && !stats)) lv.style.removeProperty('--bbgl-fit-k');
+        const main = !!(p && tp) && !topPanelView(tp) && !tp.classList.contains('viewing-ledger-stats');
+        if (lv && !(exp && main)) lv.style.removeProperty('--bbgl-fit-k');
         if (ac && !stats) {
             ['--bbgl-fit-k', '--bbgl-fit-cgap', '--bbgl-fit-vgap', '--bbgl-ach-row-pad-v'].forEach(v => ac.style.removeProperty(v));
             ac.classList.remove('bbgl-fit-2col');
         }
-        if (!on) return;
-        if (!stats) {
-            if (!exp || !lv || !lv.clientWidth) return;
-            const cols = Array.from(lv.querySelectorAll('.stat-column'));
-            const fits = (k) => {
-                lv.style.setProperty('--bbgl-fit-k', k);
-                return cols.every(col => {
-                    if (col.scrollHeight > col.clientHeight + 1) return false;
-                    const room = col.clientWidth - 4;
-                    return Array.from(col.querySelectorAll('.l-top, .l-bot')).every(el => Math.max(el.offsetWidth, el.scrollWidth) <= room + .5);
-                });
-            };
-            fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
+        if (main) {
+            fitLedgerMain(lv, exp);
             return;
         }
+        if (!on) return;
         if (!ac || !ac.clientWidth) return;
         const set = (k, g, pad) => {
             ac.style.setProperty('--bbgl-fit-k', k);

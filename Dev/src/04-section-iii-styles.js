@@ -2757,14 +2757,29 @@
                         height: auto;
                         flex: none;
                         grid-template-rows: minmax(0, 1fr);
-                        /* Four equal tracks between the rail's room and the right glare's, each
-                           column's content centred in its track. */
-                        padding: 0 var(--bbgl-rail-right) 0 var(--bbgl-rail-w);
+                        /* The box runs from the active dot's right edge to the right glare, cut into
+                           four equal cells with each column's content centred, so the space from the
+                           dot to the first figure, between each figure and a divider, and from the
+                           last figure to the glare all match. Dividers sit on the cell edges, drawn
+                           here against this element's padding box: -l is the box's left inset, -c a
+                           cell. fitLedgerMain() (07) keeps -pad either side of the widest figure. */
+                        --bbgl-lv-l: calc(var(--bbgl-rail-inset) + 1.05 * var(--bbgl-rail-dot));
+                        --bbgl-lv-c: calc((100% - var(--bbgl-lv-l) - var(--bbgl-rail-edge-r)) / 4);
+                        --bbgl-lv-x1: calc(var(--bbgl-lv-l) + var(--bbgl-lv-c));
+                        --bbgl-lv-x2: calc(var(--bbgl-lv-l) + 2 * var(--bbgl-lv-c));
+                        --bbgl-lv-x3: calc(var(--bbgl-lv-l) + 3 * var(--bbgl-lv-c));
+                        --bbgl-lv-rule: rgba(255, 255, 255, .05);
+                        grid-template-columns: repeat(4, minmax(0, 1fr));
+                        justify-content: stretch;
+                        background-image: linear-gradient(to right, transparent calc(var(--bbgl-lv-x1) - .5px), var(--bbgl-lv-rule) calc(var(--bbgl-lv-x1) - .5px), var(--bbgl-lv-rule) calc(var(--bbgl-lv-x1) + .5px), transparent calc(var(--bbgl-lv-x1) + .5px)),
+                            linear-gradient(to right, transparent calc(var(--bbgl-lv-x2) - .5px), var(--bbgl-lv-rule) calc(var(--bbgl-lv-x2) - .5px), var(--bbgl-lv-rule) calc(var(--bbgl-lv-x2) + .5px), transparent calc(var(--bbgl-lv-x2) + .5px)),
+                            linear-gradient(to right, transparent calc(var(--bbgl-lv-x3) - .5px), var(--bbgl-lv-rule) calc(var(--bbgl-lv-x3) - .5px), var(--bbgl-lv-rule) calc(var(--bbgl-lv-x3) + .5px), transparent calc(var(--bbgl-lv-x3) + .5px));
+                        padding: 0 var(--bbgl-rail-edge-r) 0 var(--bbgl-lv-l);
                         overflow: hidden;
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-view {
-                        padding: 0 var(--bbgl-rail-right) 0 var(--bbgl-rail-w) !important;
+                        padding: 0 var(--bbgl-rail-edge-r) 0 var(--bbgl-lv-l) !important;
                         overflow: hidden !important;
                         align-content: normal;
                     }
@@ -2814,7 +2829,8 @@
                         --bbgl-bot-minh: 0;
                     }
 
-                    .stat-column:last-child {
+                    .stat-column:last-child,
+                    #bbgl-ledger-view .stat-column {
                         border-right: none;
                     }
 
