@@ -54,7 +54,6 @@
         HEADER_IMG: seasonalHeaderImg(TimeManager.now().month),
         GLASS_OVERLAY: cdnize(ASSET_ROOT + 'Calendar/glass-ovly.webp'),
         STICKER_BG: cdnize(ASSET_ROOT + 'Stickerbook/stkr-bckgr.webp'),
-        ACH_BG: cdnize(ASSET_ROOT + 'Achievements/web/bltn-brd.webp'),
         NEW_STICKER_FRAME: cdnize(ASSET_ROOT + 'Calendar/nw-stickr.webp'),
         CUSTOM_NOTE: cdnize(ASSET_ROOT + 'Calendar/cstm-note.webp'),
         GRADIENT: `<defs><linearGradient id="bbgl_silver_grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:#d9d9d9;stop-opacity:1" /><stop offset="100%" style="stop-color:#999999;stop-opacity:1" /></linearGradient></defs>`
@@ -2706,7 +2705,7 @@
                     }
 
                     /* Achievements and the sticker book are the reward pages: no glass or scanlines.
-                       The grey shows only until the corkboard (#bbgl-ach-bg) has loaded. */
+                       #bbgl-ach-bg covers the grey with the level tooltip's gradient. */
                     #bbgl-panel #bbgl-top-panel.viewing-achievements {
                         background-color: #464646;
                         box-shadow: none;
@@ -4012,11 +4011,11 @@
                         opacity: .9;
                     }
 
-                    /* Cork only: the slice cuts the image's frame (40/36/40/34 px) away and, with every
-                       border width 0, the fill (the cork) stretches over the whole box. */
-                    #bbgl-ach-bg.bbgl-bg-loaded {
-                        border: 0 solid transparent;
-                        border-image: url('${ASSETS.ACH_BG}') 36 40 34 40 fill / 0 stretch;
+                    /* Same background as .bbgl-level-title-tooltip. */
+                    #bbgl-ach-bg {
+                        background:
+                            radial-gradient(ellipse 80% 50% at 50% 0%, rgba(126, 66, 183, .20), transparent 72%),
+                            linear-gradient(180deg, #202126, #111216);
                     }
 
                     .viewing-achievements #bbgl-ach-bg {
@@ -4995,7 +4994,7 @@
                         margin-top: -4px;
                     }
                     #bbgl-panel.bbgl-expanded .title-group {
-                        gap: 6px;
+                        gap: clamp(4px, calc(4px + 2px * var(--bbgl-dock-t)), 6px);
                     }
                     #bbgl-panel.bbgl-compact .title-group {
                         gap: 1px;
@@ -5051,10 +5050,10 @@
                     }
 
                     #bbgl-panel.bbgl-expanded .header-row {
-                        height: clamp(20px, calc(20px + 7px * var(--bbgl-dock-t)), 27px);
-                        --hdr-icon: clamp(17px, calc(17px + 7px * var(--bbgl-dock-t)), 24px);
+                        height: clamp(17px, calc(17px + 10px * var(--bbgl-dock-t)), 27px);
+                        --hdr-icon: clamp(14px, calc(14px + 10px * var(--bbgl-dock-t)), 24px);
                         --hdr-icon-x: calc(var(--hdr-icon) / 48 - 5px);
-                        --hdr-gap: 11px;
+                        --hdr-gap: clamp(8px, calc(8px + 3px * var(--bbgl-dock-t)), 11px);
                         --row-shift: -10.5px;
                     }
 
@@ -8890,8 +8889,11 @@
                         }
                     }
 
+                    /* Shrinks with the panel faster than its contents need, so the seasonal art (drawn
+                       stretched to the box, ~4.2:1) keeps closer to its own proportions when narrow.
+                       The header's rows, labels and arrows follow the same --bbgl-dock-t curve. */
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-header-wrapper {
-                        --bbgl-header-height: calc(clamp(140px, calc(140px + 23px * var(--bbgl-dock-t, 0)), 163px) - var(--bbgl-header-overlap));
+                        --bbgl-header-height: calc(clamp(122px, calc(122px + 41px * var(--bbgl-dock-t, 0)), 163px) - var(--bbgl-header-overlap));
                         flex: 0 0 var(--bbgl-header-height);
                     }
 
@@ -8975,19 +8977,19 @@
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .arrow-btn {
-                        font-size: clamp(26px, calc(26px + 3px * var(--bbgl-dock-t)), 29px);
+                        font-size: clamp(22px, calc(22px + 7px * var(--bbgl-dock-t)), 29px);
                         margin-bottom: 6px;
                     }
 
 #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #year-trigger {
-                        font-size: clamp(13px, calc(13px + 2px * var(--bbgl-dock-t)), 15px);
+                        font-size: clamp(11.5px, calc(11.5px + 3.5px * var(--bbgl-dock-t)), 15px);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #month-trigger {
-                        font-size: clamp(20px, calc(20px + 3px * var(--bbgl-dock-t)), 23px);
+                        font-size: clamp(17px, calc(17px + 6px * var(--bbgl-dock-t)), 23px);
                     }
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #all-time-trigger {
-                        font-size: clamp(13px, calc(13px + 2px * var(--bbgl-dock-t)), 15px);
+                        font-size: clamp(11.5px, calc(11.5px + 3.5px * var(--bbgl-dock-t)), 15px);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .ui-floating-label,
@@ -10095,17 +10097,19 @@
                         /* Compact-only compression buys back the pixels used by the coordinated
                            downward nudge in layoutRankBarCenter(). */
                         --bbgl-t-tick-h-override: 3px;
+                        --bbgl-t-tick-lift-override: 3px;
+                        --bbgl-t-text-rise-override: -1.5px;
                         --bbgl-t-slider-tick-h-override: 1.5px;
                         --bbgl-t-slider-tick-grow-override: .5px;
                         --bbgl-t-slider-gap: 1px;
                         --bbgl-t-knob-lh: .9;
-                        --bbgl-t-rank-nudge-y: 4px;
+                        --bbgl-t-rank-nudge-y: 0px;
                         --bbgl-t-rank-label-drop: 2px;
-                        --bbgl-t-rank-floor: 2px;
+                        --bbgl-t-rank-floor: 6px;
                         /* Rests the bar lower than the 0.5 midpoint, and spends the room on the names. */
                         --bbgl-t-rank-bias: .75;
                         --bbgl-t-rank-name-max: 52px;
-                        --bbgl-t-rank-name-ceil: 7px;
+                        --bbgl-t-rank-name-ceil: -2px;
 
                         --bbgl-t-star: 13px;
                         --bbgl-t-star-cgap: 1px;
@@ -10874,7 +10878,7 @@
 
                     .bbgl-rank-title.is-milestone .bbgl-rank-title-text {
                         top: auto;
-                        bottom: calc(var(--bbgl-t-tick-h) + .2em + var(--bbgl-rank-visual-drop, 0px));
+                        bottom: calc(var(--bbgl-t-tick-h) + .2em + var(--bbgl-rank-visual-drop, 0px) + var(--bbgl-t-tick-lift, 0px) + var(--bbgl-t-text-rise, 0px));
                         transform: translateX(-50%);
                     }
 
@@ -11408,11 +11412,35 @@
                     #bbgl-panel #bbgl-achievements-container.bbgl-ach-titles-page {
                         position: absolute;
                         top: var(--bbgl-t-toolbar-bottom, var(--bbgl-toolbar-h));
-                        bottom: 2px;
+                        bottom: 0;
                         left: 0;
                         right: 0;
                         height: auto;
                         padding-top: 0;
+                    }
+
+                    /* Page mode keeps its 2px floor inset; the other modes give it to the rank bar. */
+                    #bbgl-panel.bbgl-mode-page #bbgl-achievements-container.bbgl-ach-titles-page {
+                        padding-bottom: 2px;
+                    }
+
+                    /* Outside page mode the glare margins are no longer needed under the rank bar:
+                       the board keeps its 8px sides, the bar runs the full width and down to the
+                       panel floor (its rest floor is raised by the same 4px, so it doesn't move). */
+                    #bbgl-panel:not(.bbgl-mode-page) .bbgl-titles-page {
+                        margin: 0;
+                        padding-bottom: 0;
+                    }
+
+                    #bbgl-panel:not(.bbgl-mode-page) .bbgl-titles-page > .bbgl-titles-board {
+                        margin-inline: 8px;
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-titles-page {
+                        --bbgl-t-rank-floor: 12px;
+                        /* Names reach up to 3px under the lowest cluster or plaque (layoutRankBarCenter()),
+                           whatever height the panel is, capped by --bbgl-t-rank-name-max. */
+                        --bbgl-t-rank-name-card-gap: 3px;
                     }
 
                     .bbgl-titles-board {
@@ -11573,19 +11601,32 @@
                        --bbgl-t-tick-h, which the title text is placed from, so the ticks grow up
                        toward the titles while the titles stay put. */
                     .bbgl-rank-line {
-                        --bbgl-t-tick-draw: 2.5;
-                        --bbgl-t-tick-draw-tall: 1.6;
-                        --bbgl-t-tick-color: #131313;
+                        --bbgl-t-tick-draw: 2.3;
+                        --bbgl-t-tick-draw-tall: 1.9;
+                        --bbgl-t-tick-color: #7d8086;
+                        /* Added to every drawn tick and to the rank text's offset, so the ticks grow
+                           and the text rises by the same amount, keeping their gap. */
+                        --bbgl-t-tick-lift: var(--bbgl-t-tick-lift-override, 4px);
+                        /* Extra rise for the rank text alone, off the top of its tick. */
+                        --bbgl-t-text-rise: var(--bbgl-t-text-rise-override, 2px);
                         /* Tick width. At a fractional display scale a 1px tick lands as 1 or 2 device
                            px depending on where it falls; wider values hide that rounding better. */
                         --bbgl-t-tick-w: 1px;
+                    }
+
+                    /* Compact: the flat tick lift squeezed tall and short ticks to within ~20% of
+                       each other. These put the tall (milestone and live) ticks ~55% above the
+                       short ones; the text is placed from the lift, not these, so it stays put. */
+                    #bbgl-panel.bbgl-compact .bbgl-rank-line {
+                        --bbgl-t-tick-draw: 2;
+                        --bbgl-t-tick-draw-tall: 2.4;
                     }
 
                     .bbgl-rank-tick {
                         position: absolute;
                         bottom: 0;
                         width: var(--bbgl-t-tick-w);
-                        height: calc(var(--bbgl-t-tick-h) * .45 * var(--bbgl-t-tick-draw));
+                        height: calc(var(--bbgl-t-tick-h) * .45 * var(--bbgl-t-tick-draw) + var(--bbgl-t-tick-lift, 0px));
                         margin-left: calc(var(--bbgl-t-tick-w) / -2);
                         background: var(--bbgl-t-tick-color);
                     }
@@ -11599,7 +11640,7 @@
                     }
 
                     .bbgl-rank-tick:is(.is-milestone, .is-live) {
-                        height: calc(var(--bbgl-t-tick-h) * var(--bbgl-t-tick-draw-tall));
+                        height: calc(var(--bbgl-t-tick-h) * var(--bbgl-t-tick-draw-tall) + var(--bbgl-t-tick-lift, 0px));
                     }
 
                     /* The live tick: a milestone tick in purple, placed at --rank-fill-pct. Last in
@@ -11616,9 +11657,17 @@
                         content: none;
                     }
 
+                    /* The level rides the groove as a slider thumb: a small pill centred on the line
+                       at --rank-fill-pct, sized from the numeral so it stays readable where the groove
+                       is a hairline. The purple live tick rises out of its top. */
                     .bbgl-rank-knob {
-                        top: 100%;
-                        padding: 2px 1px 0;
+                        top: 50%;
+                        padding: 1px calc(var(--bbgl-t-knob-fs) * .45);
+                        transform: translate(-50%, -50%);
+                        border: 1px solid #bb85e5;
+                        border-radius: 999px;
+                        background: linear-gradient(180deg, #2a2b31, #15161a);
+                        box-shadow: 0 0 0 2px rgba(17, 18, 22, .9), 0 1px 3px rgba(0, 0, 0, .6);
                     }
 
                     .bbgl-rank-knob::before {
@@ -11791,8 +11840,10 @@
                            moved 2-4px with every step in emblem size. The clusters leave room for it
                            across the whole range; the 2px gap is only the clamp's floor. */
                         #bbgl-panel.bbgl-expanded .bbgl-titles-page {
-                            --bbgl-t-rank-name-ceil: 2px;
-                            --bbgl-t-rank-name-max: 35px;
+                            /* Negative: the shorter rank track (--bbgl-tb-rank-h) lets the names reach
+                               up past its top, behind the board's bottom edge. */
+                            --bbgl-t-rank-name-ceil: -10px;
+                            --bbgl-t-rank-name-max: 40px;
                         }
                         #bbgl-panel.bbgl-expanded .bbgl-titles-board .bbgl-titles-main {
                             grid-template-columns: minmax(0, .8fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), 1.4fr) minmax(0, .8fr);
@@ -12932,16 +12983,16 @@ ${TITLE_PLAQUE_CSS}
                     #bbgl-panel #bbgl-achievements-container .bbgl-titles-page {
                         --bbgl-tb-board-fr: 78fr;
                         --bbgl-tb-rest-fr: 22fr;
-                        --bbgl-tb-rank-h: 56px;
+                        --bbgl-tb-rank-h: 44px;
                         grid-template-rows: minmax(0, var(--bbgl-tb-board-fr)) minmax(0, var(--bbgl-tb-rest-fr));
                     }
 
                     #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-titles-page {
-                        --bbgl-tb-rank-h: 40px;
+                        --bbgl-tb-rank-h: 32px;
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page {
-                        --bbgl-tb-rank-h: 64px;
+                        --bbgl-tb-rank-h: 50px;
                         --bbgl-tb-board-fr: 82fr;
                         --bbgl-tb-rest-fr: 18fr;
                     }
@@ -13214,11 +13265,13 @@ ${TITLE_PLAQUE_CSS}
                             translate: 0 var(--bbgl-tb-lift, -7px);
                         }
 
-                        /* The rank lettering is smaller here (--bbgl-t-rank-name-max), so the board takes
-                           more of the height and the clusters and plaque grow into it. */
+                        /* The board takes most of the height; the rank lettering reaches up to 3px under
+                           the lowest cluster or plaque (layoutRankBarCenter()). */
                         #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page {
-                            --bbgl-tb-board-fr: 87fr;
-                            --bbgl-tb-rest-fr: 13fr;
+                            --bbgl-tb-board-fr: 85fr;
+                            --bbgl-tb-rest-fr: 15fr;
+                            --bbgl-t-rank-name-card-gap: 3px;
+                            --bbgl-t-rank-name-px: clamp(27.8px, 5.3cqi, 56px);
                         }
                     }
 

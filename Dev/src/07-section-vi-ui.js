@@ -2423,14 +2423,28 @@
         // tick height and placement never resize the names.
         // --bbgl-t-rank-name-drop lowers the names (floor and ceiling together, so size is kept) where a
         // mode's shorter ticks would otherwise leave a wider gap under them.
-        const nameRaise = RANK_NAME_RAISE - (parseFloat(getComputedStyle(scale).getPropertyValue('--bbgl-t-rank-name-drop')) || 0);
+        // The ticks' extra height and the text's own rise (--bbgl-t-tick-lift, --bbgl-t-text-rise on
+        // .bbgl-rank-line) lift the names too, floor and ceiling together.
+        const lineCS = getComputedStyle(line);
+        const nameRaise = RANK_NAME_RAISE - (parseFloat(getComputedStyle(scale).getPropertyValue('--bbgl-t-rank-name-drop')) || 0)
+            + (parseFloat(lineCS.getPropertyValue('--bbgl-t-tick-lift')) || 0)
+            + (parseFloat(lineCS.getPropertyValue('--bbgl-t-text-rise')) || 0);
         const floorAt = lineTopNow - RANK_NAME_TICK_REF - nameRaise + lineMove;
         const scaleCS = getComputedStyle(scale);
         const cssPx = (name, fallback) => { const v = parseFloat(scaleCS.getPropertyValue(name)); return Number.isFinite(v) ? v : fallback; };
         const nameCeil = cssPx('--bbgl-t-rank-name-ceil', RANK_NAME_CEIL);
         const nameFloor = cssPx('--bbgl-t-rank-name-floor', RANK_NAME_FLOOR);
         const nameMax = cssPx('--bbgl-t-rank-name-max', Infinity);
-        const ceilAt = scaleTop + nameCeil - nameRaise;
+        // --bbgl-t-rank-name-card-gap (a mode opts in): the ceiling is that far below the lowest star
+        // cluster or plaque instead, so the names use whatever room the board leaves at any height.
+        const cardGap = cssPx('--bbgl-t-rank-name-card-gap', NaN);
+        let ceilAt = scaleTop + nameCeil - nameRaise;
+        if (Number.isFinite(cardGap)) {
+            const cardBottoms = Array.from(page.querySelectorAll('.bbgl-tb-group, .bbgl-tb-plaque'))
+                .map(el => { const b = rankLayoutBox(el, page); return b && el.offsetHeight > 0 ? b.top + el.offsetHeight : null; })
+                .filter(v => v !== null);
+            if (cardBottoms.length) ceilAt = Math.max(...cardBottoms) + cardGap;
+        }
         const restAt = floorAt - nameFloor;
         const lineLeft = rankLayoutBox(line, page)?.left ?? null;
         const names = titleEls.map(el => {
