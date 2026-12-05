@@ -54,7 +54,7 @@
         HEADER_IMG: seasonalHeaderImg(TimeManager.now().month),
         GLASS_OVERLAY: cdnize(ASSET_ROOT + 'Calendar/glass-ovly.webp'),
         STICKER_BG: cdnize(ASSET_ROOT + 'Stickerbook/stkr-bckgr.webp'),
-        ACH_BG: cdnize(ASSET_ROOT + 'Achievements/web/cndr-blk.webp'),
+        ACH_BG: cdnize(ASSET_ROOT + 'Achievements/web/bltn-brd.webp'),
         NEW_STICKER_FRAME: cdnize(ASSET_ROOT + 'Calendar/nw-stickr.webp'),
         CUSTOM_NOTE: cdnize(ASSET_ROOT + 'Calendar/cstm-note.webp'),
         GRADIENT: `<defs><linearGradient id="bbgl_silver_grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:#d9d9d9;stop-opacity:1" /><stop offset="100%" style="stop-color:#999999;stop-opacity:1" /></linearGradient></defs>`
@@ -2706,7 +2706,7 @@
                     }
 
                     /* Achievements and the sticker book are the reward pages: no glass or scanlines.
-                       The grey shows only until the wall (#bbgl-ach-bg) has loaded. */
+                       The grey shows only until the corkboard (#bbgl-ach-bg) has loaded. */
                     #bbgl-panel #bbgl-top-panel.viewing-achievements {
                         background-color: #464646;
                         box-shadow: none;
@@ -4012,13 +4012,11 @@
                         opacity: .9;
                     }
 
-                    /* A seamless 512px tile drawn at half size (blocks 128x64), so it stays sharp on
-                       high-DPI screens and looks the same in every mode and size. */
+                    /* Cork only: the slice cuts the image's frame (40/36/40/34 px) away and, with every
+                       border width 0, the fill (the cork) stretches over the whole box. */
                     #bbgl-ach-bg.bbgl-bg-loaded {
-                        background-image: url('${ASSETS.ACH_BG}');
-                        background-size: 256px 256px;
-                        background-repeat: repeat;
-                        background-position: 0 0;
+                        border: 0 solid transparent;
+                        border-image: url('${ASSETS.ACH_BG}') 36 40 34 40 fill / 0 stretch;
                     }
 
                     .viewing-achievements #bbgl-ach-bg {
