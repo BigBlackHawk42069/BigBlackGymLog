@@ -911,6 +911,7 @@
                 }
             } else if (tgt === 'achievements') {
                 tp.classList.add('viewing-achievements');
+                if (dom.achBg) dom.achBg.classList.add('bbgl-bg-loaded');
                 renderAchievements();
             } else if (tgt === 'library') {
                 // Measured after the bottom panel's display is restored above, before the class

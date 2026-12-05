@@ -54,6 +54,7 @@
         HEADER_IMG: seasonalHeaderImg(TimeManager.now().month),
         GLASS_OVERLAY: cdnize(ASSET_ROOT + 'Calendar/glass-ovly.webp'),
         STICKER_BG: cdnize(ASSET_ROOT + 'Stickerbook/stkr-bckgr.webp'),
+        ACH_BG: cdnize(ASSET_ROOT + 'Achievements/web/bltn-brd.webp'),
         NEW_STICKER_FRAME: cdnize(ASSET_ROOT + 'Calendar/nw-stickr.webp'),
         CUSTOM_NOTE: cdnize(ASSET_ROOT + 'Calendar/cstm-note.webp'),
         GRADIENT: `<defs><linearGradient id="bbgl_silver_grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:#d9d9d9;stop-opacity:1" /><stop offset="100%" style="stop-color:#999999;stop-opacity:1" /></linearGradient></defs>`
@@ -2705,8 +2706,7 @@
                     }
 
                     /* Achievements and the sticker book are the reward pages: no glass or scanlines.
-                       Achievements sits on the tooltip's flat grey (#bbgl-tooltip) until it has a
-                       background image of its own. */
+                       The grey shows only until the corkboard (#bbgl-ach-bg) has loaded. */
                     #bbgl-panel #bbgl-top-panel.viewing-achievements {
                         background-color: #464646;
                         box-shadow: none;
@@ -3987,7 +3987,8 @@
                         opacity: 1;
                     }
 
-                    #bbgl-sticker-bg {
+                    #bbgl-sticker-bg,
+                    #bbgl-ach-bg {
                         position: absolute;
                         top: 0;
                         left: 0;
@@ -4009,6 +4010,24 @@
 
                     .viewing-stickers #bbgl-sticker-bg {
                         opacity: .9;
+                    }
+
+                    /* Nine-sliced (frame 40/36/40/34 px in the image) so the frame keeps its thickness in
+                       every mode and size: the top bar is the toolbar band, the sides scale with it, the
+                       cork stretches, and the bottom bar is dropped (width 0) so the cork runs off the
+                       panel's bottom edge. */
+                    #bbgl-ach-bg {
+                        box-sizing: border-box;
+                        border: 0 solid transparent;
+                        border-width: var(--bbgl-toolbar-h) calc(var(--bbgl-toolbar-h) * 40 / 36) 0;
+                    }
+
+                    #bbgl-ach-bg.bbgl-bg-loaded {
+                        border-image: url('${ASSETS.ACH_BG}') 36 40 34 40 fill / var(--bbgl-toolbar-h) calc(var(--bbgl-toolbar-h) * 40 / 36) 0 stretch;
+                    }
+
+                    .viewing-achievements #bbgl-ach-bg {
+                        opacity: 1;
                     }
 
                     #bbgl-sticker-container {
@@ -13328,6 +13347,7 @@ ${TITLE_PLAQUE_CSS}
         dom.stickerNext = root.querySelector('#sticker-next-btn');
         dom.stickerContainer = root.querySelector('#bbgl-sticker-container');
         dom.stickerBg = root.querySelector('#bbgl-sticker-bg');
+        dom.achBg = root.querySelector('#bbgl-ach-bg');
         dom.viPedestal = root.querySelector('#vi-pedestal-wrapper');
         dom.viObj = root.querySelector('#vi-obj-target');
         dom.viName = root.querySelector('#vi-name-target');
