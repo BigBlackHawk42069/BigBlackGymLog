@@ -4012,18 +4012,11 @@
                         opacity: .9;
                     }
 
-                    /* Nine-sliced (frame 40/36/40/34 px in the image) so the frame keeps its thickness in
-                       every mode and size: the top bar is the toolbar band, the sides scale with it, the
-                       cork stretches, and the bottom bar is dropped (width 0) so the cork runs off the
-                       panel's bottom edge. */
-                    #bbgl-ach-bg {
-                        box-sizing: border-box;
-                        border: 0 solid transparent;
-                        border-width: var(--bbgl-toolbar-h) calc(var(--bbgl-toolbar-h) * 40 / 36) 0;
-                    }
-
+                    /* Cork only: the slice cuts the image's frame (40/36/40/34 px) away and, with every
+                       border width 0, the fill (the cork) stretches over the whole box. */
                     #bbgl-ach-bg.bbgl-bg-loaded {
-                        border-image: url('${ASSETS.ACH_BG}') 36 40 34 40 fill / var(--bbgl-toolbar-h) calc(var(--bbgl-toolbar-h) * 40 / 36) 0 stretch;
+                        border: 0 solid transparent;
+                        border-image: url('${ASSETS.ACH_BG}') 36 40 34 40 fill / 0 stretch;
                     }
 
                     .viewing-achievements #bbgl-ach-bg {
