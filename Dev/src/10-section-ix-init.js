@@ -937,6 +937,9 @@
             app();
             return;
         }
+        // Views with their own background layer (no CRT glass) fade in with it instead of
+        // blinking on; the view being left still blinks off.
+        const BG_VIEWS = new Set(['stickers', 'achievements']);
         if (runtime.isViewAnimating) {
             cel.classList.remove('bbgl-crt-out', 'bbgl-crt-in');
             nel.classList.remove('bbgl-crt-out', 'bbgl-crt-in');
@@ -961,7 +964,12 @@
                 app();
                 runtime.isViewAnimating = false;
             }, 280);
-        } else if (tgt === 'stickers') {
+        } else if (BG_VIEWS.has(tgt) && BG_VIEWS.has(cm)) {
+            afterLibResize(() => {
+                app();
+                runtime.isViewAnimating = false;
+            });
+        } else if (BG_VIEWS.has(tgt)) {
             cel.classList.add('bbgl-crt-out');
             setTimeout(() => {
                 cel.classList.remove('bbgl-crt-out');
@@ -970,7 +978,7 @@
                     runtime.isViewAnimating = false;
                 });
             }, 280);
-        } else if (cm === 'stickers') {
+        } else if (BG_VIEWS.has(cm)) {
             afterLibResize(() => {
                 nel.classList.add('bbgl-crt-in');
                 app();

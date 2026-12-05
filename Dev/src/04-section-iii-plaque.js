@@ -44,13 +44,13 @@
             /* 21 */ { fray: 'rolled' },
             /* 22 */ { fray: 'rolled-sewn', rivets: 'rhinestones' },
             /* 23 */ { corners: 'filigree', inlay: 'tube' },
-            /* 24 */ { piping: true, rivets: 'star' },
-            /* 25 */ { board: 'walnut', clothShade: .28 },
-            /* 26 */ { piping: 'neon', inlay: 'neon', rivets: 'starPlum', corners: 'filigreePlum', letterFx: 'varsity2', flair: 'feltNeon' },
-            /* 27 */ { underglow: true },
-            /* 28 */ {},
+            /* 24 */ { piping: true, rivets: 'star', clothShade: .28, letterFx: 'varsity2' },
+            /* 25 */ { board: 'walnut' },
+            /* 26 */ { piping: 'neon', inlay: 'neon', rivets: 'starPlum', corners: 'filigreePlum', flair: 'feltNeon', underglow: true },
+            /* 27 */ {},
+            /* 28 */ { fabric: 'velvet', letters: 'gold', piping: false, clothShade: 0, letterFx: null, flair: false, underglow: false },
             /* 29 */ {},
-            /* 30 */ { fabric: 'velvet', letters: 'gold', piping: false, clothShade: 0, letterFx: null, flair: false, underglow: false },
+            /* 30 */ {},
             /* 31 */ {},
             /* 32 */ {},
             /* 33 */ {},
@@ -116,12 +116,11 @@
             label: "font-family: 'Fjalla One', 'Arial Narrow', sans-serif;\nfont-style: normal;\nposition: relative;\ntop: 3cqh;\ntext-transform: uppercase;\nletter-spacing: .06em;\ncolor: rgba(24, 34, 62, .85);\nmix-blend-mode: multiply;\ntext-shadow: none;"
         },
         varsity: {
-            words: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-weight: 400;\nfont-size: .95em;\nline-height: 26.1cqh;\nposition: relative;\ntop: -.6cqh;\ntext-transform: none;\nletter-spacing: .01em;\ncolor: #dacce2;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\n-webkit-text-stroke: .055em #310047;\npaint-order: stroke fill;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .75);",
-            label: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-style: normal;\ncolor: #dacce2;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .7);"
+            words: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-weight: 400;\nfont-size: .92em;\nline-height: 26.7cqh;\nposition: relative;\ntop: -.9cqh;\ntext-transform: none;\nletter-spacing: .01em;\ncolor: #dacce2;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\n-webkit-text-stroke: .055em #310047;\npaint-order: stroke fill;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .75);",            label: "font-family: 'Audiowide', 'Arial Black', sans-serif;\nfont-style: normal;\ncolor: #dacce2;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(0, 0, 0, .7);"
         },
         gold: {
             words: "font-family: 'Pirata One', 'Old English Text MT', Georgia, serif;\nfont-weight: 400;\nfont-size: 1.15em;\nline-height: 25.5cqh;\nposition: relative;\ntop: -2.5cqh;\ntext-transform: none;\nletter-spacing: .02em;\ncolor: #f0e7b7;\n-webkit-text-fill-color: currentColor;\nmix-blend-mode: normal;\ntext-shadow: 0 -.5px 0 #fff2bf, 0 .5px 0 #8a5f1c, 0 1.5px 1px rgba(30, 6, 34, .9);",
-            label: "font-family: 'Pirata One', 'Old English Text MT', Georgia, serif;\nfont-style: normal;\nfont-size: 17cqh;\ncolor: #f0e7b7;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(30, 6, 34, .8);"
+            label: "font-family: 'Pirata One', 'Old English Text MT', Georgia, serif;\nfont-style: normal;\nfont-size: calc(17cqh * var(--plq-size, 1));\ncolor: #f0e7b7;\nmix-blend-mode: normal;\ntext-shadow: 0 1px 1px rgba(30, 6, 34, .8);"
         }
     };
     // Fitting and the bend, both done per title by layoutPlaqueTitle() (07-section-vi-ui.js).
@@ -133,9 +132,16 @@
     // (edges drawn in, each letter narrowed by the slope, 1 - 3 * wrap * t²), y = sag * (1 - t²) in em
     // (the bottom line sags more), each letter turned to the curve's slope and darkened toward the ends.
     const PLAQUE_FIT = { top: .74, bottom: .62 };
+    // The plaque lettering's scale in the compact panel and page mode's narrower steps (--plq-size).
+    const PLAQUE_COMPACT_SIZE = .92;
     const PLAQUE_BEND = { sagTop: .05, sagBottom: .11, sagShort: .08, wrap: .07, dim: .32 };
     // Per-fabric changes to PLAQUE_BEND. sagByWidth scales each word's sag by how much of its line it fills; endLift bends the bottom line's ends up.
-    const PLAQUE_BEND_FABRIC = { felt: { sagBottom: .125, sagByWidth: true, endLift: .04 } };
+    // hem: the bottom line follows one curve across the face instead, the same for every title, in face widths: it drops
+    // `drop` at the face's middle and rises by `curve` × u² at u face widths from it (fitted to how Jackrabbit bent
+    // at sagBottom .22, endLift .08). The bottom row's flair carries on along it.
+    const PLAQUE_BEND_FABRIC = { felt: { sagByWidth: true, hem: { drop: .019, curve: .35 } } };
+    const plaqueHemDy = (hem, u, w) => (hem.drop - hem.curve * u * u) * w;
+    const plaqueHemSlope = (hem, u) => -2 * hem.curve * u;
     // "The" and the title are one stack anchored to the top of the drape, so every title starts at the
     // same place; "The" sits as close to the title as the title's own lines sit to each other.
     const PLAQUE_BEND_CSS = `
@@ -144,8 +150,25 @@
     gap: 0;
 }
 
+/* --plq-size scales the whole lettering, and PLAQUE_FIT's spans with it (layoutPlaqueTitle()): compact's face is
+   narrower for its height, so the same cqh lettering reaches further out over the curls there. */
+#bbgl-panel.bbgl-compact .bbgl-title-card.is-progressive {
+    --plq-size: ${PLAQUE_COMPACT_SIZE};
+}
+
+/* Page mode's two narrower steps (bbgl-page under 784px, 04-section-iii-styles.js) shape the face the same way. */
+@container bbgl-page (max-width: 783px) {
+    #bbgl-panel.bbgl-mode-page .bbgl-title-card.is-progressive {
+        --plq-size: ${PLAQUE_COMPACT_SIZE};
+    }
+}
+
+#bbgl-panel.bbgl-compact .bbgl-title-card.is-progressive .bbgl-title-card-value:not(.is-short) .bbgl-title-word + .bbgl-title-word {
+    margin-top: -1px;
+}
+
 .bbgl-title-card.is-progressive .bbgl-title-card-sign-face .bbgl-title-card-title-label {
-    font-size: 13cqh;
+    font-size: calc(13cqh * var(--plq-size, 1));
     line-height: 1;
 }
 
@@ -160,7 +183,7 @@
 /* One line gets 1.2× the size; the padding keeps its middle where the 28.5cqh line sat 7.125cqh down.
    --plq-fit (layoutPlaqueTitle()) scales the title down to fit its line spans. */
 .bbgl-title-card.is-progressive .bbgl-title-card-value.is-short .bbgl-titles-title {
-    font-size: calc(37.2cqh * var(--plq-fit, 1));
+    font-size: calc(37.2cqh * var(--plq-fit, 1) * var(--plq-size, 1));
     padding-top: 4.275cqh;
 }
 
@@ -169,7 +192,7 @@
 }
 
 .bbgl-title-card.is-progressive .bbgl-title-card-value .bbgl-lvl-title.bbgl-titles-title {
-    font-size: calc(31cqh * var(--plq-fit, 1));
+    font-size: calc(31cqh * var(--plq-fit, 1) * var(--plq-size, 1));
     line-height: .92;
 }
 
@@ -203,14 +226,13 @@
     z-index: 1;
 }
 
-.bbgl-title-card.is-progressive .bbgl-plq-glow {
+/* The underglow sits on the card, not in the sign: over the board (::after, -1) but under the rank emblem (3)
+   and the sign (4), so the drape covers its top and the emblem stands in front of it. plaqueUnderglow() sets its
+   box to the sign face's, 160% tall. */
+.bbgl-title-card.is-progressive > .bbgl-plq-glow {
     position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 160%;
     pointer-events: none;
-    z-index: -2;
+    z-index: 2;
 }
 
 .bbgl-title-card.is-progressive .bbgl-title-card-sign-face.has-baked-title::after {
@@ -532,7 +554,7 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
     height: 100cqh;
     flex-shrink: 0;
     /* The board margin every emblem stretches to fill: 2% of the box at each side, 3% above, 9% below. */
-    transform: translateY(var(--rank-lift, -3%)) scale(.96, var(--rank-sy, .88));
+    transform: translateY(var(--rank-lift, -3%)) scale(var(--rank-sx, .96), var(--rank-sy, .88));
 }
 
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-title-card-rank-plaque .bbgl-rank-emblem {
@@ -2013,7 +2035,7 @@ ${diamondCSS()}
     // Board corner caps (step key `corners`), drawn for the top-left corner and rotated for the others.
     // tin: a plain low-profile sheet-metal triangle.
     const PLAQUE_CORNER_SIZE = '13%';
-    const PLAQUE_CORNER_SIZES = { riveted: '14.5%', filigree: '14.5%', filigreePlum: '14.5%' };
+    const PLAQUE_CORNER_SIZES = { riveted: '13.7%', filigree: '13.7%', filigreePlum: '13.7%' };
     // Step key casing: a thin steel band round the board's edge in the caps' finish, under the caps.
     // Stretched over the board, so its strokes don't scale (fixed px whatever the card's size).
     // casing true is the standard band; 'wide' a little heavier (step 23).
@@ -2042,7 +2064,7 @@ ${diamondCSS()}
     };
     const plaqueInlay = (kind, casing) => {
         // The casing's stroke is fixed px but this inset is in board units (~.34 px each on the card).
-        const n = (casing ? (PLAQUE_CASING_W[casing] || PLAQUE_CASING_W.true) * 1.8 : 0) + 8.5;
+        const n = (casing ? (PLAQUE_CASING_W[casing] || PLAQUE_CASING_W.true) * 1.8 : 0) + 4.5;
         const r = (d, stroke, sw) => `<rect x='${n + d}' y='${n + d}' width='${540 - 2 * (n + d)}' height='${522 - 2 * (n + d)}' rx='${Math.max(2, 9 - n * .4)}' fill='none' stroke='${stroke}' stroke-width='${sw}' vector-effect='non-scaling-stroke'/>`;
         return `url("data:image/svg+xml,${(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 522' preserveAspectRatio='none'>` +
             (PLAQUE_INLAY[kind] || PLAQUE_INLAY.channel).map(l => r(...l)).join('') +
@@ -3082,14 +3104,27 @@ ${diamondCSS()}
         return null;
     }
 
-    // Underglow: purple light spilling out under the hem only. Built from the drape's own silhouette: each
-    // column lights from its lowest cloth pixel downward, then the light is blurred and cut back to below that
-    // line (columns past the drape's ends use the nearest end), so nothing shows beside or above the cloth.
-    // A canvas behind the drape (z-index -2 in the face's stacking context), taller than the face.
-    const PLAQUE_GLOW_H = 1.6; // matches .bbgl-plq-glow height
+    // Underglow: purple light spilling out under the hem only, between the curls. Built from the drape's own
+    // silhouette: each column lights from its lowest cloth pixel downward, then the light is blurred twice (a
+    // rim and a wide spill) and cut back to below that line, so nothing shows beside or above the cloth.
+    // A canvas on the card under the sign and the rank emblem, lined up with the face and taller than it.
+    const PLAQUE_GLOW_H = 1.6;
+    // The glow's shape, in % of the face's height unless noted. fall: how far the source light runs down
+    // from the hem. rimBlur/spillBlur: [x, y] blur of each layer; rim/spill: their weights. srcIn-srcFull:
+    // where the light source fades in from each end (face units of 240); outIn-outFull: the same cut on the
+    // finished light, so the blur's spread is kept off the curls too.
+    const PLAQUE_GLOW = { fall: 4, rimBlur: [3.2, 1.5], spillBlur: [8, 7], rim: .45, spill: 1.8, alpha: .6, srcIn: 30, srcFull: 35, outIn: 27, outFull: 31 };
     function plaqueUnderglow(face, step, map, fw, fh) {
-        let glow = face.querySelector(':scope > .bbgl-plq-glow');
-        if (!step || !step.underglow) { if (glow) glow.remove(); face._plqGlowKey = ''; return; }
+        const card = face.closest('.bbgl-title-card');
+        let glow = card && card.querySelector(':scope > .bbgl-plq-glow');
+        if (!card || !step || !step.underglow) { if (glow) glow.remove(); face._plqGlowKey = ''; return; }
+        // The face's box in the card (face -> sign -> card offset chain), so the glow lines up with the drape.
+        const place = el => {
+            let x = 0, y = 0;
+            for (let n = face; n && n !== card; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+            Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${fw}px`, height: `${fh * PLAQUE_GLOW_H}px` });
+        };
+        if (glow) place(glow);
         const w = Math.ceil(fw * 1.5), h = Math.ceil(fh * PLAQUE_GLOW_H * 1.5);
         const key = `${step.fabric}|${w}x${h}`;
         if (glow && face._plqGlowKey === key) return;
@@ -3106,26 +3141,43 @@ ${diamondCSS()}
         if (lo < 0) return;
         for (let x = 0; x < w; x++) if (hem[x] < 0) hem[x] = x < lo ? hem[lo] : x > hi ? hem[hi] : hem[x - 1];
         const s = fhPx / 100;
+        // Only the straight hem between the curls lights: the curls hang off the board, so nothing glows under
+        // them. side(x) fades the light out toward each curl (face units of 240; the curls end near 40).
+        const G = PLAQUE_GLOW;
+        const side = (x, a, b) => { const u = x / w * 240; return smooth(a, b, u) * smooth(a, b, 240 - u); };
         const src = new Float32Array(w * h);
         for (let x = lo; x <= hi; x++) {
+            const m = side(x, G.srcIn, G.srcFull);
+            if (m <= 0) continue;
             const y0 = Math.max(0, Math.floor(hem[x] - 2 * s));
-            for (let y = y0; y < h; y++) src[y * w + x] = Math.exp(-Math.max(0, y - hem[x]) / (2.6 * s));
+            for (let y = y0; y < h; y++) src[y * w + x] = m * Math.exp(-Math.max(0, y - hem[x]) / (G.fall * s));
         }
-        const bl = blurSeparable(src, w, h, 2.2 * s, 1.4 * s);
+        // Two layers of the same source: a tight rim of light right at the hem, and a soft spill blurred mostly
+        // downward (little sideways, so it stays even along the hem) so it reads as a lamp hidden under the cloth.
+        const rim = blurSeparable(src, w, h, G.rimBlur[0] * s, G.rimBlur[1] * s);
+        const spill = blurSeparable(src, w, h, G.spillBlur[0] * s, G.spillBlur[1] * s);
         if (!glow) {
             glow = document.createElement('canvas');
             glow.className = 'bbgl-plq-glow';
             glow.setAttribute('aria-hidden', 'true');
-            face.prepend(glow);
+            card.prepend(glow);
+            place(glow);
         }
         glow.width = w; glow.height = h;
         const gctx = glow.getContext('2d'), img = gctx.createImageData(w, h), d = img.data;
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-            const cut = smooth(hem[x] - 1.5 * s, hem[x] + 1 * s, y);
-            const a = Math.min(1, bl[y * w + x] * 1.25) * cut;
-            if (a < .004) continue;
-            const i = (y * w + x) * 4;
-            d[i] = 112; d[i + 1] = 36; d[i + 2] = 196; d[i + 3] = Math.round(a * .5 * 255);
+        for (let x = 0; x < w; x++) {
+            const m = side(x, G.outIn, G.outFull);
+            if (m <= 0) continue;
+            for (let y = 0; y < h; y++) {
+                // A soft cut just above the hem: the cloth covers what's above it anyway, this only keeps
+                // light out of the gaps where the hem meets the curls.
+                const cut = smooth(hem[x] - 4 * s, hem[x] + 1 * s, y);
+                const k = y * w + x;
+                const a = Math.min(1, rim[k] * G.rim + spill[k] * G.spill) * cut * m;
+                if (a < .004) continue;
+                const i = k * 4;
+                d[i] = 118; d[i + 1] = 40; d[i + 2] = 204; d[i + 3] = Math.round(a * G.alpha * 255);
+            }
         }
         gctx.putImageData(img, 0, 0);
         face._plqGlowKey = key;
@@ -3147,7 +3199,8 @@ ${diamondCSS()}
         // Oversample at least 2x so displacement stays crisp even on 1x displays.
         const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
         const cw = Math.ceil(fw * dpr), ch = Math.ceil(fh * dpr);
-        const fullKey = `${fabric}|${step.paint || ''}|${step.letterFx || ''}|${step.flair || 0}|${cw}x${ch}|${key}`;
+        // underglow is in the key so a step that only adds or drops the glow doesn't stop at the early return below.
+        const fullKey = `${fabric}|${step.paint || ''}|${step.letterFx || ''}|${step.flair || 0}|${step.underglow ? 'glow' : ''}|${cw}x${ch}|${key}`;
         if (face._plqBakeKey === fullKey && face.classList.contains('has-baked-title')) return;
 
         // Re-lays out every card on screen, not just this face: the card is often rebuilt while the
@@ -3442,14 +3495,26 @@ ${diamondCSS()}
                 const fs = bottom[0].fontSize * dpr;
                 tctx.font = `${bottom[0].fontStyle} ${bottom[0].fontWeight} ${fs.toFixed(2)}px ${bottom[0].fontFamily}`;
                 const asc = tctx.measureText('H').fontBoundingBoxAscent || fs * .78, desc = tctx.measureText('H').fontBoundingBoxDescent || fs * .22;
-                const pts = bottom.map(it => ({ x: (it.cx + it.dx) * dpr, hw: tctx.measureText(it.text).width / 2, cy: (it.top + it.bh / 2 + it.dy) * dpr }))
+                const pts = bottom.map(it => ({ x: (it.cx + it.dx) * dpr, hw: tctx.measureText(it.text).width / 2, cy: (it.top + it.bh / 2 + it.dy) * dpr, rot: it.rot || 0 }))
                     .sort((p, q) => p.x - q.x);
                 const first = pts[0], last = pts[pts.length - 1], capH = fs * .56;
+                // The bars carry on along the bottom line's hem curve (PLAQUE_BEND_FABRIC hem), each upright to it;
+                // without one, straight on from the end letter at its tilt.
+                const hem = (PLAQUE_BEND_FABRIC[fabric] || {}).hem;
+                const curveAt = (end, x) => {
+                    if (!hem) return { y: end.cy + Math.tan(end.rot) * (x - end.x), th: end.rot };
+                    const u = (x - cw / 2) / cw, ue = (end.x - cw / 2) / cw;
+                    return { y: end.cy + plaqueHemDy(hem, u, cw) - plaqueHemDy(hem, ue, cw), th: Math.atan(plaqueHemSlope(hem, u)) };
+                };
+                const off = (asc - desc) / 2 - fs * .36;
                 for (const [end, dir] of [[first, -1], [last, 1]]) {
-                    const sx = end.x + dir * (end.hw + fs * .26), sy = end.cy + (asc - desc) / 2 - fs * .36;
+                    const sx = end.x + dir * (end.hw + fs * .26);
                     [.9, .55, .78, .36].forEach((hgt, i) => {
                         const x = sx + dir * i * fs * .21, hh = capH * hgt / 2;
-                        tube(() => { n.beginPath(); n.moveTo(x, sy - hh); n.lineTo(x, sy + hh); }, fs * .1, 1 - i * .13);
+                        // The bar and its offset from the letters' middle turn with the curve.
+                        const { y, th } = curveAt(end, x), sn = Math.sin(th), cs = Math.cos(th);
+                        const bx = x - off * sn, by = y + off * cs;
+                        tube(() => { n.beginPath(); n.moveTo(bx + hh * sn, by - hh * cs); n.lineTo(bx - hh * sn, by + hh * cs); }, fs * .1, 1 - i * .13);
                     });
                 }
             }

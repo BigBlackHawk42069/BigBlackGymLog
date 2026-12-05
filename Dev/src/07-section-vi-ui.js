@@ -2645,15 +2645,18 @@
         value.style.setProperty('--plq-fit', '1');
         const span = chs => chs.length ? (chs[chs.length - 1].getBoundingClientRect().right - chs[0].getBoundingClientRect().left) / kx : 0;
         let fit = 1;
+        // --plq-size (compact) shrinks the spans with the lettering, so a title that fills them shrinks too.
+        const sizeK = parseFloat(getComputedStyle(face).getPropertyValue('--plq-size')) || 1;
         lines.forEach((line, i) => {
             const w = span(charsOf(line));
-            const max = face.offsetWidth * (i === 0 ? PLAQUE_FIT.top : PLAQUE_FIT.bottom);
+            const max = face.offsetWidth * sizeK * (i === 0 ? PLAQUE_FIT.top : PLAQUE_FIT.bottom);
             if (w > max) fit = Math.min(fit, max / w);
         });
         value.style.setProperty('--plq-fit', fit.toFixed(4));
         const card = face.closest('[data-sign-stage]');
         const stepFabric = card && (PLAQUE_STEPS[parseInt(card.dataset.signStage, 10)] || {}).fabric;
         const B = { ...PLAQUE_BEND, ...PLAQUE_BEND_FABRIC[stepFabric] };
+        const faceW = face.offsetWidth, faceMid = (fr.left + fr.right) / 2;
         let seed = 1;
         const keyParts = [labelText, fit.toFixed(4), short ? '1' : '0'];
         lines.forEach((line, i) => {
@@ -2672,13 +2675,17 @@
             // endLift (bottom line, em): extra curve that raises the ends instead of dropping the middle.
             const lift = (!short && i > 0 ? B.endLift || 0 : 0) * fs0 * widthK;
             const sag = (short ? B.sagShort : (i === 0 ? B.sagTop : B.sagBottom)) * fs0 * widthK + lift;
+            // hem: the bottom line sits on one fixed curve across the face (plaqueHemDy()), so a short word takes
+            // only its gentle middle and a long one runs out to where it rises.
+            const onHem = B.hem && !short && i > 0;
             chs.forEach((c, j) => {
                 const r = rs[j];
                 const t = Math.max(-1, Math.min(1, ((r.left + r.right) / 2 - mid) / kx / half));
                 const t2 = t * t;
                 const dx = -B.wrap * t * t2 * half;
-                const dy = sag * (1 - t2) - lift;
-                const rotRad = Math.atan2(-2 * sag * t, half);
+                const u = ((r.left + r.right) / 2 - faceMid) / kx / faceW;
+                const dy = onHem ? plaqueHemDy(B.hem, u, faceW) : sag * (1 - t2) - lift;
+                const rotRad = onHem ? Math.atan(plaqueHemSlope(B.hem, u)) : Math.atan2(-2 * sag * t, half);
                 const sx = 1 - 3 * B.wrap * t2;
                 const dim = 1 - B.dim * t2 * t2;
                 c.style.cssText = `--dx:${dx.toFixed(2)}px;--dy:${dy.toFixed(2)}px;` +

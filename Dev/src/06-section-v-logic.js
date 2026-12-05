@@ -2194,11 +2194,15 @@ const RANK_EMBLEM_SIZE = {
     'R5T1-HaBr': [525, 297], 'R5T2-MoBr': [525, 297], 'R5T3-CoBr': [525, 297],
     'R6T3-FuBr': [500, 294]
 };
-// Every card emblem stretches into the same board margin (RANK_EMBLEM_CSS: .88 of the box's height, lifted
-// 3%). Per band, an optional [height, lift] override: bronze stays centred at its locked height; the
-// silver shield keeps the top margin and reaches further down (lift = height / 2 - .47); gold keeps the
-// bottom margin and reaches further up (lift = .41 - height / 2).
-const RANK_EMBLEM_FIT = { R1: [.91, -.015], R2: [.91, -.015], R3: [.88, 0], R4: [.92, -.01], R5: [.94, -.06] };
+// Every card emblem stretches into the same board margin (RANK_EMBLEM_CSS: .96 of the box's width, .88 of its
+// height, lifted 3%). Per band, an optional [height, lift, width] override: bronze stays centred at its locked height; the
+// silver shield keeps its bottom at .45 of the box and reaches further up (lift = .45 - height / 2); gold keeps its top
+// at -.53 of the box and reaches further down (lift = height / 2 - .53), a touch narrower.
+// A full art name (R5T1-HaBr) overrides its band.
+const RANK_EMBLEM_FIT = {
+    R1: [.89, -.015, .94], R2: [.89, -.015, .94], R3: [.88, 0], R4: [.96, -.03], R5: [.98, -.04, .945],
+    'R5T1-HaBr': [.98, -.04, .92], 'R5T2-MoBr': [.98, -.04, .92]
+};
 const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
     'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],
@@ -2266,8 +2270,8 @@ function achRankPlaqueHTML(cls, tip, finish, label, name) {
     const shineKind = finish === 'silver' ? 'card' : finish === 'gold' ? 'goldcard' : null;
     const shine = shineKind ? shineHTML(shineKind, name) : '';
     const dia = finish === 'pearl' ? diamondPlaqueHTML(name) : null;
-    const fit = RANK_EMBLEM_FIT[name.slice(0, 2)];
-    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');${fit ? `--rank-sy:${fit[0]};--rank-lift:${+(fit[1] * 100).toFixed(2)}%;` : ''}`;
+    const fit = RANK_EMBLEM_FIT[name] || RANK_EMBLEM_FIT[name.slice(0, 2)];
+    const style = `--rank-ar:${(w / h).toFixed(4)};--rank-emblem:url('${src}');${fit ? `--rank-sy:${fit[0]};--rank-lift:${+(fit[1] * 100).toFixed(2)}%;${fit[2] ? `--rank-sx:${fit[2]};` : ''}` : ''}`;
     const inner = (dia ? dia.back : '') +
         `<img class="bbgl-rank-emblem" src="${src}" width="${w}" height="${h}" alt="" decoding="async" draggable="false">` +
         (name.startsWith('R1') ? '<span class="bbgl-rank-dirt"></span>' : '') +

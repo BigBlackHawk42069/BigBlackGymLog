@@ -788,7 +788,7 @@
     //
     // Ten tiers, indexed 0-9 internally but displayed as 1-10 everywhere the player sees them
     // (achTitleStarHTML(), 06-section-v-logic.js).
-    const STAT_TITLE_THRESHOLDS = [5000, 10000, 15000, 20000, 30000, 50000, 70000, 100000, 140000, 185000];
+    const STAT_TITLE_THRESHOLDS = [2500, 7500, 15000, 25000, 37500, 52500, 72500, 100000, 135000, 185000];
 
     // Shown only while no stat has unlocked a word. One unlock is enough to replace it outright
     // (that stat fills both slots), so it never has to mix with a real word.
