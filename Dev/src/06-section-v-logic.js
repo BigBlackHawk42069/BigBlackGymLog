@@ -2198,7 +2198,7 @@ const RANK_EMBLEM_SIZE = {
 // 3%). Per band, an optional [height, lift] override: bronze stays centred at its locked height; the
 // silver shield keeps the top margin and reaches further down (lift = height / 2 - .47); gold keeps the
 // bottom margin and reaches further up (lift = .41 - height / 2).
-const RANK_EMBLEM_FIT = { R1: [.91, -.015], R2: [.91, -.015], R3: [.88, 0], R4: [.92, -.01], R5: [.9, -.04] };
+const RANK_EMBLEM_FIT = { R1: [.91, -.015], R2: [.91, -.015], R3: [.88, 0], R4: [.92, -.01], R5: [.94, -.06] };
 const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
     'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],

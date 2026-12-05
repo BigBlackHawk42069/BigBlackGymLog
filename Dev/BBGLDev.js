@@ -156,7 +156,7 @@
     const ASSET_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': {
             'Assets/Achievements/web/drape-sheet.webp': '998da55c26e92a03785e910a351da55aa872b6cb',
-            'Assets/Achievements/web/R5T3-CoBr.webp': '4c0c783a83a1028dddf0ab891c0a960a7a3e573d'
+            'Assets/Achievements/web/R5T3-CoBr.webp': 'c330a182fb0c5f164554b0579c0e65adeb8eaaf9'
         }
     };
     const pinAsset = u => u.replace(
@@ -22644,7 +22644,7 @@ const RANK_EMBLEM_SIZE = {
 // 3%). Per band, an optional [height, lift] override: bronze stays centred at its locked height; the
 // silver shield keeps the top margin and reaches further down (lift = height / 2 - .47); gold keeps the
 // bottom margin and reaches further up (lift = .41 - height / 2).
-const RANK_EMBLEM_FIT = { R1: [.91, -.015], R2: [.91, -.015], R3: [.88, 0], R4: [.92, -.01], R5: [.9, -.04] };
+const RANK_EMBLEM_FIT = { R1: [.91, -.015], R2: [.91, -.015], R3: [.88, 0], R4: [.92, -.01], R5: [.94, -.06] };
 const RANK_TEXT_SIZE = {
     'R1T1-DrCl': [187, 71, 50], 'R1T2-PaCl': [172, 117, 4], 'R1T3-CrCl': [182, 114, 4],
     'R2T1-MoCl': [200, 93, 7], 'R2T2-SaCl': [194, 92, 8], 'R2T3-DrWeCl': [180, 91, 8],
