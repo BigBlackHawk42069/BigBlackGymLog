@@ -2796,6 +2796,10 @@
                         --bbgl-ach-container-pt: 11px;
                     }
 
+                    #bbgl-panel.bbgl-compact .viewing-ledger-stats #bbgl-achievements-container {
+                        --bbgl-ach-container-pt: 7px;
+                    }
+
                     #bbgl-achievements-container {
                         padding-left: 8px;
                         padding-right: 8px;
@@ -12091,7 +12095,7 @@ ${TITLE_PLAQUE_CSS}
                     }
 
                     #bbgl-panel.bbgl-compact {
-                        --bbgl-ach-fs-row-compact: clamp(9px, 1.7cqi, 11px);
+                        --bbgl-ach-fs-row-compact: clamp(10px, 1.9cqi, 12px);
                     }
 
                     .bbgl-ach-row {
@@ -12578,6 +12582,35 @@ ${TITLE_PLAQUE_CSS}
 
                     #bbgl-panel.bbgl-compact .bbgl-ach-section-title {
                         font-size: clamp(10px, 2cqi, 12px);
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-ach-section-page0 .bbgl-ach-grid-header .bbgl-ach-section-title {
+                        white-space: nowrap;
+                        letter-spacing: 0;
+                        font-size: clamp(9px, 3.9cqi, 14px);
+                    }
+
+                    .bbgl-ach-stat-cell .ach-date-c {
+                        display: none;
+                        font-family: var(--bbgl-ach-font);
+                        font-size: calc(var(--bbgl-ach-fs-date) * .9);
+                        color: #888;
+                        text-align: center;
+                        margin: 1px 0 0;
+                        line-height: 1.1;
+                        font-weight: 500;
+                        white-space: nowrap;
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-ach-stat-cell .ach-date-c {
+                        display: block;
+                        margin-top: 0;
+                        line-height: 1;
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-ach-section-page0 .bbgl-ach-row-multi {
+                        padding-top: 2px;
+                        padding-bottom: 2px;
                     }
 
                     #bbgl-panel.bbgl-compact .bbgl-ach-subsection-title {

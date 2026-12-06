@@ -2125,6 +2125,17 @@ function achFmtWeekShort(weekOf) {
     return Formatter.datePretty(weekOf);
 }
 
+function achFmtDateCompact(dateStr) {
+    const p = dateStr ? dateStr.split('-') : [];
+    if (p.length !== 3) return dateStr || '';
+    return `${CONSTANTS.MONTHS_SHORT[parseInt(p[1]) - 1]} ${parseInt(p[2])} '${p[0].slice(2)}`;
+}
+
+function achFmtMonthCompact(rawMonth) {
+    if (!rawMonth) return '';
+    return `${CONSTANTS.MONTHS_SHORT[parseInt(rawMonth.slice(5)) - 1]} '${rawMonth.slice(2, 4)}`;
+}
+
 function achFmtMonthLong(rawMonth) {
     if (!rawMonth) return '';
     return `${CONSTANTS.MONTHS[parseInt(rawMonth.slice(5)) - 1]}, ${rawMonth.slice(0, 4)}`;
@@ -2714,6 +2725,7 @@ function achBuildPage0(d) {
         tip: 'Highest gains achieved from a single click, per individual stat.',
         recs: ps.bestTrain,
         getDate: r => achFmtDate(r.date),
+        getDateC: r => achFmtDateCompact(r.date),
         getTime: r => r.ts ? achFmtTimeHMS(r.ts) : ''
     }, {
         key: 'best-day',
@@ -2721,21 +2733,24 @@ function achBuildPage0(d) {
         long: 'Best Training Day',
         tip: 'Highest gains achieved in a single calendar day, per individual stat.',
         recs: ps.bestDay,
-        getDate: r => achFmtDate(r.date)
+        getDate: r => achFmtDate(r.date),
+        getDateC: r => achFmtDateCompact(r.date)
     }, {
         key: 'best-week',
         short: 'Best Week',
         long: 'Best Training Week',
         tip: 'Highest gains achieved in a single calendar week, per individual stat.',
         recs: ps.bestWeek,
-        getDate: r => achFmtWeekShort(r.weekOf)
+        getDate: r => achFmtWeekShort(r.weekOf),
+        getDateC: r => achFmtDateCompact(r.weekOf)
     }, {
         key: 'best-month',
         short: 'Best Month',
         long: 'Best Month',
         tip: 'Highest gains achieved in a single calendar month, per individual stat.',
         recs: ps.bestMonth,
-        getDate: r => achFmtMonthLong(r.rawMonth)
+        getDate: r => achFmtMonthLong(r.rawMonth),
+        getDateC: r => achFmtMonthCompact(r.rawMonth)
     }];
     const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk} bbgl-ach-col-copy" data-stat="${sk}" data-tooltip="Click to copy ${STAT_LABEL[sk]} column" style="cursor:pointer">${STAT_LABEL[sk]}</div>`).join('');
     const header = `<div class="bbgl-ach-grid-header"><div class="ach-grid-label-area"><span class="bbgl-ach-section-title" data-ach-section="greatest-gains" data-clip-title="Greatest Gains" data-tooltip="Click any stat or row to copy its data, or click this title to copy the entire section to your clipboard.">Greatest Gains</span></div>${headerStats}</div>`;
@@ -2744,7 +2759,7 @@ function achBuildPage0(d) {
         const cells = STATS.map(sk => {
             const rec = r.recs ? r.recs[sk] : null;
             const valHTML = rec ? '+' + Formatter.dual(rec.value) : '<span class="ach-null">—</span>';
-            const dateHTML = rec ? `<div class="ach-date">${achEsc(r.getDate(rec))}</div>` : '';
+            const dateHTML = rec ? `<div class="ach-date">${achEsc(r.getDate(rec))}</div><div class="ach-date-c">${achEsc(r.getDateC(rec))}</div>` : '';
             const timeHTML = (rec && r.getTime) ? `<div class="ach-time">${achEsc(r.getTime(rec))}</div>` : '';
             return `<div class="bbgl-ach-stat-cell" data-ach-key="${achEsc(r.key)}" data-stat="${sk}"><span class="ach-value">${valHTML}</span>${dateHTML}${timeHTML}</div>`;
         }).join('');

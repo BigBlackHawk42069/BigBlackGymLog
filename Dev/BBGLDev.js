@@ -1422,38 +1422,38 @@
     // One evolving noun+adjective ladder per stat, indexed by phase (0-9).
     const STAT_TITLE_WORDS = {
         str: [
-            { noun: 'Weenie', adj: 'Limp' },
-            { noun: 'Noodle', adj: 'Flimsy' },
-            { noun: 'Grower', adj: 'Growing' },
-            { noun: 'Grip', adj: 'Gripping' },
-            { noun: 'Thrust', adj: 'Thrusting' },
-            { noun: 'Muscle', adj: 'Manhandling' },
+            { noun: 'Noodle', adj: 'Limp' },
+            { noun: 'Twig', adj: 'Scrawny' },
+            { noun: 'Grower', adj: 'Expanding' },
+            { noun: 'Grip', adj: 'Clenching' },
+            { noun: 'Bulk', adj: 'Manhandling' },
+            { noun: 'Thrust', adj: 'Plowing' },
             { noun: 'Fist', adj: 'Hammering' },
-            { noun: 'Hunk', adj: 'Dominating' },
+            { noun: 'Hunk', adj: 'Bulging' },
             { noun: 'Beast', adj: 'Unrelenting' },
-            { noun: 'Stallion', adj: 'Bulging' }
+            { noun: 'Titan', adj: 'Colossal' }
         ],
         def: [
             { noun: 'Flesh', adj: 'Blistered' },
             { noun: 'Softie', adj: 'Tender' },
             { noun: 'Rubber', adj: 'Thickening' },
-            { noun: 'Firmness', adj: 'Firm' },
-            { noun: 'Callous', adj: 'Calloused' },
+            { noun: 'Firmness', adj: 'Dense' },
             { noun: 'Sheath', adj: 'Leathery' },
-            { noun: 'Bone', adj: 'Hardened' },
+            { noun: 'Callus', adj: 'Indurated' },
+            { noun: 'Bone', adj: 'Ossified' },
             { noun: 'Slab', adj: 'Rock-Hard' },
             { noun: 'Barricade', adj: 'Impenetrable' },
             { noun: 'Fortress', adj: 'Unbreachable' }
         ],
         spd: [
             { noun: 'Delay', adj: 'Stagnant' },
-            { noun: 'Sloth', adj: 'Sluggish' },
             { noun: 'Dawdler', adj: 'Meandering' },
-            { noun: 'Rhythm', adj: 'Steady' },
-            { noun: 'Quickie', adj: 'Quickening' },
-            { noun: 'Spurt', adj: 'Frisky' },
-            { noun: 'Twitch', adj: 'Frantic' },
-            { noun: 'Burst', adj: 'Rapid' },
+            { noun: 'Pulse', adj: 'Quickening' },
+            { noun: 'Rhythm', adj: 'Brisk' },
+            { noun: 'Quickie', adj: 'Energizing' },
+            { noun: 'Spurt', adj: 'Fleeting' },
+            { noun: 'Twitch', adj: 'Rapid' },
+            { noun: 'Burst', adj: 'Explosive' },
             { noun: 'Piston', adj: 'Frenzied' },
             { noun: 'Jackrabbit', adj: 'Ballistic' }
         ],
@@ -1461,12 +1461,12 @@
             { noun: 'Ruckus', adj: 'Clattering' },
             { noun: 'Noise', adj: 'Scuffling' },
             { noun: 'Whisper', adj: 'Cautious' },
-            { noun: 'Ambiguity', adj: 'Quiet' },
-            { noun: 'Creeper', adj: 'Creeping' },
-            { noun: 'Lurker', adj: 'Prowling' },
-            { noun: 'Stalker', adj: 'Elusive' },
-            { noun: 'Shadow', adj: 'Covert' },
-            { noun: 'Specter', adj: 'Ghostly' },
+            { noun: 'Obscurity', adj: 'Quiet' },
+            { noun: 'Creeper', adj: 'Skulking' },
+            { noun: 'Stalker', adj: 'Prowling' },
+            { noun: 'Shadow', adj: 'Elusive' },
+            { noun: 'Mist', adj: 'Intangible' },
+            { noun: 'Specter', adj: 'Vanishing' },
             { noun: 'Infiltrator', adj: 'Unseen' }
         ]
     };
@@ -8361,6 +8361,10 @@ ${diamondCSS()}
 
                     #bbgl-panel.bbgl-compact #bbgl-achievements-container {
                         --bbgl-ach-container-pt: 11px;
+                    }
+
+                    #bbgl-panel.bbgl-compact .viewing-ledger-stats #bbgl-achievements-container {
+                        --bbgl-ach-container-pt: 7px;
                     }
 
                     #bbgl-achievements-container {
@@ -17658,7 +17662,7 @@ ${TITLE_PLAQUE_CSS}
                     }
 
                     #bbgl-panel.bbgl-compact {
-                        --bbgl-ach-fs-row-compact: clamp(9px, 1.7cqi, 11px);
+                        --bbgl-ach-fs-row-compact: clamp(10px, 1.9cqi, 12px);
                     }
 
                     .bbgl-ach-row {
@@ -18145,6 +18149,35 @@ ${TITLE_PLAQUE_CSS}
 
                     #bbgl-panel.bbgl-compact .bbgl-ach-section-title {
                         font-size: clamp(10px, 2cqi, 12px);
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-ach-section-page0 .bbgl-ach-grid-header .bbgl-ach-section-title {
+                        white-space: nowrap;
+                        letter-spacing: 0;
+                        font-size: clamp(9px, 3.9cqi, 14px);
+                    }
+
+                    .bbgl-ach-stat-cell .ach-date-c {
+                        display: none;
+                        font-family: var(--bbgl-ach-font);
+                        font-size: calc(var(--bbgl-ach-fs-date) * .9);
+                        color: #888;
+                        text-align: center;
+                        margin: 1px 0 0;
+                        line-height: 1.1;
+                        font-weight: 500;
+                        white-space: nowrap;
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-ach-stat-cell .ach-date-c {
+                        display: block;
+                        margin-top: 0;
+                        line-height: 1;
+                    }
+
+                    #bbgl-panel.bbgl-compact .bbgl-ach-section-page0 .bbgl-ach-row-multi {
+                        padding-top: 2px;
+                        padding-bottom: 2px;
                     }
 
                     #bbgl-panel.bbgl-compact .bbgl-ach-subsection-title {
@@ -22636,6 +22669,17 @@ function achFmtWeekShort(weekOf) {
     return Formatter.datePretty(weekOf);
 }
 
+function achFmtDateCompact(dateStr) {
+    const p = dateStr ? dateStr.split('-') : [];
+    if (p.length !== 3) return dateStr || '';
+    return `${CONSTANTS.MONTHS_SHORT[parseInt(p[1]) - 1]} ${parseInt(p[2])} '${p[0].slice(2)}`;
+}
+
+function achFmtMonthCompact(rawMonth) {
+    if (!rawMonth) return '';
+    return `${CONSTANTS.MONTHS_SHORT[parseInt(rawMonth.slice(5)) - 1]} '${rawMonth.slice(2, 4)}`;
+}
+
 function achFmtMonthLong(rawMonth) {
     if (!rawMonth) return '';
     return `${CONSTANTS.MONTHS[parseInt(rawMonth.slice(5)) - 1]}, ${rawMonth.slice(0, 4)}`;
@@ -23225,6 +23269,7 @@ function achBuildPage0(d) {
         tip: 'Highest gains achieved from a single click, per individual stat.',
         recs: ps.bestTrain,
         getDate: r => achFmtDate(r.date),
+        getDateC: r => achFmtDateCompact(r.date),
         getTime: r => r.ts ? achFmtTimeHMS(r.ts) : ''
     }, {
         key: 'best-day',
@@ -23232,21 +23277,24 @@ function achBuildPage0(d) {
         long: 'Best Training Day',
         tip: 'Highest gains achieved in a single calendar day, per individual stat.',
         recs: ps.bestDay,
-        getDate: r => achFmtDate(r.date)
+        getDate: r => achFmtDate(r.date),
+        getDateC: r => achFmtDateCompact(r.date)
     }, {
         key: 'best-week',
         short: 'Best Week',
         long: 'Best Training Week',
         tip: 'Highest gains achieved in a single calendar week, per individual stat.',
         recs: ps.bestWeek,
-        getDate: r => achFmtWeekShort(r.weekOf)
+        getDate: r => achFmtWeekShort(r.weekOf),
+        getDateC: r => achFmtDateCompact(r.weekOf)
     }, {
         key: 'best-month',
         short: 'Best Month',
         long: 'Best Month',
         tip: 'Highest gains achieved in a single calendar month, per individual stat.',
         recs: ps.bestMonth,
-        getDate: r => achFmtMonthLong(r.rawMonth)
+        getDate: r => achFmtMonthLong(r.rawMonth),
+        getDateC: r => achFmtMonthCompact(r.rawMonth)
     }];
     const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk} bbgl-ach-col-copy" data-stat="${sk}" data-tooltip="Click to copy ${STAT_LABEL[sk]} column" style="cursor:pointer">${STAT_LABEL[sk]}</div>`).join('');
     const header = `<div class="bbgl-ach-grid-header"><div class="ach-grid-label-area"><span class="bbgl-ach-section-title" data-ach-section="greatest-gains" data-clip-title="Greatest Gains" data-tooltip="Click any stat or row to copy its data, or click this title to copy the entire section to your clipboard.">Greatest Gains</span></div>${headerStats}</div>`;
@@ -23255,7 +23303,7 @@ function achBuildPage0(d) {
         const cells = STATS.map(sk => {
             const rec = r.recs ? r.recs[sk] : null;
             const valHTML = rec ? '+' + Formatter.dual(rec.value) : '<span class="ach-null">—</span>';
-            const dateHTML = rec ? `<div class="ach-date">${achEsc(r.getDate(rec))}</div>` : '';
+            const dateHTML = rec ? `<div class="ach-date">${achEsc(r.getDate(rec))}</div><div class="ach-date-c">${achEsc(r.getDateC(rec))}</div>` : '';
             const timeHTML = (rec && r.getTime) ? `<div class="ach-time">${achEsc(r.getTime(rec))}</div>` : '';
             return `<div class="bbgl-ach-stat-cell" data-ach-key="${achEsc(r.key)}" data-stat="${sk}"><span class="ach-value">${valHTML}</span>${dateHTML}${timeHTML}</div>`;
         }).join('');
