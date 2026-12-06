@@ -678,6 +678,13 @@
     // (1-5) is up, cleared with the view classes on every switch.
     const TOP_PANEL_VIEW_CLASSES = TOP_PANEL_VIEWS.map(v => 'viewing-' + v).concat('viewing-ledger-stats');
 
+    // Views that grow #bbgl-top-panel over the calendar (resizeLibraryPanel()).
+    const FULL_PANEL_VIEWS = new Set(['library', 'achievements']);
+
+    function isFullPanelView(tp) {
+        return tp.classList.contains('viewing-library') || tp.classList.contains('viewing-achievements');
+    }
+
     function topPanelView(tp) {
         return TOP_PANEL_VIEWS.find(v => tp.classList.contains('viewing-' + v)) || null;
     }
@@ -716,7 +723,7 @@
                 if (m === 'welcome') return wv;
                 if (m === 'graph') return dom.graphContainer;
                 if (m === 'stickers') return dom.stickerContainer;
-                if (m === 'achievements') return dom.achievementsContainer;
+                if (m === 'achievements') return dom.titlesContainer;
                 if (m === 'library') return dom.libraryContainer;
                 return ledgerPage() > 0 ? dom.achievementsContainer : dom.ledgerView;
             },
@@ -727,17 +734,25 @@
             // the inline value is enough. It used to read getComputedStyle() back to check, which forced
             // a full style pass mid-switch (7-20ms) for an answer that is always flex.
             bp.style.removeProperty('display');
+            // Page mode's sticker viewer only hid it (see openItemViewer()); the full-panel views
+            // manage its visibility themselves.
+            if (!fullTgt) bp.style.visibility = '';
             vp.classList.remove('active');
             vp.style.setProperty('display', 'none', 'important');
         };
         // Animated switches into or out of the Library resize the top panel while the view is
         // blinked off (between the old view's CRT-out and the new one's CRT-in), with the views
         // inside hidden by bbgl-lib-resizing. app() then snaps the already-finished size.
-        const libResize = !inst && userConfig.animations && (cm === 'library') !== (tgt === 'library') &&
+        const fullCm = FULL_PANEL_VIEWS.has(cm),
+            fullTgt = FULL_PANEL_VIEWS.has(tgt);
+        // Only the Library animates its size; the Achievements page and the sticker book are
+        // separate pages and snap.
+        const libResize = !inst && userConfig.animations && fullCm !== fullTgt &&
+            (cm === 'library' || tgt === 'library') && tgt !== 'stickers' &&
             !['settings', 'welcome'].includes(cm) && !['settings', 'welcome'].includes(tgt);
         const afterLibResize = (then) => {
             if (!libResize) return then();
-            const opening = tgt === 'library';
+            const opening = fullTgt;
             if (opening) restoreBottomPanel();
             else {
                 if (dom.libraryContainer) dom.libraryContainer.innerHTML = '';
@@ -748,8 +763,10 @@
                 delete tp.dataset.navTarget;
                 then();
             });
-            if (opening) tp.classList.remove('viewing-graph', 'viewing-stickers', 'viewing-achievements', 'viewing-ledger-stats');
-            tp.classList.toggle('viewing-library', opening);
+            if (opening) {
+                tp.classList.remove(...TOP_PANEL_VIEW_CLASSES);
+                tp.classList.add('viewing-' + tgt);
+            } else tp.classList.remove('viewing-library', 'viewing-achievements');
         };
         // Timed as switchView:<target>, with the style/layout it queues as switchView:<target>:layout.
         const app = () => {
@@ -760,11 +777,9 @@
             // Leaving the Library: size it back down before the class comes off. An animated switch
             // already did that in afterLibResize() and has settled by now, so only the paths without
             // it (instant, animations off, to/from settings) resize here.
-            if (cm === 'library' && tgt !== 'library') {
-                if (!libResize) resizeLibraryPanel(false, false);
-                // Like the stickerbook, the Library reopens on its first page.
-                if (!inst) viewState.libraryPage = 0;
-            }
+            if (fullCm && !fullTgt && !libResize) resizeLibraryPanel(false, false);
+            // Like the stickerbook, the Library reopens on its first page.
+            if (cm === 'library' && tgt !== 'library' && !inst) viewState.libraryPage = 0;
             tp.classList.remove(...TOP_PANEL_VIEW_CLASSES);
             sp.classList.remove('active-view');
             if (wv) wv.classList.remove('active-view');
@@ -910,13 +925,14 @@
                     dom.stickerPrev.classList.add('shimmer-once');
                 }
             } else if (tgt === 'achievements') {
+                if (!fullCm) resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-achievements');
                 if (dom.achBg) dom.achBg.classList.add('bbgl-bg-loaded');
                 renderAchievements();
             } else if (tgt === 'library') {
                 // Measured after the bottom panel's display is restored above, before the class
                 // that grows the top panel over it.
-                resizeLibraryPanel(true, false);
+                if (!fullCm) resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-library');
                 renderLibrary();
             } else if (tgt === 'ledger') {
@@ -1305,7 +1321,7 @@
             clearTimeout(runtime._libraryTimer);
             runtime._libSettle = null;
             p.classList.remove('bbgl-lib-anim', 'bbgl-lib-resizing');
-            if (opening && dom.topPanel && dom.topPanel.classList.contains('viewing-library')) bp.style.visibility = 'hidden';
+            if (opening && dom.topPanel && isFullPanelView(dom.topPanel)) bp.style.visibility = 'hidden';
             if (onSettled) onSettled();
         };
         runtime._libSettle = settle;
@@ -1739,8 +1755,11 @@
         };
         // Page mode's calendar height follows the panel width, so keep the Library's page-mode
         // offset in step with it while the Library is open.
+        // --bbgl-cal-h is the page-mode sticker viewer's height.
         if (window.ResizeObserver && dom.bottomPanel) new ResizeObserver(() => {
-            if (dom.topPanel && dom.topPanel.classList.contains('viewing-library')) dom.panel.style.setProperty('--bbgl-lib-extra', dom.bottomPanel.offsetHeight + 'px');
+            const h = dom.bottomPanel.offsetHeight;
+            if (h > 0) dom.panel.style.setProperty('--bbgl-cal-h', h + 'px');
+            if (dom.topPanel && isFullPanelView(dom.topPanel)) dom.panel.style.setProperty('--bbgl-lib-extra', dom.bottomPanel.offsetHeight + 'px');
         }).observe(dom.bottomPanel);
         const st = get('bbgl-sticker-toggle');
         if (st) st.onclick = toggleStickerView;
@@ -2052,8 +2071,8 @@
         // layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
         // (07-section-vi-ui.js).
         observeToolbarPaginationPosition();
-        const achContainer = get('bbgl-achievements-container');
-        if (achContainer) {
+        [get('bbgl-achievements-container'), get('bbgl-titles-container')].forEach(achContainer => {
+            if (!achContainer) return;
             let _achX = 0,
                 _achY = 0,
                 _achTouchStar = null;
@@ -2152,7 +2171,7 @@
                 const row = e.target.closest('.bbgl-ach-section-title, .bbgl-ach-subsection-title, .bbgl-ach-row');
                 if (row) handleAchCopy(row);
             });
-        }
+        });
     }
 
     function handleStorageEvent(e) {

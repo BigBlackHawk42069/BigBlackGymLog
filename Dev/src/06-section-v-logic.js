@@ -1907,7 +1907,7 @@ function replayRankBulbs(root) {
 function resetTitlesPageAnimationClock(container) {
     runtime._titlesPageAnimationStartedAt = null;
     runtime._bulbCardSrc = runtime._bulbBarSrc = undefined;
-    const el = container || document.getElementById('bbgl-achievements-container');
+    const el = container || document.getElementById('bbgl-titles-container');
     if (el) {
         el.style.removeProperty('--bbgl-titles-animation-delay');
     }
@@ -1931,9 +1931,10 @@ function achRefreshPageDom() {
 }
 
 function achRefreshPageDomBody() {
-    const container = document.getElementById('bbgl-achievements-container');
+    // The Titles page (page 0, the Achievements view) has its own full-panel container; the
+    // Ledger's stat pages (1-5) share #bbgl-achievements-container in the top panel.
+    const container = document.getElementById(runtime._achPage === 0 ? 'bbgl-titles-container' : 'bbgl-achievements-container');
     if (!container || !runtime._achCache) return;
-    container.classList.toggle('bbgl-ach-titles-page', runtime._achPage === 0);
     Perf.wrap('achRefreshPageDom:swipeGates', refreshSwipeGates);
     // Rebuilding this page is routine: live training, level-ups, title picks and layout changes all
     // refresh its data. Anchor every new CSS animation to the start of the current page visit so
@@ -1941,7 +1942,7 @@ function achRefreshPageDomBody() {
     // achievements page ends the visit and clears the clock.
     Perf.start('achRefreshPageDom:animClock');
     if (runtime._achPage === 0) syncTitlesPageAnimationClock(container);
-    else resetTitlesPageAnimationClock(container);
+    else resetTitlesPageAnimationClock();
     Perf.end('achRefreshPageDom:animClock');
     // A half-finished title pick is deliberately NOT cleared here: it's plain runtime state rather
     // than a DOM node, so a heartbeat rebuilding this markup leaves the one-word preview standing.
@@ -2024,8 +2025,8 @@ function renderAchievementsBody() {
             Perf.wrap('computeAchievements', () => computeAchievements(s));
     }
     if (!runtime._achCache) return;
-    // One container serves both the Achievements view (the Titles page, buildAchievementsPage(0))
-    // and the Ledger's stat pages (1-5), so the page it shows follows whichever view is up.
+    // The Achievements view shows the Titles page (buildAchievementsPage(0)); the Ledger's stat
+    // pages are 1-5.
     runtime._achPage = dom.topPanel && dom.topPanel.classList.contains('viewing-ledger-stats') ? ledgerPage() : 0;
     achRefreshPageDom();
 }
@@ -2056,17 +2057,6 @@ function updateLedgerRail() {
         }
     }
     Array.from(ind.children).forEach((d, i) => d.classList.toggle('active', i === cur));
-}
-
-function achLedgerClip(n) {
-    if (n === null || n === undefined || (typeof n === 'number' && Number.isNaN(n))) return '\u2014';
-    return Formatter.achAbbr(n, ACH_FMT.gains);
-}
-
-function achFmtVal(n) {
-    if (n === null || n === undefined) return '\u2014';
-    if (typeof n === 'number') return achLedgerClip(n);
-    return String(n);
 }
 
 function achFmtDate(dateStr) {
@@ -2676,7 +2666,8 @@ function achBuildPageTitles() {
     // (04-section-iii-styles.js); ach-stat-${k} sets the stat's --bbgl-t-win-color.
     const titleBlockHTML = k => {
         const stars = STAT_TITLE_THRESHOLDS.map((_, i) => achTitleStarHTML(k, i, phases[k], eByStat[k] || 0, roleFor(k, i))).join('');
-        return `<div class="bbgl-tb-group ach-stat-${k}"><div class="bbgl-tb-stars">${stars}</div></div>`;
+        const label = `<div class="bbgl-tb-label" data-tooltip="${achEsc(`Spend E training ${achStatFull(k)} to unlock new titles.`)}">${achStatFull(k)}</div>`;
+        return `<div class="bbgl-tb-group ach-stat-${k}">${label}<div class="bbgl-tb-stars">${stars}</div></div>`;
     };
     const side = (a, b) => `<div class="bbgl-tb-emblems"><div class="bbgl-tb-groups">${titleBlockHTML(a)}${titleBlockHTML(b)}</div></div>`;
 
@@ -2701,7 +2692,7 @@ function achBuildPageTitles() {
 
     // Keep the rank track outside the card assembly so its space survives card resizing.
     return `<div class="bbgl-titles-page">` +
-        `<div class="bbgl-titles-board">${side('str', 'spd')}<div class="bbgl-tb-plaque">${head}</div>${side('def', 'dex')}</div>${bar}</div>`;
+        `<div class="bbgl-titles-board">${side('str', 'spd')}<div class="bbgl-tb-top"><div class="bbgl-titles-name">${achEsc(achTitlePlayerName())}</div><div class="bbgl-tb-plaque">${head}</div></div>${side('def', 'dex')}</div>${bar}</div>`;
 }
 
 function achBuildPage0(d) {
@@ -3248,60 +3239,18 @@ function achBuildPageOverview(d) {
 }
 
 function buildAchievementsPage(pageIdx, d) {
-    const mk = (label, value, opts = {}) => {
-        const base = {
-            label,
-            key: opts.key || '',
-            sub: opts.sub || '',
-            statClass: opts.statClass || '',
-            tip: opts.tip || '',
-            clipDate: opts.clipDate || ''
-        };
-        if ('dualHtml' in opts) return {
-            ...base,
-            dualHtml: opts.dualHtml,
-            display: opts.display !== undefined ? opts.display : '',
-            rawVal: opts.rawVal !== undefined ? opts.rawVal : (opts.dualHtml && typeof value === 'number' ? achLedgerClip(value) : '0')
-        };
-        if (opts.display !== undefined || opts.rawVal !== undefined || value === null || value === undefined || typeof value !== 'number') {
-            const display = opts.display !== undefined ? opts.display : achFmtVal(value);
-            const rawVal = opts.rawVal !== undefined ? opts.rawVal : (opts.display !== undefined ? String(opts.display).replace(/<[^>]+>/g, '') : (value !== null && value !== undefined ? achFmtVal(value) : '0'));
-            return {
-                ...base,
-                dualHtml: '',
-                display,
-                rawVal
-            };
-        }
-        return {
-            ...base,
-            dualHtml: Formatter.achDual(value, ACH_FMT.gains),
-            display: '',
-            rawVal: opts.rawVal !== undefined ? opts.rawVal : achLedgerClip(value)
-        };
-    };
-    const mkRec = (label, rec, getDate, tip, suffix, key = '') => {
-        const dt = rec ? getDate(rec) : '';
-        const v = rec ? rec.value : null;
-        const o = {
-            key,
-            statClass: (rec && rec.stat) ? 'ach-stat-' + rec.stat : '',
-            sub: (rec && rec.stat) ? rec.stat.toUpperCase() : '',
-            tip: tip,
-            clipDate: dt
-        };
-        if (suffix) return rec ? mk(label, v, {
-            ...o,
-            dualHtml: Formatter.achDual(v, ACH_FMT.gains) + ' E',
-            rawVal: achLedgerClip(v) + ' E'
-        }) : mk(label, null, {
-            ...o,
-            display: '\u2014',
-            rawVal: '0 E'
-        });
-        return mk(label, v, o);
-    };
-    const achUnit = (n, sing, plur) => n ? n + '<span class="ach-unit"> ' + (n === 1 ? sing : plur) + '</span>' : '\u2014';
+    // Rewards rows only; every caller passes display and rawVal.
+    const mk = (label, opts) => ({
+        label,
+        key: opts.key || '',
+        sub: '',
+        statClass: opts.statClass || '',
+        tip: opts.tip || '',
+        clipDate: '',
+        dualHtml: '',
+        display: opts.display,
+        rawVal: opts.rawVal
+    });
     if (pageIdx === 0) {
         return achBuildPageTitles();
     } else if (pageIdx === 1) {
@@ -3316,79 +3265,49 @@ function buildAchievementsPage(pageIdx, d) {
     } else if (pageIdx === 4) {
         return achBuildPage2(d);
     } else {
-        const consistRows = [mk('Best Training Streak', d.longestStreak, {
-            key: 'training-streak',
-            dualHtml: achUnit(d.longestStreak, 'Day', 'Days'),
-            rawVal: d.longestStreak ? d.longestStreak + (d.longestStreak === 1 ? ' Day' : ' Days') : '0 Days',
-            clipDate: achFmtStreakRange(d.longestStreakStart, d.longestStreakEnd),
-            tip: 'Longest streak of active training days'
-        }), mk('Best Green Streak', d.longestGoalStreak, {
-            key: 'green-streak',
-            dualHtml: achUnit(d.longestGoalStreak, 'Day', 'Days'),
-            rawVal: d.longestGoalStreak ? d.longestGoalStreak + (d.longestGoalStreak === 1 ? ' Day' : ' Days') : '0 Days',
-            clipDate: achFmtStreakRange(d.longestGoalStreakStart, d.longestGoalStreakEnd),
-            tip: 'Longest streak of achieving at least Green (1000E+)'
-        }), mk('Best Gold Streak', d.longestGoldStreak, {
-            key: 'gold-streak',
-            dualHtml: achUnit(d.longestGoldStreak, 'Day', 'Days'),
-            rawVal: d.longestGoldStreak ? d.longestGoldStreak + (d.longestGoldStreak === 1 ? ' Day' : ' Days') : '0 Days',
-            clipDate: achFmtStreakRange(d.longestGoldStreakStart, d.longestGoldStreakEnd),
-            tip: 'Longest streak of achieving Gold (1500E+)'
-        }), mk('Consistency Rate', null, {
-            key: 'consistency',
-            display: d.trainingRestRatio || '\u2014',
-            rawVal: d.trainingRestRatio || '0',
-            tip: 'Lifetime ratio of rest days to training days'
-        }), mk('Happy Jumps', d.happyJumps, {
-            key: 'happy-jumps',
-            display: String(d.happyJumps || 0),
-            rawVal: String(d.happyJumps || 0),
-            tip: 'Total Happy Jumps performed'
-        })];
-        const rewardRows = [mk('Green Days', d.greenDays, {
+        const rewardRows = [mk('Green Days', {
             key: 'green-days',
             display: String(d.greenDays || 0),
             rawVal: String(d.greenDays || 0),
             statClass: 'ach-fx-green',
             tip: 'Total days where the minimum daily goal (Green: 1,000E+) was achieved.'
-        }), mk('Gold Days', d.goldDays, {
+        }), mk('Gold Days', {
             key: 'gold-days',
             display: String(d.goldDays || 0),
             rawVal: String(d.goldDays || 0),
             statClass: 'ach-fx-gold',
             tip: 'Total days where the elite daily goal (Gold: 1,500E+) was achieved.'
-        }), mk('Diamond Days', d.diamondDays, {
+        }), mk('Diamond Days', {
             key: 'diamond-days',
             display: String(d.diamondDays || 0),
             rawVal: String(d.diamondDays || 0),
             statClass: 'ach-fx-diamond',
             tip: 'Total days where the ultimate daily goal (Diamond: 2,000E+) was achieved.'
-        }), mk('Stickers Unlocked', d.stickersUnlocked, {
+        }), mk('Stickers Unlocked', {
             key: 'stickers',
             display: (d.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length,
             rawVal: (d.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length,
             statClass: 'ach-fx-holo',
             tip: 'Total unique milestone stickers earned through consistent training.'
-        }), mk('Green Weeks', d.greenWeeks, {
+        }), mk('Green Weeks', {
             key: 'green-weeks',
             display: String(d.greenWeeks || 0),
             rawVal: String(d.greenWeeks || 0),
             statClass: 'ach-fx-green',
             tip: 'Total weeks where the minimum weekly training goal was met.'
-        }), mk('Gold Weeks', d.goldWeeks, {
+        }), mk('Gold Weeks', {
             key: 'gold-weeks',
             display: String(d.goldWeeks || 0),
             rawVal: String(d.goldWeeks || 0),
             statClass: 'ach-fx-gold',
             tip: 'Total weeks where the elite weekly training goal was met.'
-        }), mk('Diamond Weeks', d.diamondWeeks, {
+        }), mk('Diamond Weeks', {
             key: 'diamond-weeks',
             display: String(d.diamondWeeks || 0),
             rawVal: String(d.diamondWeeks || 0),
             statClass: 'ach-fx-diamond',
             tip: 'Total weeks where the ultimate weekly training goal was met.'
         })];
-        void consistRows;
         return achBuildSection('Rewards Reaped', rewardRows, 'rewards-reaped', 2);
     }
 }

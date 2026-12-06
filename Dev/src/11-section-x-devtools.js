@@ -1064,7 +1064,7 @@
 
     function buildConsoleOverlay() {
         const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;top:100px;left:260px;background:#1a1a1a;border:1px solid #555;padding:10px;z-index:999999;border-radius:6px;display:none;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);width:280px;';
+        overlay.style.cssText = 'position:fixed;top:100px;left:260px;background:#1a1a1a;border:1px solid #555;padding:10px;z-index:1000006;border-radius:6px;display:none;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);width:280px;';
 
         const closeBtn = document.createElement('button');
         closeBtn.textContent = '✕';
@@ -1140,7 +1140,7 @@
     function buildWidget() {
         const w = document.createElement('div');
         // resize:both gives it a drag corner; the size is kept for the session like the position.
-        w.style.cssText = 'position:fixed;top:40px;left:8px;width:250px;min-width:200px;min-height:120px;background:#222;border:1px solid #555;padding:6px 0 0;z-index:999999;border-radius:5px;display:none;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;resize:both;box-sizing:border-box;';
+        w.style.cssText = 'position:fixed;top:40px;left:8px;width:250px;min-width:200px;min-height:120px;background:#222;border:1px solid #555;padding:6px 0 0;z-index:1000006;border-radius:5px;display:none;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;resize:both;box-sizing:border-box;';
         try {
             const size = JSON.parse(sessionStorage.getItem(SIZE_KEY));
             if (size && size.w > 0 && size.h > 0) {
@@ -1192,7 +1192,7 @@
         const btn = document.createElement('button');
         btn.textContent = 'DEV';
         btn.title = 'Toggle BBGL dev mode';
-        btn.style.cssText = 'position:fixed;top:8px;left:8px;background:#444;color:#fff;border:1px solid #666;padding:4px 8px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:11px;font-weight:bold;z-index:999999;';
+        btn.style.cssText = 'position:fixed;top:8px;left:8px;background:#444;color:#fff;border:1px solid #666;padding:4px 8px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:11px;font-weight:bold;z-index:1000006;';
         btn.onclick = () => setDevMode(!runtime.devMode);
         document.body.appendChild(btn);
         return btn;

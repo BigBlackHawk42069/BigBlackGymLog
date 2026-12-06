@@ -1413,7 +1413,7 @@
     //
     // Ten tiers, indexed 0-9 internally but displayed as 1-10 everywhere the player sees them
     // (achTitleStarHTML(), 06-section-v-logic.js).
-    const STAT_TITLE_THRESHOLDS = [2500, 7500, 15000, 25000, 37500, 52500, 72500, 100000, 135000, 185000];
+    const STAT_TITLE_THRESHOLDS = [2500, 5000, 10000, 17500, 27500, 40000, 60000, 90000, 130000, 180000];
 
     // Shown only while no stat has unlocked a word. One unlock is enough to replace it outright
     // (that stat fills both slots), so it never has to mix with a real word.
@@ -5833,7 +5833,6 @@ ${diamondCSS()}
 
     const CSS_STYLES = `
 
-
                                                 /*============================    ============================*/
                                           /*==================================    ==================================*/
                                       /*======================================    ======================================*/
@@ -5950,27 +5949,20 @@ ${diamondCSS()}
                         border-color: #ddd;
                     }
 
-                    /* Color-variant buttons share one gradient template; each variant
-                       only supplies its palette. --btn-c1/c2/c3 = edge/highlight/body,
-                       *h = hover palette, --btn-ca = active top stop. */
-                    .bbgl-btn-green { --btn-c1: #0e1806; --btn-c2: #3e5e22; --btn-c3: #2b4216; --btn-c1h: #1a2e0b; --btn-c2h: #4f782b; --btn-c3h: #3a591e; --btn-ca: #080f03; }
                     .bbgl-btn-red { --btn-c1: #200505; --btn-c2: #701a1a; --btn-c3: #4f0e0e; --btn-c1h: #360808; --btn-c2h: #942222; --btn-c3h: #6e1313; --btn-ca: #140303; }
                     .bbgl-btn-purple { --btn-c1: #1a0529; --btn-c2: #6a1b9a; --btn-c3: #4a1070; --btn-c1h: #2a0840; --btn-c2h: #8e24aa; --btn-c3h: #6a1b9a; --btn-ca: #0f0318; }
 
-                    .bbgl-btn-green,
                     .bbgl-btn-red,
                     .bbgl-btn-purple {
                         background-image: linear-gradient(var(--btn-c1) 0%, var(--btn-c2) 25%, var(--btn-c3) 60%, var(--btn-c3) 78%, var(--btn-c1) 100%) !important;
                         border-color: var(--btn-c1) !important;
                     }
 
-                    .bbgl-btn-green:hover,
                     .bbgl-btn-red:hover,
                     .bbgl-btn-purple:hover {
                         background-image: linear-gradient(var(--btn-c1h) 0%, var(--btn-c2h) 25%, var(--btn-c3h) 60%, var(--btn-c3h) 78%, var(--btn-c1h) 100%) !important;
                     }
 
-                    .bbgl-btn-green:active,
                     .bbgl-btn-red:active,
                     .bbgl-btn-purple:active {
                         background-image: linear-gradient(var(--btn-ca) 0%, var(--btn-c3) 100%) !important;
@@ -6490,7 +6482,8 @@ ${diamondCSS()}
                            two can't drift: they did, at 10 here against 5 there, which is what left
                            the expanded panel's margins lopsided on narrow viewports. */
                         right: ${LAYOUT.BASE_RIGHT}px;
-                        z-index: 999989;
+                        /* Over Torn's chat bar, whose unread badges poke up into the panel's bottom edge. */
+                        z-index: 1000002;
                         font-family: Arial, sans-serif;
                         display: none;
                         flex-direction: column;
@@ -6666,23 +6659,21 @@ ${diamondCSS()}
                        It pins just below the sticky title/settings bar: --bbgl-page-head-h is that
                        bar's height plus its bottom margin (kept current by trackPageHead()), on top
                        of the bar's own sticky offset. */
-                    #bbgl-panel.bbgl-mode-page #bbgl-top-panel:not(.viewing-library, .viewing-stickers) {
+                    #bbgl-panel.bbgl-mode-page #bbgl-top-panel:not(.viewing-library, .viewing-achievements, .viewing-stickers) {
                         position: sticky;
                         top: calc(var(--bbgl-page-head-top) + var(--bbgl-page-head-h, 0px));
                     }
 
-                    /* The title/settings bar sticks everywhere the top panel (or, on the Sticker
-                       Book, the whole container) does, held --bbgl-page-head-top below the browser
-                       edge so its text isn't touching it. That matches #bbgl-page-container's own
-                       top padding, so the bar pins exactly as the container's top edge reaches the
-                       viewport, and on the Sticker Book (where the container itself sticks at 0) it
-                       sits in its usual spot. z-index 2 lifts it over #bbgl-panel's own z-index:1
+                    /* The title/settings bar sticks everywhere the top panel does, held
+                       --bbgl-page-head-top below the browser edge so its text isn't touching it.
+                       That matches #bbgl-page-container's own top padding, so the bar pins exactly
+                       as the container's top edge reaches the viewport. z-index 2 lifts it over #bbgl-panel's own z-index:1
                        stacking context. In flow it stays transparent over Torn's page. */
                     #bbgl-page-container {
                         --bbgl-page-head-top: 8px;
                     }
 
-                    #bbgl-page-container:not(:has(#bbgl-top-panel.viewing-library)) > .bbgl-native-header {
+                    #bbgl-page-container:not(:has(#bbgl-top-panel:is(.viewing-library, .viewing-achievements, .viewing-stickers))) > .bbgl-native-header {
                         position: sticky;
                         top: var(--bbgl-page-head-top);
                         z-index: 2;
@@ -6697,7 +6688,7 @@ ${diamondCSS()}
                        scrolling content showed between the two. z-index -1 keeps it under the bar's
                        text (the bar's own z-index makes it the stacking context, so it can't drop
                        behind the bar itself). */
-                    #bbgl-page-container:not(:has(#bbgl-top-panel.viewing-library)) > .bbgl-native-header.bbgl-head-stuck::before {
+                    #bbgl-page-container:not(:has(#bbgl-top-panel:is(.viewing-library, .viewing-achievements, .viewing-stickers))) > .bbgl-native-header.bbgl-head-stuck::before {
                         content: "";
                         position: absolute;
                         top: calc(-1 * var(--bbgl-page-head-top));
@@ -6714,16 +6705,6 @@ ${diamondCSS()}
                         height: 1px;
                         margin-bottom: -1px;
                         flex: none;
-                    }
-
-                    /* The Sticker Book is shorter than the page area, so the whole page container -
-                       title/settings bar and panel together - sticks instead, riding down with the
-                       scroll until it meets the bottom of Torn's .content-wrapper. That wrapper is a
-                       stretched flex item of #mainContainer (as tall as the sidebar column), which
-                       is what gives the container room to travel. */
-                    #bbgl-page-container:has(#bbgl-top-panel.viewing-stickers) {
-                        position: sticky;
-                        top: 0;
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-top-panel {
@@ -6818,7 +6799,7 @@ ${diamondCSS()}
                         width: 100% !important;
                     }
 
-                    #bbgl-panel.bbgl-mode-page #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-mode-page :is(#bbgl-achievements-container, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: clamp(19px, calc(28px - 9px * var(--bbgl-page-t)), 28px);
                     }
 
@@ -7113,7 +7094,7 @@ ${diamondCSS()}
                         filter: drop-shadow(0 0 1px rgba(0, 0, 0, .5));
                         /* One over the open level card (.bbgl-level-card-tip), which is added to the
                            body later and would otherwise cover its buttons' tooltips. */
-                        z-index: 1000001;
+                        z-index: 1000005;
                         pointer-events: none;
                         /* Own compositor layer: without it every show/move/hide as the mouse crosses the
                            grid also repainted the panel content under the tooltip's box (scaled
@@ -7147,7 +7128,7 @@ ${diamondCSS()}
                        its box (openLevelCard(), 07-section-vi-ui.js). Same type as #bbgl-tooltip. */
                     .bbgl-level-card-tip {
                         position: fixed;
-                        z-index: 1000000;
+                        z-index: 1000004;
                         display: none;
                         width: 268px;
                         font-family: Arial, sans-serif;
@@ -7167,7 +7148,7 @@ ${diamondCSS()}
                         top: 0;
                         width: 100%;
                         overflow: hidden;
-                        z-index: 999999;
+                        z-index: 1000003;
                         pointer-events: none;
                         display: none;
                     }
@@ -7552,7 +7533,6 @@ ${diamondCSS()}
                         align-self: center;
                     }
 
-
                     /* Title finish progression, Phase 0-9 — dull silver to iridescent diamond.
                        Scoped to the individual WORD, not the whole title: the two slots are chosen
                        independently, so a Phase 1 adjective can sit next to a Phase 8 noun and each
@@ -7684,7 +7664,7 @@ ${diamondCSS()}
                         height: 0;
                         border: 10px solid transparent;
                         pointer-events: none;
-                        z-index: 1000001;
+                        z-index: 1000005;
                     }
 
                     #bbgl-tooltip.pos-top #bbgl-tooltip-arrow {
@@ -8261,9 +8241,13 @@ ${diamondCSS()}
                     }
 
                     #bbgl-top-panel.viewing-achievements,
-                    #bbgl-top-panel.viewing-ledger-stats,
                     #bbgl-top-panel.viewing-library {
                         border-bottom: none !important;
+                    }
+                    /* Transparent, not removed: page 0 keeps its 1px border, and the rail centres in the
+                       border-box, so dropping it would shift the dots 1px between Ledger pages. */
+                    #bbgl-top-panel.viewing-ledger-stats {
+                        border-bottom-color: transparent !important;
                     }
 
                     #bbgl-top-panel.viewing-ledger-stats::after,
@@ -8355,11 +8339,11 @@ ${diamondCSS()}
                        Bumped up from a flat 3px to push content down into the vertical space
                        freed by the pagination dots moving into the toolbar row - compact gets a
                        smaller bump than expanded since it has less room to spare. */
-                    #bbgl-panel.bbgl-expanded #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-expanded :is(#bbgl-achievements-container, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: 18px;
                     }
 
-                    #bbgl-panel.bbgl-compact #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-compact :is(#bbgl-achievements-container, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: 11px;
                     }
 
@@ -8378,9 +8362,8 @@ ${diamondCSS()}
                         padding-right: var(--bbgl-rail-right);
                     }
 
-                    /* Titles owns a three-track edge-to-edge layout; every other achievements page
-                       keeps the small shared inset above. */
-                    #bbgl-achievements-container.bbgl-ach-titles-page {
+                    /* Titles owns a three-track edge-to-edge layout. */
+                    #bbgl-titles-container {
                         padding-left: 0;
                         padding-right: 0;
                         filter: contrast(1.1) saturate(1.08);
@@ -8560,6 +8543,7 @@ ${diamondCSS()}
 
                     #bbgl-graph-container,
                     #bbgl-achievements-container,
+                    #bbgl-titles-container,
                     #bbgl-library-container {
                         display: none;
                         flex: 1;
@@ -8569,7 +8553,7 @@ ${diamondCSS()}
                     }
 
                     .viewing-graph #bbgl-graph-container,
-                    .viewing-achievements #bbgl-achievements-container,
+                    .viewing-achievements #bbgl-titles-container,
                     .viewing-ledger-stats #bbgl-achievements-container,
                     .viewing-library #bbgl-library-container {
                         display: flex;
@@ -8581,11 +8565,11 @@ ${diamondCSS()}
                        height (--bbgl-lib-extra, set by resizeLibraryPanel()) and gives the same amount
                        back as a negative margin, which keeps the page from changing height. The
                        transition only exists while bbgl-lib-anim is on, so mode switches stay instant. */
-                    #bbgl-panel:not(.bbgl-mode-page) #bbgl-top-panel.viewing-library {
+                    #bbgl-panel:not(.bbgl-mode-page) #bbgl-top-panel:is(.viewing-library, .viewing-achievements) {
                         height: 100%;
                     }
 
-                    #bbgl-panel.bbgl-mode-page #bbgl-top-panel.viewing-library {
+                    #bbgl-panel.bbgl-mode-page #bbgl-top-panel:is(.viewing-library, .viewing-achievements) {
                         flex-basis: calc(clamp(180px, calc(180px + 90px * var(--bbgl-page-t)), 270px) + var(--bbgl-lib-extra, 0px));
                         height: calc(clamp(180px, calc(180px + 90px * var(--bbgl-page-t)), 270px) + var(--bbgl-lib-extra, 0px));
                         margin-bottom: calc(-1 * var(--bbgl-lib-extra, 0px));
@@ -9066,7 +9050,6 @@ ${diamondCSS()}
                         display: inline;
                     }
 
-
                     /* Page 2: the non-training books as a plain checklist, two columns filled left to
                        right then top to bottom, every cell an equal share of the height. */
                     .bbgl-lib-grid {
@@ -9309,7 +9292,8 @@ ${diamondCSS()}
                         overflow: hidden;
                     }
 
-                    :is(.viewing-achievements, .viewing-ledger-stats) #bbgl-achievements-container.ledger-content {
+                    .viewing-ledger-stats #bbgl-achievements-container.ledger-content,
+                    .viewing-achievements #bbgl-titles-container {
                         grid-template-columns: unset;
                         grid-template-rows: unset !important;
                         gap: 0;
@@ -9379,7 +9363,7 @@ ${diamondCSS()}
                        itself so the content padding that also reads --bbgl-toolbar-pad is untouched. */
                     @container bbgl-page (max-width:385px) {
                         /* Narrowest page step: a slightly taller plaque; the cluster stacks and emblems follow it. */
-                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-board {
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-titles-board {
                             --bbgl-tb-ph-add: 5px;
                         }
 
@@ -10152,7 +10136,6 @@ ${diamondCSS()}
                         transform: rotateX(4deg) scale(clamp(.886, calc(.98 - .0945 * var(--bbgl-dock-t)), .98)) translateY(-10px);
                     }
 
-
                     .viewer-obj img {
                         width: 100%;
                         height: 100%;
@@ -10341,27 +10324,6 @@ ${diamondCSS()}
                         font-size: clamp(14px, calc(14px + 1px * var(--bbgl-dock-t)), 15px);
                     }
 
-                    #btn-close-viewer {
-                        position: absolute;
-                        top: 5px;
-                        right: 5px;
-                        background: 0 0;
-                        border: 1px solid #555;
-                        color: #888;
-                        font-size: 10px;
-                        padding: 2px 6px;
-                        cursor: pointer;
-                        border-radius: 3px;
-                        pointer-events: auto;
-                        transition: all .2s;
-                    }
-
-                    #btn-close-viewer:hover {
-                        border-color: #fff;
-                        color: #fff;
-                        background: #333;
-                    }
-
                     #bbgl-panel.bbgl-mode-page #bbgl-item-viewer {
                         aspect-ratio: auto;
                     }
@@ -10369,8 +10331,10 @@ ${diamondCSS()}
                     .bbgl-mode-page #bbgl-item-viewer.active {
                         display: flex !important;
                         width: 100% !important;
-                        height: calc(100vh - 420px + 60px * var(--bbgl-page-t));
-                        min-height: clamp(300px, calc(300px + 200px * var(--bbgl-page-t)), 500px);
+                        /* Over the hidden calendar, at its height (--bbgl-cal-h, kept by a
+                           ResizeObserver), so the page keeps the calendar's height. */
+                        height: var(--bbgl-cal-h, clamp(300px, calc(300px + 200px * var(--bbgl-page-t)), 500px));
+                        margin-top: calc(-1 * var(--bbgl-cal-h, 0px));
                         border: none;
                         border-radius: 0 0 5px 5px;
                         box-sizing: border-box;
@@ -10383,13 +10347,6 @@ ${diamondCSS()}
 
                     .bbgl-mode-page .vi-name {
                         font-size: clamp(14px, calc(14px + 2px * var(--bbgl-page-t)), 16px) !important;
-                    }
-
-                    .bbgl-mode-page #btn-close-viewer {
-                        font-size: clamp(9px, calc(9px + 1px * var(--bbgl-page-t)), 10px);
-                        padding: 2px clamp(5px, calc(5px + 1px * var(--bbgl-page-t)), 6px);
-                        top: clamp(4px, calc(4px + 1px * var(--bbgl-page-t)), 5px) !important;
-                        right: clamp(4px, calc(4px + 1px * var(--bbgl-page-t)), 5px) !important;
                     }
 
                     .bbgl-mode-page .viewer-window,
@@ -10639,9 +10596,6 @@ ${diamondCSS()}
                         --hdr-gap: clamp(8px, calc(8px + 3px * var(--bbgl-page-t)), 11px);
                         --row-shift: -6.5px;
                     }
-
-
-
 
 .stats-btn {
                         display: flex;
@@ -11905,9 +11859,7 @@ ${diamondCSS()}
                         font-size: 10.5px !important;
                     }
 
-                    .bbgl-weekly-anchor,
-                    #bbgl-level-track,
-                    #bbgl-gym-level-track {
+                    .bbgl-weekly-anchor {
                         --bbgl-cast-texture: repeating-linear-gradient(112deg, transparent 0 1px, rgba(194,194,194,.1) 1px 1.5px, transparent 1.5px 3px), repeating-linear-gradient(23deg, transparent 0 2px, rgba(12,12,12,.17) 2px 2.6px, transparent 2.6px 4px);
                     }
 
@@ -11990,7 +11942,6 @@ ${diamondCSS()}
                     #bbgl-panel.bbgl-compact .bbgl-weekly-track {
                         height: 12px;
                     }
-
 
                     #bbgl-panel.bbgl-no-animations .bbgl-day-cell.is-viewing :is(.jewel-type-gold .jewel-shine, .jewel-shine-band, .jewel-type-green .jewel-shine, .jewel-type-green .jewel-shine-over, .jewel-type-diamond .jewel-shine, .jewel-type-diamond .jewel-shine-over, .sticker-shine, .sticker-shine-band) {
                         animation: none !important;
@@ -12607,31 +12558,6 @@ ${diamondCSS()}
                     #bbgl-panel.bbgl-no-animations #bbgl-level-fill,
                     #bbgl-panel.bbgl-no-animations #bbgl-level-fill::after { animation: none; }
 
-                    #bbgl-level-track::after,
-                    #bbgl-gym-level-track::after {
-                        content: '';
-                        position: absolute;
-                        inset: 10% 0;
-                        z-index: 6;
-                        pointer-events: none;
-                        background-image: var(--bbgl-cast-texture);
-                        background-position: bottom left;
-                        -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 2.4%, transparent 3.2%, transparent 96.8%, #000 97.6%);
-                        mask-image: linear-gradient(90deg, #000 0%, #000 2.4%, transparent 3.2%, transparent 96.8%, #000 97.6%);
-                    }
-
-                    #bbgl-level-track::before,
-                    #bbgl-gym-level-track::before {
-                        content: '';
-                        position: absolute;
-                        inset: 10% 0;
-                        z-index: 6;
-                        pointer-events: none;
-                        background: linear-gradient(180deg, transparent 76%, rgba(5,5,5,.18) 82%, rgba(5,5,5,.65) 100%);
-                        -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 2.4%, transparent 3.2%, transparent 96.8%, #000 97.6%);
-                        mask-image: linear-gradient(90deg, #000 0%, #000 2.4%, transparent 3.2%, transparent 96.8%, #000 97.6%);
-                    }
-
                     #bbgl-level-fill::after,
                     #bbgl-gym-level-fill::after {
                         content: '';
@@ -12648,10 +12574,6 @@ ${diamondCSS()}
                     @keyframes bbgl-lvl-flash-text {
                         20% { color: #ffffff; text-shadow: 0 0 10px #ffffff, 0 0 20px #ffffff, 0 0 30px #ffffff, 0 0 40px #66ff33, 0 0 60px #66ff33; }
                     }
-
-
-
-
 
                     @keyframes bbgl-lvl-flash-text-white {
                         20% { color: #ffffff; text-shadow: 0 0 10px #ffffff, 0 0 20px #ffffff, 0 0 30px #ffffff, 0 0 40px #cccccc, 0 0 60px #cccccc; }
@@ -12746,12 +12668,9 @@ ${diamondCSS()}
                         animation: bbgl-flag-rise-kf 0.9s ease-out forwards;
                     }
 
-
                     .bbgl-level-up-flash #bbgl-level-num {
                         animation: bbgl-lvl-flash-text 0.8s ease-out;
                     }
-
-
 
                     #bbgl-panel.bbgl-expanded #bbgl-level-container {
                         height: 26px;
@@ -12824,12 +12743,9 @@ ${diamondCSS()}
                         z-index: 3;
                     }
 
-
-
                     .bbgl-level-up-flash #bbgl-gym-level-num {
                         animation: bbgl-lvl-flash-text 0.8s ease-out;
                     }
-
 
                     /* ─── Level Bar — A1 flag: structure ──────────
                        --f-bdr (border), --f-bg-top/--f-bg (background gradient),
@@ -12934,20 +12850,12 @@ ${diamondCSS()}
                         --f-hi: rgba(150, 255, 100, 0.15);
                     }
 
-                    #bbgl-panel[data-atrophy="0"] #bbgl-level-track,
-                    #bbgl-gym-level-container[data-atrophy="0"] #bbgl-gym-level-track {
-                        backdrop-filter: none;
-                        -webkit-backdrop-filter: none;
-                    }
-
                     #bbgl-panel[data-atrophy="0"] #bbgl-level-fill,
                     #bbgl-gym-level-container[data-atrophy="0"] #bbgl-gym-level-fill,
                     #bbgl-panel[data-atrophy="0"] #bbgl-level-fill::before,
                     #bbgl-gym-level-container[data-atrophy="0"] #bbgl-gym-level-fill::before {
                         ${sheenFill(['#0b0f13', '#26323d', '#4e6272', '#8aa3b8', '#c4d6e6'], '236, 244, 250')}
                     }
-
-
 
                     #bbgl-panel[data-atrophy="0"] .bbgl-level-up-flash #bbgl-level-num,
                     #bbgl-gym-level-container[data-atrophy="0"].bbgl-level-up-flash #bbgl-gym-level-num {
@@ -12989,7 +12897,6 @@ ${diamondCSS()}
                     #bbgl-gym-level-container[data-atrophy="2"] #bbgl-gym-level-fill::before {
                         ${sheenFill(['#1a0b01', '#4a2603', '#8a4f08', '#c07210', '#d4841a'], '255, 145, 25', FILL_DIM, 1.5)}
                     }
-
 
                     /* Fully Bricked: Diamond. */
                     #bbgl-panel[data-atrophy="2"][data-level="100"] #bbgl-level-fill.level-full,
@@ -13756,34 +13663,6 @@ ${diamondCSS()}
                         display: flex;
                     }
 
-                    /* Used only by the fetched docs (UserDocs/welcome.html), so a search of src finds no users. */
-                    .bbgl-author-block {
-                        margin: 8px 10px 10px;
-                        padding: 8px 10px;
-                        background: #2a2a2a;
-                        border: 1px solid #3a3a3a;
-                        border-radius: 4px;
-                        font-family: Arial, sans-serif;
-                        font-size: 12px;
-                        color: #aaa;
-                        line-height: 1.6;
-                    }
-
-                    .bbgl-author-block strong {
-                        color: #ddd;
-                        display: block;
-                        margin-bottom: 4px;
-                        font-size: 13px;
-                    }
-
-                    .bbgl-author-block p {
-                        margin: 0 0 6px;
-                    }
-
-                    .bbgl-author-block p:last-child {
-                        margin-bottom: 0;
-                    }
-
                     /* CSP-safe author link (replaces inline onmouseover/onmouseout handlers). */
                     .bbgl-author-link {
                         color: #69f0ae;
@@ -13886,12 +13765,6 @@ ${diamondCSS()}
                         color: #fff;
                         letter-spacing: .4px;
                     }
-                    #bbgl-scan-overlay .bbgl-scan-sub {
-                        font-size: 12px;
-                        line-height: 1.6;
-                        color: #b6b6b6;
-                        max-width: 320px;
-                    }
                     #bbgl-scan-overlay .bbgl-scan-reason {
                         font-size: 12px;
                         font-weight: 700;
@@ -13906,7 +13779,6 @@ ${diamondCSS()}
                         max-width: 320px;
                         line-height: 1.5;
                     }
-                    #bbgl-scan-overlay .bbgl-scan-sub b { color: #ddd; }
                     /* Overlay copy: lead text, an italic note, then the Demo prompt. --scan-scale
                        grows the type with the panel mode (compact < expanded < Gym Log page). */
                     #bbgl-scan-overlay { --scan-scale: 1; }
@@ -14086,7 +13958,6 @@ ${diamondCSS()}
                         width: 100%;
                         height: 100%;
                     }
-
 
                     /* ─── Reward popups ─────────────────────────────────────
                        Two surfaces fed by one queue (RewardsController, 07-section-vi-ui.js): small
@@ -14936,7 +14807,6 @@ ${diamondCSS()}
                         font-size: clamp(8px, calc(8px + 5px * var(--bbgl-page-t)), 13px);
                     }
 
-
                     /* The sole box between the SVG toolbar row and the page content: it holds the
                        injected ach/titles page directly (the old .bbgl-ach-scroll > #bbgl-ach-pages
                        wrappers were folded away — they added nothing but duplicate flex/clip chrome
@@ -14949,7 +14819,8 @@ ${diamondCSS()}
                        padding-top declaration lives here so no mode rule has to restate it (and none
                        has to carry !important to win). Ordinary pages receive a small horizontal
                        inset; Titles opts out so its grid can divide the complete width geometrically. */
-                    #bbgl-achievements-container {
+                    #bbgl-achievements-container,
+                    #bbgl-titles-container {
                         position: relative;
                         min-height: 0;
                         overflow: hidden;
@@ -15095,7 +14966,7 @@ ${diamondCSS()}
                         overflow: visible;
                     }
 
-                    /* Ordinary flow child of #bbgl-achievements-container, like every other ach page
+                    /* Ordinary flow child of #bbgl-titles-container, like every other ach page
                        (the old absolutely-positioned version stayed clipped to half height until a
                        refresh).
 
@@ -15178,7 +15049,7 @@ ${diamondCSS()}
                            the reclaimed room automatically. */
                         --bbgl-t-main-pb: 0px;
                         /* The rank bar's downward position is carried entirely by the container's own
-                           bottom padding (see .viewing-achievements #bbgl-achievements-container —
+                           bottom padding (see .viewing-achievements #bbgl-titles-container —
                            2px): .bbgl-titles-page fills that container's box exactly, so the bar rides
                            this page's bottom edge, which already sits at the container's. -cards-drop
                            is a separate small nudge on just the cards above (via .bbgl-titles-main's
@@ -15443,12 +15314,6 @@ ${diamondCSS()}
                             width: 82.5px;
                         }
 
-                        #bbgl-panel.bbgl-mode-page .bbgl-titles-corner-col {
-                            --bbgl-t-win-pad: 7.75px;
-                            --bbgl-t-win-pad-y: 2.875px;
-                            --bbgl-t-win-radius: 6.625px;
-                        }
-
                     }
 
                     @container bbgl-page (min-width:784px) {
@@ -15493,11 +15358,6 @@ ${diamondCSS()}
 
                         #bbgl-panel.bbgl-mode-page .bbgl-titles-center {
                             width: 114px;
-                        }
-
-                        #bbgl-panel.bbgl-mode-page .bbgl-titles-corner-col {
-                            --bbgl-t-corner-vgap: 2px;
-                            --bbgl-t-win-pad-y: 3.25px;
                         }
 
                     }
@@ -15692,126 +15552,6 @@ ${diamondCSS()}
                         --bbgl-t-win-glow: .65;
                     }
 
-                    /* Stat-card-only mode refinements. Compact gets one small fixed-size step up
-                       without enlarging its identity card. Expanded keeps the synchronized cqi
-                       slopes and maxima above, but its stat cards alone may continue to slightly
-                       smaller floors when the resizable panel drops below the normal 300px width. */
-                    #bbgl-panel.bbgl-compact .bbgl-titles-corner-col {
-                        --bbgl-t-star: 14px;
-                        --bbgl-t-star-cgap: 1.2px;
-                        --bbgl-t-fs-block-label: 8.5px;
-                        --bbgl-t-label-clear: calc(var(--bbgl-t-fs-block-label) * .6 + 2px + 2.5px);
-                        --bbgl-t-win-pad: 3.25px;
-                        --bbgl-t-win-pad-y: 4px;
-                        --bbgl-t-win-radius: 5.5px;
-                    }
-
-                    /* Every endpoint here is unchanged; what changed is WHEN they travel. These were
-                       raw cqi, so a stat card started shrinking on the first pixel of narrowing — at
-                       the same time as the space around it, rather than after it. On -cards they
-                       hold their full size while the grid's fr tracks close, then run to the same
-                       floors they always had over what is left of the range. */
-                    #bbgl-panel.bbgl-expanded .bbgl-titles-corner-col {
-                        --bbgl-t-star: clamp(14px, calc(14px + 11px * var(--bbgl-t-cards)), 25px);
-                        --bbgl-t-star-cgap: clamp(1.5px, calc(1.5px + 1.5px * var(--bbgl-t-cards)), 3px);
-                        --bbgl-t-fs-block-label: clamp(8.5px, calc(8.5px + 3px * var(--bbgl-t-cards)), 11.5px);
-                        --bbgl-t-label-clear: calc(var(--bbgl-t-fs-block-label) * .6 + 2px + 2.5px);
-                        --bbgl-t-win-pad: clamp(3.25px, calc(3.25px + 2.75px * var(--bbgl-t-cards)), 6px);
-                        --bbgl-t-win-pad-y: clamp(1.8px, calc(1.8px + 1.2px * var(--bbgl-t-cards)), 3px);
-                        --bbgl-t-win-radius: clamp(4.5px, calc(4.5px + 3.5px * var(--bbgl-t-cards)), 8px);
-                    }
-
-                    /* Everything but the rank track: three columns (str+spd left, identity card
-                       middle, def+dex right). The two side columns are equal (minmax(0,1fr)) and
-                       centre their own card; the middle column is 'auto' — sized to the identity
-                       card's own intrinsic width rather than forced into an equal third, since a
-                       side column's card can change size and just stays centred in its own equal
-                       half with no retuning needed.
-
-                       An 'auto' middle track only sizes to content that's actually IN FLOW — the
-                       dual-sign assembly stays a normal grid item; only the player name above it
-                       may overhang without affecting width.
-
-                       Not centred vertically as a whole grid, on request: the rank track below is a
-                       sibling, not a grid row, so its height never skews where "vertical centre"
-                       would land for the cards above it. The corner columns contribute their
-                       intrinsic two-card stack height to the single centred grid row; the identity
-                       card stretches through that same row, so its frame shares the stack's exact
-                       top and bottom edges. */
-                    .bbgl-titles-main {
-                        position: relative;
-                        top: var(--bbgl-t-main-shift-y, 0px);
-                        display: grid;
-                        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-                        align-items: stretch;
-                        align-content: center;
-                        /* Drops the cards (stat columns and identity card alike) without touching
-                           the rank bar below, which is this element's sibling and stays pinned to
-                           the bottom edge on its own, independent of this margin.
-
-                           margin, not padding, specifically so this can go NEGATIVE and pull the
-                           cards up as well as push them down: a negative padding is invalid CSS
-                           and would be dropped silently, leaving the knob dead in one direction
-                           with no error to explain why. */
-                        margin-top: var(--bbgl-t-cards-drop, 0px);
-                        padding-bottom: var(--bbgl-t-main-pb);
-                        flex: 1 1 auto;
-                        width: 100%;
-                        min-width: 0;
-                        min-height: 0;
-                        /* Load-bearing next to width:100%. There is no universal box-sizing reset in
-                           this file, so without this any horizontal padding lands OUTSIDE the 100%:
-                           the box becomes wider than its parent, overflows to the right, and its
-                           content box — everything the grid centres against — ends up offset by half
-                           that overflow, which reads as the whole card row sitting off-centre. */
-                        box-sizing: border-box;
-                    }
-
-                    /* Explicit placement rather than DOM-order auto-flow, purely for clarity/safety
-                       here — all three children are in-flow now, so auto-flow would in fact land them
-                       in the right columns on its own, but pinning it explicitly means a future
-                       markup reorder can't silently scramble the layout. */
-                    .bbgl-titles-corner-col:first-child {
-                        grid-column: 1;
-                        justify-self: center;
-                    }
-
-                    .bbgl-titles-corner-col:last-child {
-                        grid-column: 3;
-                        justify-self: center;
-                    }
-
-                    /* Expanded pins its stat cards to the corners rather than centring them as a
-                       pair. Stretching the column to the row gives space-between something to
-                       distribute, so the top card holds the top edge and the bottom card holds the
-                       bottom edge — as the cards shrink they stay put and the space OPENS BETWEEN
-                       them, instead of the pair collapsing toward its own middle and leaving the
-                       corners empty.
-
-                       That also means the vertical compensation is structural here: the gap between
-                       the two cards is simply whatever the shrinking left over, so nothing has to
-                       compute it. --bbgl-t-corner-vgap keeps acting as the floor under it. Both
-                       columns and the identity card are align-self:stretch on the same row, so all
-                       three share one top and bottom edge. */
-                    #bbgl-panel.bbgl-expanded .bbgl-titles-corner-col {
-                        align-self: stretch;
-                        justify-content: space-between;
-                    }
-
-                    /* One intrinsic stat stack. Its two cards and responsive gap establish the grid
-                       row's height; the centre billboard then stretches to exactly that measurement.
-                       -corner-shift-y moves the completed stack without changing that geometry. */
-                    .bbgl-titles-corner-col {
-                        display: flex;
-                        flex-direction: column;
-                        justify-content: center;
-                        gap: var(--bbgl-t-corner-vgap);
-                        flex: 0 0 auto;
-                        min-width: 0;
-                        align-self: center;
-                        transform: translateY(calc(var(--bbgl-t-corner-shift-y) - var(--bbgl-t-cards-lift)));
-                    }
-
                     /* ─── Identity block ─────────────────────────────────────────────
                        A normal in-flow grid item — has to be, so .bbgl-titles-main's 'auto' middle
                        column can size itself off this card's own intrinsic width (out-of-flow items
@@ -15868,25 +15608,6 @@ ${diamondCSS()}
                        the two places the width can come from. */
                     #bbgl-panel.bbgl-expanded .bbgl-titles-center {
                         width: clamp(92px, calc(92px + 28px * var(--bbgl-t-cards)), 120px);
-                    }
-
-                    /* The row is stated as a share of the board's box rather than left to the stat
-                       stacks' intrinsic height, so the identity card reaches into the space below it
-                       and — since this mode's box height does not move — keeps that height as the
-                       browser narrows. align-content:center on the base rule centres the row.
-
-                       The two gap reservations are what stop the stat cards ever touching the wall
-                       or the centre card. Both come out of the grid's width BEFORE the fr tracks are
-                       sized, so they are not slack and cannot be consumed no matter how far the
-                       panel narrows: column-gap holds the card off the centre, padding-inline holds
-                       it off the wall, and the column's own justify-self:center keeps whatever
-                       remains split evenly between the two. Taking them off the tracks also brings
-                       the width at which a track meets its column further out, which is exactly
-                       where -cards is set to start shrinking. */
-                    #bbgl-panel.bbgl-expanded .bbgl-titles-main {
-                        grid-template-rows: var(--bbgl-t-board-h, 88%);
-                        column-gap: calc(var(--bbgl-t-corner-hgap) * (1 - var(--bbgl-t-cards)));
-                        padding-inline: calc(var(--bbgl-t-corner-hgap) * 2 * (1 - var(--bbgl-t-cards)));
                     }
 
                     #bbgl-panel.bbgl-compact .bbgl-titles-center {
@@ -15959,8 +15680,6 @@ ${diamondCSS()}
                         box-sizing: border-box;
                     }
 
-
-
                     .bbgl-title-card-rank {
                         position: relative;
                         z-index: 3;
@@ -16014,7 +15733,6 @@ ${diamondCSS()}
                         margin: -1px 0;
                         pointer-events: none;
                     }
-
 
                     .bbgl-title-card-title-label {
                         position: static;
@@ -16563,7 +16281,6 @@ ${diamondCSS()}
                         }
                     }
 
-
                     /* Locked bar segments use a dim engraved glyph. The off-bar capstone is the one
                        exception: its gray name stays visible so the final destination is explicit. */
                     .bbgl-rank-title.is-locked {
@@ -16624,6 +16341,61 @@ ${diamondCSS()}
 
                     /* Intentionally just readable text: no metal clipping, outline, extrusion or
                        glow. A single soft dark shadow keeps the light figure clear of the panel. */
+                    /* The level as a small capsule hanging just under the groove at --rank-fill-pct. */
+                    #bbgl-titles-container .bbgl-rank-knob {
+                        top: calc(50% + var(--bbgl-t-bar-h) / 2 + var(--bbgl-t-slider-gap, 2px) + 1px);
+                        padding: 1px calc(var(--bbgl-t-knob-fs) * .45);
+                        transform: translateX(-50%);
+                        border: 1px solid #bb85e5;
+                        border-radius: 999px;
+                        background: linear-gradient(180deg, #2a2b31, #15161a);
+                        box-shadow: 0 0 0 2px rgba(17, 18, 22, .9), 0 1px 3px rgba(0, 0, 0, .6);
+                    }
+
+                    #bbgl-titles-container .bbgl-rank-knob::before {
+                        content: none;
+                    }
+
+                    /* The level knob's text follows the titles page's width (cqi), so the pill keeps
+                       its proportions across modes and widths: 12px at expanded's usual width, 14px
+                       at page mode's widest. Its padding and the digits' lift are in the same units,
+                       so the number stays centred at every size (the digits' ink sits .04em low in a
+                       line-height-1 box). */
+                    #bbgl-panel #bbgl-titles-container .bbgl-rank-track .bbgl-rank-knob {
+                        --bbgl-t-knob-fs: clamp(8.5px, 1.3cqi + 4.7px, 14px);
+                        padding: calc(var(--bbgl-t-knob-fs) * .12) calc(var(--bbgl-t-knob-fs) * .45);
+                    }
+
+                    #bbgl-panel #bbgl-titles-container .bbgl-rank-track .bbgl-rank-knob-lv {
+                        transform: translateY(calc(var(--bbgl-t-knob-fs) * -.04));
+                    }
+
+                    @container bbgl-page (min-width: 784px) {
+                        /* The whole bar rests 10px higher, into the empty space under the cards; the
+                           names may reach the same 10px above the track, so its row (and the board
+                           above) keeps its height. */
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container > .bbgl-titles-page.bbgl-titles-page {
+                            --bbgl-t-rank-floor: 18px;
+                            --bbgl-t-rank-name-ceil: -10px;
+                        }
+                    }
+
+                    /* The same lift, smaller: compact by 5px (off its 4px floor) so the knob clears
+                       the panel floor, and expanded by 4px (off 8px). */
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container > .bbgl-titles-page.bbgl-titles-page {
+                        --bbgl-t-rank-floor: 9px;
+                        --bbgl-t-rank-name-ceil: -5px;
+                    }
+
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container > .bbgl-titles-page.bbgl-titles-page {
+                        --bbgl-t-rank-floor: 12px;
+                        --bbgl-t-rank-name-ceil: -4px;
+                    }
+
+                    #bbgl-titles-container .bbgl-rank-knob-lv {
+                        transform: none;
+                    }
+
                     .bbgl-rank-knob-lv {
                         position: static;
                         display: block;
@@ -16674,92 +16446,6 @@ ${diamondCSS()}
                         line-height: 1.55;
                     }
 
-                    /* One block per stat: name on top, its own row of tier stars below.
-                       Deliberately NOT a container: inline-size containment computes width without
-                       looking at contents, so it would report 0 contribution to its parent column,
-                       collapsing it. Sizing measures against .bbgl-titles-page instead — the page's
-                       width is set by the panel, independent of this layout, so there's no
-                       circularity. --bbgl-t-win-color feeds the glowing "window" chrome, set per
-                       stat below. position:relative anchors the SVG frame and the stat-name label
-                       straddling the top border.
-
-                       margin-top reserves room for that label: it's absolutely positioned straddling
-                       the block's own top edge, so the column has no idea it exists and would
-                       otherwise let the label collide with whatever's above. Derived from the
-                       label's own font size so retuning it keeps the clearance correct on its own. */
-                    .bbgl-title-block {
-                        position: relative;
-                        margin-top: var(--bbgl-t-label-clear);
-                        display: flex;
-                        flex-direction: column;
-                        align-items: center;
-                        justify-content: center;
-                        gap: var(--bbgl-t-block-gap);
-                        min-width: 0;
-                    }
-
-                    /* Per-stat colour, plus a deliberately non-round hum period each so the four
-                       tubes never pulse in unison — real neon in a row never does. */
-                    .bbgl-title-block.ach-stat-str { --bbgl-t-win-color: #3264c6; --bbgl-t-win-hum: 7.3s; }
-                    .bbgl-title-block.ach-stat-def { --bbgl-t-win-color: #dc3912; --bbgl-t-win-hum: 8.9s; }
-                    .bbgl-title-block.ach-stat-spd { --bbgl-t-win-color: #ff9900; --bbgl-t-win-hum: 6.7s; }
-                    .bbgl-title-block.ach-stat-dex { --bbgl-t-win-color: #109618; --bbgl-t-win-hum: 9.7s; }
-
-                    /* ─── Stat-block neon windows ───────────────────────────────────────
-                       Each stat block uses a neon tube bent around its two star rows, with curved
-                       corners rather than a notched HUD look.
-
-                       The frame/glow are drawn by ::before and the interior texture by ::after,
-                       neither on the element itself — 'filter' applies to an element's whole
-                       rendered subtree, so a drop-shadow directly on the block would re-glow every
-                       star and letter inside it. Confining the filter to a childless pseudo keeps
-                       the glow on the tube and off the contents; both pseudos sit at z-index:-1 so
-                       they paint behind the content.
-
-                       The panel's ambient CRT texture (scanlines/vignette, glass glare) already
-                       sits behind this content, so it reads through the window's open interior for
-                       free — ::after adds only a second TINTED layer confined to this window: same
-                       cadence, recoloured, with a radial bleed brightest at the rim, reading as
-                       "this patch of glass is lit by this colour" rather than a second card stacked
-                       on top.
-
-                       Reads as neon rather than a coloured border for two reasons: the LINE is
-                       near-white with only a tint of the stat colour, the COLOUR lives in the glow
-                       around it (real tubes are white-hot at the core); and the glow is three
-                       stacked drop-shadows (tight core -> mid bloom -> wide haze) rather than one
-                       blur, since a single blur reads as smudged where a falloff reads as lit. */
-                    .bbgl-title-block {
-                        padding: var(--bbgl-t-win-pad);
-                        box-sizing: border-box;
-                        border-radius: var(--bbgl-t-win-radius);
-                    }
-
-                    /* Stat blocks only (not the identity card) tighten up top/bottom beyond the
-                       shared padding above — the card's own line-stack has no similar slack to
-                       reclaim, but each block was leaving visible dead space above/below its two
-                       star rows. Declared after the shared rule so it wins on just these two
-                       sides; horizontal padding (and everything about the card) is untouched. */
-                    .bbgl-title-block {
-                        padding-top: var(--bbgl-t-win-pad-y);
-                        padding-bottom: var(--bbgl-t-win-pad-y);
-                    }
-
-                    /* The lit glass inside it. inset:1px keeps the texture off the tube's own line so
-                       the two don't blur into each other at small sizes. */
-                    .bbgl-title-block::after {
-                        content: '';
-                        position: absolute;
-                        inset: 1px;
-                        z-index: -1;
-                        border-radius: inherit;
-                        pointer-events: none;
-                        background:
-                            radial-gradient(ellipse 118% 118% at 50% 50%, transparent 34%, color-mix(in srgb, var(--bbgl-t-win-color) 13%, transparent) 100%),
-                            repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--bbgl-t-win-color) 9%, transparent) 2px 4px);
-                        -webkit-mask-image: radial-gradient(ellipse 130% 130% at 50% 50%, rgba(0, 0, 0, .25) 20%, #000 100%);
-                        mask-image: radial-gradient(ellipse 130% 130% at 50% 50%, rgba(0, 0, 0, .25) 20%, #000 100%);
-                    }
-
                     /* Mains hum — a slow, shallow breath on the tube only (the texture underneath
                        holds steady). Amplitude is deliberately small: five of these are on screen at
                        once, and anything more visible would fight the rank bar's shine sweep and the
@@ -16773,47 +16459,6 @@ ${diamondCSS()}
                         animation: none;
                     }
 
-                    /* ─── Stat-name label ────────────────────────────────────────────
-                       Straddles the block's own top border line directly — no plate, no wires. The
-                       outline (.bbgl-plate-neon) leaves a notch in its top edge for this label, so the
-                       tube reads as terminating right into the letters rather than running behind/through them —
-                       replaces the old hanging-plate sign, which was a deliberately opposite,
-                       occluding read next to an open frame; this instead reads as ONE continuous
-                       neon object, tube and text alike, cursive text being the natural "handwritten
-                       in light" analogue of a bent glass tube. translate(-50%,-50%) centres the
-                       label on the same y=0 line the frame's gap sits on, then the extra -2.5px
-                       lifts it very slightly further up off that line — a small deliberate offset
-                       (not derived from font-size) so a bit more of the glyphs sit above the block's
-                       box than below, rather than an exact half/half split. --bbgl-t-label-clear
-                       below adds the same 2.5px to its own reservation so the lift doesn't eat into
-                       the clearance it was accounting for. */
-                    .bbgl-title-block-label {
-                        position: absolute;
-                        top: 0;
-                        left: 50%;
-                        transform: translate(-50%, calc(-50% - 2.5px));
-                        color: color-mix(in srgb, var(--bbgl-t-win-color) 38%, #fff);
-                        text-shadow:
-                            0 0 1px color-mix(in srgb, var(--bbgl-t-win-color) 55%, #fff),
-                            0 0 calc(4px * var(--bbgl-t-win-glow)) color-mix(in srgb, var(--bbgl-t-win-color) 75%, transparent);
-                        /* Dancing Script (bold, loaded via the fonts link in injectStyles()) is a
-                           real connected script drawn to stay legible at small sizes — unlike a
-                           system script font (Segoe Script/Brush Script MT, now just the fallback
-                           chain for the instant before the webfont loads), it doesn't thin out into
-                           illegible hairlines at 8-12px, which is what "neon tube lettering" needs
-                           to actually read at this scale. No text-transform/letter-spacing here (the
-                           old plate had both) — forcing uppercase/tracking on a script face breaks
-                           its letter joins and reads as broken caps rather than stylish;
-                           achStatFull() already returns mixed-case text ("Strength" etc.), so this
-                           needed no JS-side change either. */
-                        font-family: 'Dancing Script', 'Segoe Script', 'Brush Script MT', cursive;
-                        font-size: var(--bbgl-t-fs-block-label);
-                        font-weight: 700;
-                        line-height: 1;
-                        text-align: center;
-                        white-space: nowrap;
-                    }
-
                     /* Two rows of 5 — stacked and centred. Flex (not grid) because a grid's column
                        tracks add nothing here: both rows have the same star count, so a plain
                        centred flex column is simpler than a grid for no loss of alignment. */
@@ -16823,18 +16468,6 @@ ${diamondCSS()}
                         align-items: center;
                         row-gap: var(--bbgl-t-star-rgap);
                         min-width: 0;
-                    }
-
-                    .bbgl-title-star-row {
-                        display: flex;
-                        column-gap: var(--bbgl-t-star-cgap);
-                    }
-
-                    /* Keep the two rows in normal flow. The old negative margin closed the crown
-                       artwork's optical air, but it also overlapped the square interaction boxes
-                       between rows, making the shared edge target whichever row painted last. */
-                    .bbgl-title-star-row + .bbgl-title-star-row {
-                        margin-top: 0;
                     }
 
                     /* Explicitly sized off --bbgl-t-star rather than stretching to fill a track —
@@ -16863,111 +16496,8 @@ ${diamondCSS()}
                         overflow: hidden;
                     }
 
-                    /* -base and -fill are two copies of the SAME crown outline (ICONS.TITLE_CROWN),
-                       stacked exactly on top of one another. -base is a dim grey outline, always
-                       fully drawn regardless of lock state — the "track" the trace fills against.
-                       -fill is the bright stat-coloured trace: stroke-dasharray'd to the crown
-                       outline's own real length, then revealed counterclockwise from the crown's
-                       top spike via --star-fill, a bare 0-1 fraction stamped inline per star (see
-                       achTitleStarHTML, 06-section-v-logic.js) reflecting E banked toward that tier
-                       — 0 for untouched locked tiers, a growing fraction as E is spent toward the
-                       very next locked one, 1 for unlocked tiers. Same partial-progress mechanic as
-                       the old clip-path fill, just an outline sweep instead of a bottom-up reveal.
-                       Sized to 96% of the cell (not the full 100%) — just enough margin left for
-                       the glow to render before the cell's own overflow:hidden clips it, no more.
-                       Both sides are the same 96% and the icon renders completely undistorted — no
-                       preserveAspectRatio="none" stretch. Width is still the binding dimension
-                       under default "meet" scaling (the crown's viewBox, 307x217, is a little
-                       wider than tall), so the crown doesn't fill the full 96% height — that's
-                       deliberate margin, not a bug. */
-                    
-                    .bbgl-title-star-fill {
-                        position: absolute;
-                        inset: 0;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        pointer-events: none;
-                    }
-
-                    
-                    .bbgl-title-star-fill svg {
-                        width: 96%;
-                        height: 96%;
-                        display: block;
-                        overflow: visible;
-                    }
-
-                    /* Stat-coloured neon trace, deliberately the SAME recipe as the window-frame
-                       tube around the enclosing .bbgl-title-block (see .bbgl-title-block::before
-                       below) rather than a scaled-down variant — same line-colour formula (a 42%
-                       mix of --bbgl-t-win-color into near-white, not a flat stat colour) and the
-                       same 3-stack drop-shadow px values (1 / 4*glow / 11*glow), also threaded
-                       through the same --bbgl-t-win-glow per-mode dimming knob. Line WIDTH still
-                       has to be its own thing (see stroke-width below) since the border is a flat
-                       1px and this needs to scale with --bbgl-t-star across modes: 415.73 is
-                       targetOnscreenPx (1.3) * viewBoxWidth (307) / .96, countering the viewBox's own
-                       scaling (vector-effect:non-scaling-stroke would break stroke-dashoffset here).
-                       Re-derive it if the svg's 96% size or the icon's viewBox width changes. */
-                    .bbgl-title-star-fill svg path {
-                        stroke: color-mix(in srgb, var(--bbgl-t-win-color, #ffcc44) 42%, rgba(255, 255, 255, .92));
-                        stroke-width: calc(415.73px / var(--bbgl-t-star));
-                        /* 980.10 is the crown outline's own real length (numerically integrated
-                           over its Bezier segments, in the same user units as the viewBox — re-measure
-                           this if ICONS.TITLE_CROWN's path data ever changes again) — dashing against
-                           the path's real length instead of a pathLength-normalised 0-1 fraction is
-                           what keeps this working with vector-effect dropped (see ICONS.TITLE_CROWN
-                           above). --star-fill is a bare 0-1 fraction stamped inline per star
-                           (achTitleStarHTML, 06-section-v-logic.js). */
-                        stroke-dasharray: 980.10;
-                        stroke-dashoffset: calc(980.10 * (1 - var(--star-fill, 0)));
-                        transition: stroke-dashoffset .5s ease;
-                        filter:
-                            drop-shadow(0 0 1px color-mix(in srgb, var(--bbgl-t-win-color, #ffcc44) 55%, #fff))
-                            drop-shadow(0 0 calc(4px * var(--bbgl-t-win-glow, 1)) color-mix(in srgb, var(--bbgl-t-win-color, #ffcc44) 55%, transparent))
-                            drop-shadow(0 0 calc(11px * var(--bbgl-t-win-glow, 1)) color-mix(in srgb, var(--bbgl-t-win-color, #ffcc44) 26%, transparent));
-                    }
-
-                    #bbgl-panel.bbgl-no-animations .bbgl-title-star-fill svg path {
-                        transition: none;
-                    }
-
                     .bbgl-title-star.is-unlocked {
                         cursor: pointer;
-                    }
-
-
-                    body:not(.is-touch-device) .bbgl-title-star.is-unlocked:hover .bbgl-title-star-fill svg path {
-                        filter:
-                            drop-shadow(0 0 1px color-mix(in srgb, var(--bbgl-t-win-color, #ffcc44) 55%, #fff))
-                            drop-shadow(0 0 calc(4px * var(--bbgl-t-win-glow, 1)) color-mix(in srgb, var(--bbgl-t-win-color, #ffcc44) 55%, transparent))
-                            drop-shadow(0 0 calc(11px * var(--bbgl-t-win-glow, 1)) color-mix(in srgb, var(--bbgl-t-win-color, #ffcc44) 26%, transparent))
-                            drop-shadow(0 0 1px rgba(255, 255, 255, .6));
-                    }
-
-                    /* Equipped stars — currently supplying a word in the composed title. The
-                       OUTLINE stays the block's own stat colour (unchanged from an ordinary
-                       unlocked star); only the crown's interior gets a translucent purple wash, so
-                       equip status reads as "this crown is lit from the inside" rather than
-                       recolouring the neon itself. is-secondary is the FIRST word (the adjective)
-                       and also what a half-finished pick wears while it waits for its second click;
-                       is-primary is the second word (the noun); is-both blends both. These stars
-                       are always .is-unlocked (only unlocked stars are clickable), so the fill is
-                       static — it never needs to interact with the trace/dashoffset animation. */
-                    .bbgl-title-star.is-primary .bbgl-title-star-fill svg path {
-                        fill: color-mix(in srgb, #a855f7 55%, transparent);
-                    }
-
-                    .bbgl-title-star.is-secondary .bbgl-title-star-fill svg path {
-                        fill: color-mix(in srgb, #d8b4fe 55%, transparent);
-                    }
-
-                    .bbgl-title-star.is-both .bbgl-title-star-fill svg path {
-                        fill: color-mix(in srgb, #c084fc 55%, transparent);
-                    }
-
-                    .bbgl-titles-main {
-                        isolation: isolate;
                     }
 
                     #bbgl-panel .bbgl-titles-page {
@@ -16980,7 +16510,7 @@ ${diamondCSS()}
                         gap: 3px;
                     }
 
-                    #bbgl-panel #bbgl-achievements-container.bbgl-ach-titles-page {
+                    #bbgl-panel #bbgl-titles-container {
                         position: absolute;
                         top: var(--bbgl-t-toolbar-bottom, var(--bbgl-toolbar-h));
                         bottom: 0;
@@ -16991,7 +16521,7 @@ ${diamondCSS()}
                     }
 
                     /* Page mode keeps its 2px floor inset; the other modes give it to the rank bar. */
-                    #bbgl-panel.bbgl-mode-page #bbgl-achievements-container.bbgl-ach-titles-page {
+                    #bbgl-panel.bbgl-mode-page #bbgl-titles-container {
                         padding-bottom: 2px;
                     }
 
@@ -17008,7 +16538,9 @@ ${diamondCSS()}
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-titles-page {
-                        --bbgl-t-rank-floor: 12px;
+                        /* 4px under the 12px it had with the smaller knob, which the bigger knob
+                           (16px tall, not 12) takes back, so the bar stays put. */
+                        --bbgl-t-rank-floor: 8px;
                         /* Names reach up to 3px under the lowest cluster or plaque (layoutRankBarCenter()),
                            whatever height the panel is, capped by --bbgl-t-rank-name-max. */
                         --bbgl-t-rank-name-card-gap: 3px;
@@ -17033,103 +16565,8 @@ ${diamondCSS()}
                         min-height: 0;
                     }
 
-                    #bbgl-panel .bbgl-titles-board .bbgl-titles-main {
-                        --bbgl-t-min-card-gap: 6px;
-                        --bbgl-t-center-min: 80px;
-                        position: absolute;
-                        inset: 0;
-                        top: 0;
-                        height: 100%;
-                        margin: 0;
-                        padding: 0 calc(var(--bbgl-t-min-card-gap) + 1px);
-                        grid-template-columns: minmax(0, 1fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), 1fr) minmax(0, 1fr);
-                        column-gap: calc(var(--bbgl-t-min-card-gap) + 3px);
-                        grid-template-rows: 100%;
-                        transform: none;
-                    }
-
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-center {
-                        margin: 0;
-                        transform: none;
-                        height: calc(100% - var(--bbgl-title-height-trim, 0px));
-                        align-self: center;
-                        width: max(var(--bbgl-t-center-min), min(calc(100% / 1.16505), var(--bbgl-title-max-width, 132px)));
-                    }
-
-                    /* The plaque's column is 30% of the row plus a fixed 26px: about the old even third at
-                       full width, and a slowly growing share as the panel narrows (about 36% at 420px),
-                       so the stat clusters shrink a little faster than the plaque. */
-                    #bbgl-panel.bbgl-expanded .bbgl-titles-board .bbgl-titles-main {
-                        --bbgl-t-center-min: 88px;
-                        padding-inline: calc(var(--bbgl-t-min-card-gap) + 1px);
-                        column-gap: calc(var(--bbgl-t-min-card-gap) + 3px);
-                        grid-template-columns: minmax(0, 1fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), calc(30% + 26px)) minmax(0, 1fr);
-                    }
-
-                    #bbgl-panel.bbgl-mode-page .bbgl-titles-board .bbgl-titles-main {
-                        --bbgl-t-center-min: 88px;
-                    }
-
-                    #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-center {
-                        width: max(var(--bbgl-t-center-min), min(calc(100% / 1.16505), var(--bbgl-title-max-width, 132px)));
-                        height: calc(100% - var(--bbgl-title-height-trim, 0px));
-                        align-self: center;
-                    }
-
                     #bbgl-panel.bbgl-expanded .bbgl-titles-page {
                         margin-inline: 8px;
-                    }
-
-                    /* The two stat cards still hug the top and bottom corners, but not flush: the
-                       column is a five-row grid (edge spacer, card, middle spacer, card, edge spacer)
-                       and the space the cards leave over is shared out by fr. Each edge takes
-                       --bbgl-t-corner-edge of it against the middle's 1, so the cards step in toward
-                       the plaque's vertical centre by the same proportion in every mode, without
-                       changing size (the star size is set from the row height and column width in
-                       layoutTitleBlockFrames(), 07-section-vi-ui.js, not from where the cards sit).
-                       0fr restores the old flush space-between; larger values pull them further in.
-                       The middle keeps the old 3px floor between the cards. fr rows cannot go
-                       negative, so a short panel collapses the spacers rather than overflowing. */
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-corner-col {
-                        --bbgl-t-emblem-scale: 1.12;
-                        --bbgl-t-corner-edge: .25fr;
-                        height: calc(100% - var(--bbgl-title-height-trim, 0px));
-                        align-self: center;
-                        margin: 0;
-                        padding: 0;
-                        transform: none;
-                        width: 100%;
-                        display: grid;
-                        grid-template-rows: var(--bbgl-t-corner-edge) auto minmax(3px, 1fr) auto var(--bbgl-t-corner-edge);
-                        grid-template-columns: minmax(0, 1fr);
-                        justify-items: center;
-                        gap: 0;
-                    }
-
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-corner-col::before,
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-corner-col::after {
-                        content: '';
-                    }
-
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-corner-col::before {
-                        grid-row: 1;
-                    }
-
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-corner-col > .bbgl-title-block:first-child {
-                        grid-row: 2;
-                    }
-
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-corner-col > .bbgl-title-block:last-child {
-                        grid-row: 4;
-                    }
-
-                    #bbgl-panel .bbgl-titles-main .bbgl-titles-corner-col::after {
-                        grid-row: 5;
-                    }
-
-                    #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-corner-col {
-                        height: calc(100% - var(--bbgl-title-height-trim, 0px));
-                        align-self: center;
                     }
 
                     #bbgl-panel .bbgl-rank-scale {
@@ -17140,10 +16577,6 @@ ${diamondCSS()}
                     #bbgl-panel .bbgl-rank-track {
                         min-height: 0;
                         align-items: stretch;
-                    }
-
-                    #bbgl-panel.bbgl-expanded .bbgl-titles-main {
-                        grid-template-rows: 94%;
                     }
 
                     .bbgl-rank-line {
@@ -17228,66 +16661,6 @@ ${diamondCSS()}
                         content: none;
                     }
 
-                    /* The level rides the groove as a slider thumb: a small pill centred on the line
-                       at --rank-fill-pct, sized from the numeral so it stays readable where the groove
-                       is a hairline. The purple live tick rises out of its top. */
-                    .bbgl-rank-knob {
-                        top: 50%;
-                        padding: 1px calc(var(--bbgl-t-knob-fs) * .45);
-                        transform: translate(-50%, -50%);
-                        border: 1px solid #bb85e5;
-                        border-radius: 999px;
-                        background: linear-gradient(180deg, #2a2b31, #15161a);
-                        box-shadow: 0 0 0 2px rgba(17, 18, 22, .9), 0 1px 3px rgba(0, 0, 0, .6);
-                    }
-
-                    .bbgl-rank-knob::before {
-                        content: none;
-                    }
-
-                    .bbgl-rank-knob-lv {
-                        transform: none;
-                    }
-
-                    #bbgl-panel .bbgl-titles-corner-col {
-                        align-self: stretch;
-                        justify-content: center;
-                        margin-top: var(--bbgl-t-stack-frame-offset);
-                        gap: 2px;
-                        padding-block: 3px;
-                        box-sizing: border-box;
-                    }
-
-                    .bbgl-title-block {
-                        margin-top: 0;
-                        padding: var(--bbgl-stat-padding-y, 0px) 0;
-                        padding-bottom: calc(var(--bbgl-stat-padding-y, 0px) + 2px);
-                        gap: 0;
-                        isolation: isolate;
-                    }
-
-                    .bbgl-title-block::before {
-                        content: '';
-                        position: absolute;
-                        top: -3px;
-                        bottom: 0;
-                        left: -3px;
-                        right: -3px;
-                        z-index: -1;
-                        pointer-events: none;
-                        border-radius: 4px;
-                        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M4 16H23C27 16 27 2 34 2H66C73 2 73 16 77 16H96Q100 16 100 22V94Q100 100 96 100H4Q0 100 0 94V22Q0 16 4 16Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-                        background:
-                            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q0 16 4 16H23C27 16 27 2 34 2H66C73 2 73 16 77 16H96Q100 16 100 22' fill='none' stroke='%23c4cdd1' stroke-opacity='.42' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
-                            radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--bbgl-t-win-color) 16%, transparent), transparent 75%),
-                            linear-gradient(115deg, #121619 0%, #1c2226 18%, #2b3339 24%, #1c2227 32%, #14181b 49%, #20272b 72%, #2e353b 78%, #151b1f 100%);
-                        box-shadow:
-                            inset 0 1px 0 #c4cdd16b,
-                            inset 1px 0 0 #9aa6ad38,
-                            inset -1px 0 0 #10161980,
-                            inset 0 -1px 0 #c4cdd16b;
-                    }
-
                     .bbgl-plate-neon {
                         position: absolute;
                         top: -3px;
@@ -17310,49 +16683,6 @@ ${diamondCSS()}
                         vector-effect: non-scaling-stroke;
                     }
 
-                    .bbgl-title-block::after {
-                        content: none;
-                    }
-
-                    .bbgl-title-block-label {
-                        position: relative;
-                        left: auto;
-                        transform: translateY(-1px);
-                        padding: 1px 0 0;
-                        border: 0;
-                        background: none;
-                        box-shadow: none;
-                        color: color-mix(in srgb, var(--bbgl-t-win-color) 38%, #fff);
-                        font-family: 'Dancing Script', 'Segoe Script', 'Brush Script MT', cursive;
-                        font-size: calc(var(--bbgl-t-fs-block-label) * .8);
-                        text-shadow:
-                            0 0 1px color-mix(in srgb, var(--bbgl-t-win-color) 55%, #fff),
-                            0 0 calc(4px * var(--bbgl-t-win-glow)) color-mix(in srgb, var(--bbgl-t-win-color) 75%, transparent);
-                        letter-spacing: 0;
-                    }
-
-                    #bbgl-panel.bbgl-compact .bbgl-title-block-label {
-                        transform: translateY(-1.5px);
-                    }
-
-                    .bbgl-title-block-label::before {
-                        content: none;
-                        position: absolute;
-                        inset: -2px -7px -2px;
-                        z-index: -1;
-                        pointer-events: none;
-                        border-radius: 9px 9px 0 0;
-                        background:
-                            radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--bbgl-t-win-color) 16%, transparent), transparent 75%),
-                            repeating-linear-gradient(0deg, #ffffff05 0 1px, #0000000a 1px 2px, transparent 2px 4px),
-                            linear-gradient(115deg, #343b40, #42494e 40%, #30373c);
-                        box-shadow: inset 0 1px 0 #c4cdd16b, inset 1px 0 0 #9aa6ad38, inset -1px 0 0 #10161980;
-                    }
-
-                    .bbgl-title-star-row {
-                        column-gap: calc(var(--bbgl-t-star-cgap) * .65);
-                    }
-
                     .bbgl-title-stars {
                         row-gap: calc(2px + var(--bbgl-stat-row-extra, 0px));
                     }
@@ -17365,41 +16695,6 @@ ${diamondCSS()}
                        frame's padding left room for only three. The star size reads
                        --bbgl-t-star-cols/-rows (layoutTitleBlockFrames(), 07-section-vi-ui.js). */
                     @container bbgl-panel (max-width:440px) {
-                        /* Full board height and no edge spacers: the two clusters move out to the
-                           top and bottom, into the room the narrower layout leaves above and below. */
-                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-corner-col {
-                            --bbgl-t-star-cols: 4;
-                            --bbgl-t-star-rows: 3;
-                            /* The boards get side padding of -star-pad-k x the star size (they had
-                               none, so the frame hugged the emblems, whose art is drawn 5% over its
-                               cell), and the star size takes it into account. The emblem scale's
-                               extra side clearance isn't needed on top of it. */
-                            --bbgl-t-emblem-scale: 1;
-                            --bbgl-t-star-pad-k: .2;
-                            /* Same idea top and bottom (-pad-top-k, -pad-bottom-k) and for the gap
-                               between the two boards (-mid-k), all x the star size and all counted in
-                               its vertical budget, so the stars shrink to keep that room. */
-                            --bbgl-t-star-pad-top-k: .3;
-                            --bbgl-t-star-pad-bottom-k: .14;
-                            --bbgl-t-star-mid-k: .4;
-                            --bbgl-t-corner-edge: 0fr;
-                            height: 100%;
-                            /* Spare height goes to the middle gap and, at .7 of its share, under the
-                               lower cluster, so a taller board pulls the clusters together and keeps
-                               the lower one off the rank names. */
-                            grid-template-rows: 0fr auto minmax(calc(var(--bbgl-t-star) * var(--bbgl-t-star-mid-k)), 1fr) auto .7fr;
-                        }
-
-                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-titles-corner-col > .bbgl-title-block {
-                            padding-inline: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-k));
-                            padding-top: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-top-k));
-                            padding-bottom: calc(var(--bbgl-t-star) * var(--bbgl-t-star-pad-bottom-k));
-                        }
-
-                        /* Row gap scales with the stars, so it tightens a little as they shrink. */
-                        #bbgl-panel.bbgl-expanded .bbgl-titles-main .bbgl-title-stars {
-                            row-gap: calc(var(--bbgl-t-star) * .09);
-                        }
 
                         /* The lowered clusters' neon frames and glow reach past the board's bottom
                            edge, which its overflow:hidden would cut off. */
@@ -17416,27 +16711,12 @@ ${diamondCSS()}
                             --bbgl-t-rank-name-ceil: -10px;
                             --bbgl-t-rank-name-max: 40px;
                         }
-                        #bbgl-panel.bbgl-expanded .bbgl-titles-board .bbgl-titles-main {
-                            grid-template-columns: minmax(0, .8fr) minmax(calc(var(--bbgl-t-center-min) * 1.16505), 1.4fr) minmax(0, .8fr);
-                        }
 
                         #bbgl-panel.bbgl-expanded .bbgl-title-stars {
                             display: grid;
                             grid-template-columns: repeat(4, var(--bbgl-t-star));
                             justify-content: center;
                             column-gap: calc(var(--bbgl-t-star-cgap) * .65);
-                        }
-
-                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row {
-                            display: contents;
-                        }
-
-                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row + .bbgl-title-star-row > .bbgl-title-star:nth-child(4) {
-                            grid-area: 3 / 2;
-                        }
-
-                        #bbgl-panel.bbgl-expanded .bbgl-title-star-row + .bbgl-title-star-row > .bbgl-title-star:nth-child(5) {
-                            grid-area: 3 / 3;
                         }
                     }
 
@@ -17554,15 +16834,6 @@ ${diamondCSS()}
                         width: calc(var(--bbgl-t-star) * var(--bbgl-t-emblem-scale, 1.12));
                         flex-basis: calc(var(--bbgl-t-star) * var(--bbgl-t-emblem-scale, 1.12));
                         overflow: visible;
-                    }
-
-                    .bbgl-title-star-fill svg path {
-                        stroke: color-mix(in srgb, var(--bbgl-t-win-color) 65%, #eee0bb);
-                        filter: drop-shadow(0 1px 0 #0009);
-                    }
-
-                    body:not(.is-touch-device) .bbgl-title-star.is-unlocked:hover .bbgl-title-star-fill svg path {
-                        filter: drop-shadow(0 -1px 0 #fff7) drop-shadow(0 2px 1px #000b);
                     }
 
                     /* Progressive title plaque boards and lettering (04-section-iii-plaque.js). */
@@ -17767,10 +17038,6 @@ ${TITLE_PLAQUE_CSS}
                         text-shadow: 0 1px 1px rgba(0, 0, 0, .65);
                     }
 
-                    .ach-unit {
-                        display: none;
-                    }
-
                     .bbgl-ach-row .ach-value.ach-happy-col {
                         display: none;
                         color: #eaeaea;
@@ -17807,10 +17074,6 @@ ${TITLE_PLAQUE_CSS}
 
                     #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) .bbgl-ach-od-row {
                         display: flex;
-                    }
-
-                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) .ach-unit {
-                        display: inline;
                     }
 
                     .ach-date {
@@ -18553,7 +17816,7 @@ ${TITLE_PLAQUE_CSS}
                        rank track keep their own rules above; nothing here touches them.
                        --bbgl-tb-side insets the box from the page sides, --bbgl-tb-bottom lifts its
                        bottom edge, and --bbgl-tb-gap is the space between the plaque and the emblems. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-board {
+                    #bbgl-panel #bbgl-titles-container .bbgl-titles-board {
                         container: bbgl-tb-board / size;
                         position: relative;
                         isolation: isolate;
@@ -18580,30 +17843,30 @@ ${TITLE_PLAQUE_CSS}
                        its own height, --bbgl-tb-rank-h, so it can grow up behind the board without
                        moving it, and the board can overflow over it without moving the names, which
                        size only off the track (layoutRankBarCenter). */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-page {
+                    #bbgl-panel #bbgl-titles-container .bbgl-titles-page {
                         --bbgl-tb-board-fr: 78fr;
                         --bbgl-tb-rest-fr: 22fr;
                         --bbgl-tb-rank-h: 44px;
                         grid-template-rows: minmax(0, var(--bbgl-tb-board-fr)) minmax(0, var(--bbgl-tb-rest-fr));
                     }
 
-                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-titles-page {
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-page {
                         --bbgl-tb-rank-h: 32px;
                     }
 
-                    #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page {
+                    #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-titles-page {
                         --bbgl-tb-rank-h: 50px;
                         --bbgl-tb-board-fr: 82fr;
                         --bbgl-tb-rest-fr: 18fr;
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-page > .bbgl-titles-board {
+                    #bbgl-panel #bbgl-titles-container .bbgl-titles-page > .bbgl-titles-board {
                         grid-row: 1;
                         grid-column: 1;
                         z-index: 1;
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-page > .bbgl-rank-track {
+                    #bbgl-panel #bbgl-titles-container .bbgl-titles-page > .bbgl-rank-track {
                         grid-row: 1 / -1;
                         grid-column: 1;
                         align-self: end;
@@ -18614,11 +17877,11 @@ ${TITLE_PLAQUE_CSS}
                     /* Every mode: the plaque is height-limited, so its 40% column left wide
                        empty margins. Here its column is exactly the plaque's width and the two sides
                        split everything else, so the clusters sit next to it and get the room. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-titles-board {
+                    #bbgl-panel #bbgl-titles-container .bbgl-titles-board {
                         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-plaque {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-plaque {
                         --bbgl-tb-plaque-ratio: 1.05;
                         --bbgl-tb-plaque-max-w: calc((100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-frac, .4));
                         align-self: center;
@@ -18630,7 +17893,7 @@ ${TITLE_PLAQUE_CSS}
                         display: flex;
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-plaque > .bbgl-titles-center {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-plaque > .bbgl-titles-center {
                         width: 100%;
                         height: 100%;
                         max-width: none;
@@ -18662,7 +17925,7 @@ ${TITLE_PLAQUE_CSS}
                         initial-value: 0px;
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-emblems {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-emblems {
                         --bbgl-tb-stack-h: calc(min(100cqh, calc((100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-hfrac, var(--bbgl-tb-plaque-frac, .4)) / 1.05)) * var(--bbgl-tb-plaque-scale, .9));
                         container: bbgl-tb / size;
                         min-width: 0;
@@ -18674,24 +17937,29 @@ ${TITLE_PLAQUE_CSS}
                     /* Each emblem area reaches --bbgl-tb-out further out into the board's outer margin
                        (its inner edge, toward the plaque, stays put), so the clusters can grow
                        outward. The area is the container the star size reads, so it counts. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-emblems:first-child {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-emblems:first-child {
                         margin-left: calc(var(--bbgl-tb-out, 0px) * -1);
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-emblems:last-child {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-emblems:last-child {
                         margin-right: calc(var(--bbgl-tb-out, 0px) * -1);
                     }
 
-                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-titles-board {
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-titles-board {
                         --bbgl-tb-out: 5px;
+                    }
+
+                    /* Compact pulls the cards in off the panel walls, matching the gap between them. */
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-board {
+                        --bbgl-tb-out: -4px;
                     }
 
                     /* Each side's stack is the plaque's height (the board's height times
                        -plaque-scale, while the plaque is height-limited), with the top cluster at the
                        top and the bottom one at the bottom, so their edges line up with the plaque's.
                        --bbgl-tb-stack-h is that height; the stars fit inside it. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-groups {
-                        --bbgl-t-star: min(calc(100cqw / 4.785), calc(var(--bbgl-tb-stack-h) / 3.93));
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-groups {
+                        --bbgl-t-star: min(calc(100cqw / 4.785), calc(var(--bbgl-tb-stack-h) / (3.93 + 2 * var(--bbgl-tb-label-room))));
                         --bbgl-t-emblem-scale: 1;
                         --bbgl-tb-gap-k: .25;
                         display: grid;
@@ -18701,12 +17969,15 @@ ${TITLE_PLAQUE_CSS}
                            emblems) line up with the plaque's top and bottom. Padding, so the star size
                            (set from -stack-h) is unaffected. */
                         padding-block: calc(var(--bbgl-t-star) * (var(--bbgl-tb-gap-k) + var(--bbgl-tb-pull, 0)));
-                        row-gap: calc(var(--bbgl-t-star) * .3);
+                        /* Each label stands --bbgl-tb-label-room star units above its tray: room above
+                           the top cluster and between the two. The star sums count it twice. */
+                        padding-top: calc(var(--bbgl-t-star) * (var(--bbgl-tb-gap-k) + var(--bbgl-tb-pull, 0) + var(--bbgl-tb-label-room)));
+                        row-gap: calc(var(--bbgl-t-star) * (.3 + var(--bbgl-tb-label-room)));
                         justify-content: center;
                         align-content: space-between;
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-group {
                         position: relative;
                         isolation: isolate;
                         display: flex;
@@ -18718,8 +17989,8 @@ ${TITLE_PLAQUE_CSS}
                        one emblem gap (--bbgl-tb-gap-k x the star) outside the group's box. Every
                        emblem fills the same square cell, so one value serves every gap and margin, so they paint into the gaps and
                        never change the emblem size. --bbgl-tb-neon (0-1) fades the rim. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::before,
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::after {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-group::before,
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-group::after {
                         content: '';
                         position: absolute;
                         inset: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k) * -1);
@@ -18729,8 +18000,8 @@ ${TITLE_PLAQUE_CSS}
                     }
 
                     /* The old cluster backplate's brushed-metal plate (stat-tinted glow, angled sheen,
-                       bevelled edges), minus its label notch and rivets. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::before {
+                       bevelled edges), without rivets. */
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-group::before {
                         background:
                             radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--bbgl-t-win-color) 16%, transparent), transparent 75%),
                             linear-gradient(115deg, #121619 0%, #1c2226 18%, #2b3339 24%, #1c2227 32%, #14181b 49%, #20272b 72%, #2e353b 78%, #151b1f 100%);
@@ -18741,12 +18012,51 @@ ${TITLE_PLAQUE_CSS}
                             inset 0 -1px 0 #c4cdd16b;
                     }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-group::after {
-                        border: 1px solid color-mix(in srgb, var(--bbgl-t-win-color) 70%, #fff);
-                        box-shadow:
-                            0 0 4px color-mix(in srgb, var(--bbgl-t-win-color) 70%, transparent),
-                            inset 0 0 4px color-mix(in srgb, var(--bbgl-t-win-color) 45%, transparent);
+                    /* The neon rim, with a gap in its top edge for the stat label. The box reaches
+                       --bbgl-tb-rim-pad past the tray and draws the line as an outline pulled back
+                       onto the tray's edge, so the mask that cuts the gap doesn't also clip the
+                       glow; the glow is a drop shadow, which follows the cut line. */
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-group::after {
+                        --bbgl-tb-rim-pad: 6px;
+                        --bbgl-tb-rim-gap: var(--bbgl-tb-label-w, 0px);
+                        inset: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k) * -1 - var(--bbgl-tb-rim-pad));
+                        border-radius: calc(var(--bbgl-tb-tray-radius, 5px) + var(--bbgl-tb-rim-pad));
+                        outline: 1px solid color-mix(in srgb, var(--bbgl-t-win-color) 70%, #fff);
+                        outline-offset: calc(var(--bbgl-tb-rim-pad) * -1 - 1px);
+                        filter:
+                            drop-shadow(0 0 2px color-mix(in srgb, var(--bbgl-t-win-color) 80%, transparent))
+                            drop-shadow(0 0 3px color-mix(in srgb, var(--bbgl-t-win-color) 50%, transparent));
+                        -webkit-mask:
+                            linear-gradient(90deg, #000 calc(50% - var(--bbgl-tb-rim-gap) / 2), transparent 0 calc(50% + var(--bbgl-tb-rim-gap) / 2), #000 0) top / 100% calc(var(--bbgl-tb-rim-pad) * 2) no-repeat,
+                            linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--bbgl-tb-rim-pad) * 2) no-repeat;
+                        mask:
+                            linear-gradient(90deg, #000 calc(50% - var(--bbgl-tb-rim-gap) / 2), transparent 0 calc(50% + var(--bbgl-tb-rim-gap) / 2), #000 0) top / 100% calc(var(--bbgl-tb-rim-pad) * 2) no-repeat,
+                            linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--bbgl-tb-rim-pad) * 2) no-repeat;
                         opacity: var(--bbgl-tb-neon, .7);
+                    }
+
+                    /* The stat's neon script name, standing on the rim's top edge: its baseline
+                       sits on the line (--bbgl-tb-label-base is the baseline's height above the
+                       bottom of Dancing Script's line-height-1 box), and the rim is cut out under
+                       it, so the line runs into the lettering. */
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-label {
+                        --bbgl-tb-label-base: .18em;
+                        position: absolute;
+                        top: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k) * -1);
+                        left: 50%;
+                        z-index: 1;
+                        transform: translate(-50%, calc(-100% + var(--bbgl-tb-label-base)));
+                        padding-inline: .06em;
+                        color: color-mix(in srgb, var(--bbgl-t-win-color) 38%, #fff);
+                        text-shadow:
+                            0 0 1px color-mix(in srgb, var(--bbgl-t-win-color) 55%, #fff),
+                            0 0 calc(4px * var(--bbgl-t-win-glow, 1)) color-mix(in srgb, var(--bbgl-t-win-color) 75%, transparent);
+                        font-family: 'Dancing Script', 'Segoe Script', 'Brush Script MT', cursive;
+                        font-size: clamp(9px, calc(var(--bbgl-t-star) * .34), 22px);
+                        font-weight: 700;
+                        line-height: 1;
+                        white-space: nowrap;
+                        cursor: help;
                     }
 
                     .bbgl-tb-group.ach-stat-str { --bbgl-t-win-color: #3264c6; }
@@ -18754,7 +18064,7 @@ ${TITLE_PLAQUE_CSS}
                     .bbgl-tb-group.ach-stat-spd { --bbgl-t-win-color: #ff9900; }
                     .bbgl-tb-group.ach-stat-dex { --bbgl-t-win-color: #109618; }
 
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-stars {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-stars {
                         display: grid;
                         grid-template-columns: repeat(5, calc(var(--bbgl-t-star) * .657));
                         column-gap: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k));
@@ -18763,19 +18073,19 @@ ${TITLE_PLAQUE_CSS}
 
                     /* Compact and expanded: k = .14, so across 4.125 and down 3.49 star units, and the
                        clusters may reach --bbgl-tb-out (5px) past their area into the outer margin. */
-                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-groups {
-                        --bbgl-t-star: min(calc(100cqw / 4.125), calc(var(--bbgl-tb-stack-h) / 3.49));
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-groups {
+                        --bbgl-t-star: min(calc(100cqw / 4.125), calc(var(--bbgl-tb-stack-h) / (3.49 + 2 * var(--bbgl-tb-label-room))));
                         --bbgl-tb-gap-k: .14;
                     }
 
-                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-stars {
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-stars {
                         column-gap: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k));
                         row-gap: calc(var(--bbgl-t-star) * var(--bbgl-tb-gap-k));
                     }
 
                     /* Compact: a smaller plaque cap that hands width
                        to the two emblem sides (the stacks read the same var, so they stay aligned). */
-                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-titles-board {
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-board {
                         --bbgl-tb-plaque-frac: .34;
                         --bbgl-tb-plaque-hfrac: .4;
                     }
@@ -18783,7 +18093,7 @@ ${TITLE_PLAQUE_CSS}
                     /* Compact squeeze test: the plaque keeps the height a .4 cap gave it
                        (--bbgl-tb-plaque-hfrac) but only the .34 cap's width, so it and its art are
                        narrowed instead of shrunk. */
-                    #bbgl-panel.bbgl-compact #bbgl-achievements-container .bbgl-tb-plaque {
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-tb-plaque {
                         aspect-ratio: auto;
                         height: calc(min(100cqh, calc((100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-hfrac) / var(--bbgl-tb-plaque-ratio))) * var(--bbgl-tb-plaque-scale));
                         width: calc(min(100cqh * var(--bbgl-tb-plaque-ratio), (100cqw - 2 * var(--bbgl-tb-gap, 10px)) * var(--bbgl-tb-plaque-frac)) * var(--bbgl-tb-plaque-scale));
@@ -18793,7 +18103,7 @@ ${TITLE_PLAQUE_CSS}
                        original 64-unit one drew at.
                        The star-unit sums above still count .9-tall cells, so the emblem size is
                        unchanged and the freed height goes to the space between the clusters. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-stars > .bbgl-title-star {
                         width: calc(var(--bbgl-t-star) * .657);
                         height: calc(var(--bbgl-t-star) * .657);
                         flex: none;
@@ -18802,11 +18112,11 @@ ${TITLE_PLAQUE_CSS}
                     /* Emblem art drawn at --bbgl-tb-art-scale (this replaces the base 1.05 scale, at
                        which the art exactly fills its cell), so the cells, gaps and trays keep their
                        size and the art just gets more room around it. */
-                    #bbgl-panel #bbgl-achievements-container .bbgl-tb-stars .bbgl-stat-emblem {
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-stars .bbgl-stat-emblem {
                         transform: scale(var(--bbgl-tb-art-scale, 1));
                     }
 
-                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-groups {
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-groups {
                         --bbgl-tb-art-scale: .97;
                     }
 
@@ -18816,58 +18126,37 @@ ${TITLE_PLAQUE_CSS}
                        clusters need (1.182 x -ph, less the outward reach). Past that the plaque holds and
                        the clusters shrink, until the 4 + 4 + 2 stack below takes over. The stacks use the
                        same -ph so the trays stay aligned. */
-                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-titles-board {
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-titles-board {
                         --bbgl-tb-squeeze-min: .85;
                     }
 
-                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-plaque {
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-plaque {
                         --bbgl-tb-ph: calc(100cqh * var(--bbgl-tb-plaque-scale, .9) + var(--bbgl-tb-ph-add, 0px));
                         aspect-ratio: auto;
                         height: var(--bbgl-tb-ph);
                         width: clamp(calc(var(--bbgl-tb-ph) * 1.05 * var(--bbgl-tb-squeeze-min)), calc(100cqw - 2 * var(--bbgl-tb-gap, 10px) - 2 * (var(--bbgl-tb-ph) * 1.182 - var(--bbgl-tb-out, 0px))), calc(var(--bbgl-tb-ph) * 1.05));
                     }
 
-                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-emblems {
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-emblems {
                         --bbgl-tb-stack-h: calc(100cqh * var(--bbgl-tb-plaque-scale, .9) + var(--bbgl-tb-ph-add, 0px));
-                    }
-
-                    /* Narrow expanded panel: each stat's stars go 4 + 4 + 2 (last two centred). Across:
-                       4 cells + 3 gaps + 2 reaches = 3.328 star units; down: 2 groups of 2.251 + .28
-                       padding + .3 = 5.082. */
-                    @container bbgl-panel (max-width: 450px) {
-                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-emblems > .bbgl-tb-groups {
-                            --bbgl-t-star: calc(min(calc(100cqw / 3.328), calc(var(--bbgl-tb-stack-h) / 5.082)) * var(--bbgl-tb-fit, .93));
-                        }
-
-                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-stars {
-                            grid-template-columns: repeat(4, calc(var(--bbgl-t-star) * .657));
-                        }
-
-                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(9) {
-                            grid-column: 2;
-                        }
-
-                        #bbgl-panel.bbgl-expanded #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
-                            grid-column: 3;
-                        }
                     }
 
                     /* Page mode: the two clusters on each side sit --bbgl-tb-pull (x the star) further in
                        from the plaque's top and bottom, toward the middle. */
-                    #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-groups {
+                    #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-groups {
                         --bbgl-tb-pull: .07;
                     }
 
                     /* Widest page step: the board sits 7px higher (paint-only), widening its gap to the
                        rank lettering below without shrinking the lettering. */
                     @container bbgl-page (min-width: 784px) {
-                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page > .bbgl-titles-board {
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-titles-page > .bbgl-titles-board {
                             translate: 0 var(--bbgl-tb-lift, -7px);
                         }
 
                         /* The board takes most of the height; the rank lettering reaches up to 3px under
                            the lowest cluster or plaque (layoutRankBarCenter()). */
-                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-titles-page {
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-titles-page {
                             --bbgl-tb-board-fr: 85fr;
                             --bbgl-tb-rest-fr: 15fr;
                             --bbgl-t-rank-name-card-gap: 3px;
@@ -18875,32 +18164,302 @@ ${TITLE_PLAQUE_CSS}
                         }
                     }
 
-                    /* Narrowest page mode: the same 4 + 4 + 2 stack. */
-                    @container bbgl-page (max-width: 385px) {
-                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-emblems > .bbgl-tb-groups {
-                            /* Larger than the other steps' .93: the extra size comes out of the gap between
-                               the two trays, since the stack height is fixed. */
-                            --bbgl-tb-fit: .952;
-                            --bbgl-t-star: calc(min(calc(100cqw / 3.328), calc(var(--bbgl-tb-stack-h) / 5.082)) * var(--bbgl-tb-fit, .93));
+                    /* Expanded: the whole cluster (cells, gaps, trays) at --bbgl-tb-fit of the size that
+                       fills its side, so the trays stop touching. */
+                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-groups {
+                        --bbgl-t-star: calc(min(calc(100cqw / 4.125), calc(var(--bbgl-tb-stack-h) / (3.49 + 2 * var(--bbgl-tb-label-room)))) * var(--bbgl-tb-fit, .93));
+                    }
+
+                    /* Full-panel layout, every mode. The page is the board (everything between the
+                       toolbar and the rank track) over the rank track at its own height. The board
+                       splits 60 : 40: name and plaque stacked on top, the two emblem sides (str/spd left,
+                       def/dex right) along the bottom. --bbgl-tb-clear keeps it off the toolbar icons
+                       above and off the rank track below. */
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-titles-page {
+                        grid-template-rows: minmax(0, 1fr) calc(var(--bbgl-tb-rank-h) + var(--bbgl-tb-rank-grow, 0px));
+                        --bbgl-tb-lift: 0px;
+                        /* The rank names take the largest size the width allows and the track's row
+                           grows to fit them (layoutRankBarCenter() sets --bbgl-tb-rank-grow on the
+                           container); the board gets what is left. */
+                        --bbgl-t-rank-grow-fit: 1;
+                        --bbgl-t-rank-name-card-gap: none;
+                        /* The bar rests on the track's floor, so growing the track only adds room
+                           above it and the growth settles in one step. */
+                        --bbgl-t-rank-bias: 1;
+                        --bbgl-t-rank-nudge-y: 0px;
+                        /* The names stay inside the track, so the board's clearance is measured from
+                           the track's top. */
+                        --bbgl-t-rank-name-ceil: 0px;
+                    }
+
+                    /* Each mode's names rest their lowest ink on the tallest tick's top, like
+                       expanded's: page mode's taller ticks need them raised, compact's (below)
+                       lowered. */
+                    #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-titles-page {
+                        --bbgl-t-rank-name-drop: -3px;
+                        /* The names' height cap, raised from the old page layout's 5.3cqi. */
+                        --bbgl-t-rank-name-px: clamp(30px, 7cqi, 64px);
+                        --bbgl-t-rank-name-max: var(--bbgl-t-rank-name-px);
+                    }
+
+                    /* Compact: the level under the bar gets a readable size and room under it. */
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-page {
+                        --bbgl-tb-rank-h: 38px;
+                        --bbgl-t-display-fs: 10px;
+                        --bbgl-t-rank-floor: 4px;
+                        --bbgl-t-rank-name-drop: 1px;
+                    }
+
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-titles-page > .bbgl-rank-track {
+                        grid-row: 2;
+                        height: calc(var(--bbgl-tb-rank-h) + var(--bbgl-tb-rank-grow, 0px));
+                    }
+
+                    /* The emblem row is as tall as its clusters need at their full width (see
+                       .bbgl-tb-emblems below), up to --bbgl-tb-em-cap of the board; the name and
+                       plaque get the rest. */
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-titles-board {
+                        --bbgl-tb-label-room: .3;
+                        --bbgl-tb-em-cap: .5;
+                        --bbgl-tb-em-fit: var(--bbgl-tb-fit, .93);
+                        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                        grid-template-rows: minmax(0, 1fr) auto;
+                        row-gap: var(--bbgl-tb-gap, 10px);
+                        margin-top: var(--bbgl-tb-clear, 10px);
+                        margin-bottom: var(--bbgl-tb-clear, 10px);
+                    }
+
+                    /* The top row, one centred column: the player's neon name over the plaque (its own
+                       shape, up to --bbgl-tb-plaque-max-h, --bbgl-tb-top-pad off the sides). */
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-top {
+                        --bbgl-tb-top-pad: clamp(6px, 4cqw, 36px);
+                        grid-row: 1;
+                        grid-column: 1 / -1;
+                        display: grid;
+                        grid-template-columns: minmax(0, 1fr);
+                        /* The name on top, the plaque filling whatever height it leaves. */
+                        grid-template-rows: auto minmax(0, 1fr);
+                        row-gap: var(--bbgl-tb-stack-gap, 4px);
+                        align-content: stretch;
+                        justify-items: center;
+                        align-items: center;
+                        min-width: 0;
+                        min-height: 0;
+                    }
+
+                    #bbgl-panel #bbgl-titles-container .bbgl-tb-top > .bbgl-titles-name {
+                        --bbgl-t-win-color: #a855f7;
+                        --bbgl-t-win-glow: 1.3;
+                        grid-row: 1;
+                        max-width: 100%;
+                        font-size: calc(var(--bbgl-tb-name-fs, clamp(20px, 8cqw, 54px)) * var(--bbgl-tb-name-k, 1) * var(--bbgl-tb-name-fit, 1));
+                        line-height: 1.1;
+                        /* Visible, so the script's descenders and glow aren't cut at the box. */
+                        overflow: visible;
+                    }
+
+                    /* Expanded only changes width, so the name and plaque are fixed sizes (the plaque
+                       from the titles page's height, which the rank track's growth doesn't touch) and
+                       the emblem cards take whatever height is left. --bbgl-tb-page-h is registered so
+                       its cqh resolves on the board, against the titles page. */
+                    @property --bbgl-tb-page-h {
+                        syntax: '<length>';
+                        inherits: true;
+                        initial-value: 0px;
+                    }
+
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board {
+                        --bbgl-tb-page-h: 100cqh;
+                        grid-template-rows: auto minmax(0, 1fr);
+                    }
+
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-tb-top {
+                        grid-template-rows: auto auto;
+                    }
+
+                    /* A fixed size, ignoring the width fit (--bbgl-tb-name-fit). */
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board .bbgl-tb-top > .bbgl-titles-name {
+                        font-size: 34px;
+                    }
+
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board .bbgl-tb-top > .bbgl-tb-plaque {
+                        height: calc(var(--bbgl-tb-page-h) * .34);
+                    }
+
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board > .bbgl-tb-emblems {
+                        height: auto;
+                        align-self: stretch;
+                    }
+
+                    /* Expanded's cards keep their size until the gaps run out: a minimum gap
+                       (--bbgl-tb-min-gap, star units) between the two cards of a side and between the
+                       two sides, and --bbgl-tb-edge-pad at the board's outer edges. In star units (s), a
+                       card is --bbgl-tb-cw x --bbgl-tb-ch (5 x 2: 3.846 x 1.455; 4 + 4 + 2: 3.048 x
+                       2.251) and its label stands .42s above it. Across, a side is half the board, so 2
+                       cards, the middle gap and 2 edge pads fit 200cqw; down, label + 2 cards + gap + a
+                       .1s floor fit the side's height. Spare height opens the gap between them until
+                       --bbgl-tb-max-gap; the rest splits above and below, keeping the pair centred. */
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board > .bbgl-tb-emblems > .bbgl-tb-groups {
+                        --bbgl-tb-cw: 3.846;
+                        --bbgl-tb-ch: 1.455;
+                        --bbgl-tb-min-gap: .65;
+                        --bbgl-tb-max-gap: .95;
+                        --bbgl-tb-edge-pad: 4px;
+                        /* Outer gap: a third of the spare width while that leaves the middle at
+                           least the min gap, then it gives way first, down to --bbgl-tb-edge-pad. */
+                        --bbgl-tb-edge-x: max(var(--bbgl-tb-edge-pad), min(calc((200cqw - var(--bbgl-t-star) * 2 * var(--bbgl-tb-cw)) / 3), calc((200cqw - var(--bbgl-t-star) * (2 * var(--bbgl-tb-cw) + var(--bbgl-tb-min-gap))) / 2)));
+                        --bbgl-t-star: min(calc((200cqw - 2 * var(--bbgl-tb-edge-pad)) / (2 * var(--bbgl-tb-cw) + var(--bbgl-tb-min-gap))), calc(100cqh / (.52 + 2 * var(--bbgl-tb-ch) + var(--bbgl-tb-min-gap))));
+                        /* The top padding is the top label's room, so centring the cards centres
+                           the labels and cards together. */
+                        padding-block: calc(var(--bbgl-t-star) * .42) calc(var(--bbgl-t-star) * .1);
+                        row-gap: clamp(calc(var(--bbgl-t-star) * var(--bbgl-tb-min-gap)), calc(100cqh - var(--bbgl-t-star) * (.52 + 2 * var(--bbgl-tb-ch))), calc(var(--bbgl-t-star) * var(--bbgl-tb-max-gap)));
+                        align-content: center;
+                        width: 100%;
+                    }
+
+                    @container bbgl-tb-board (aspect-ratio < 0.8) {
+                        #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board > .bbgl-tb-emblems > .bbgl-tb-groups {
+                            --bbgl-tb-cw: 3.048;
+                            --bbgl-tb-ch: 2.251;
+                        }
+                    }
+
+                    /* Each side reaches --bbgl-tb-out past the board's edge, so the outer inset
+                       adds it back to measure the gap from the board. */
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board > .bbgl-tb-emblems:first-child > .bbgl-tb-groups {
+                        justify-content: start;
+                        padding-left: calc(var(--bbgl-tb-edge-x) + var(--bbgl-tb-out, 0px));
+                    }
+
+                    #bbgl-panel.bbgl-expanded #bbgl-titles-container .bbgl-titles-board > .bbgl-tb-emblems:last-child > .bbgl-tb-groups {
+                        justify-content: end;
+                        padding-right: calc(var(--bbgl-tb-edge-x) + var(--bbgl-tb-out, 0px));
+                    }
+
+                    /* Page mode: larger at narrow widths, 1pt under the floating cap at the widest. */
+                    #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-top > .bbgl-titles-name {
+                        --bbgl-tb-name-fs: clamp(20px, 9.5cqw, 52.7px);
+                    }
+
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-top > .bbgl-tb-plaque {
+                        grid-row: 2;
+                        grid-column: 1;
+                        justify-self: center;
+                        align-self: center;
+                        aspect-ratio: var(--bbgl-tb-plaque-ratio);
+                        height: min(100%, calc((100cqw - 2 * var(--bbgl-tb-top-pad)) / var(--bbgl-tb-plaque-ratio)));
+                        width: auto;
+                    }
+
+                    /* Page mode's wide steps: no wider than an emblem card's side. */
+                    #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-top > .bbgl-tb-plaque {
+                        height: min(100%, calc((100cqw - 2 * var(--bbgl-tb-top-pad)) / var(--bbgl-tb-plaque-ratio)), calc(100cqw * .5 / var(--bbgl-tb-plaque-ratio)));
+                    }
+
+                    /* Each side's height: what its clusters need to fill the side's width (W), in
+                       star units (5 + 5 rows: 4.125 across, 3.49 + the labels' room down), capped at
+                       --bbgl-tb-em-max-h. 100cqw/cqh here are the board's. The clusters' own fit
+                       (--bbgl-tb-em-fit) then leaves a little air inside. */
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-emblems {
+                        --bbgl-tb-em-w: calc((100cqw - var(--bbgl-tb-gap, 10px)) / 2 + var(--bbgl-tb-out, 0px));
+                        --bbgl-tb-em-across: 4.125;
+                        --bbgl-tb-em-down: 3.49;
+                        --bbgl-tb-stack-h: min(calc(var(--bbgl-tb-em-w) / var(--bbgl-tb-em-across) * (var(--bbgl-tb-em-down) + 2 * var(--bbgl-tb-label-room))), var(--bbgl-tb-em-max-h));
+                        grid-row: 2;
+                        height: var(--bbgl-tb-stack-h);
+                    }
+
+                    /* Inside a side, its own height (the board-relative units above would resolve
+                       against the side here). */
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-emblems > .bbgl-tb-groups {
+                        --bbgl-tb-stack-h: 100cqh;
+                    }
+
+                    /* Compact draws the clusters at full size, so its sides are sized at full size. */
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-board {
+                        --bbgl-tb-em-fit: 1;
+                    }
+
+                    /* A tall, narrow board: each stat's stars go 4 + 4 + 2 (last two centred) once
+                       that gives bigger emblems: when a side is under 4.125 / 5.682 = .726 of the
+                       height the row may take (--bbgl-tb-em-max-h). That height is about half the
+                       board plus what a name under 54px hands down, which puts the switch near board
+                       aspect .8 at the floating panel's heights and .73 at page mode's. Across: 4
+                       cells + 3 gaps + 2 reaches = 3.328 star units; down: 2 groups of 2.251 + .28
+                       padding + .3 = 5.082, plus the labels' room. */
+                    @container bbgl-tb-board (aspect-ratio < 0.8) {
+                        #bbgl-panel:is(.bbgl-compact, .bbgl-expanded) #bbgl-titles-container .bbgl-tb-emblems {
+                            --bbgl-tb-em-across: 3.328;
+                            --bbgl-tb-em-down: 5.082;
                         }
 
-                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars {
+                        #bbgl-panel:is(.bbgl-compact, .bbgl-expanded) #bbgl-titles-container .bbgl-tb-emblems > .bbgl-tb-groups {
+                            --bbgl-t-star: calc(min(calc(100cqw / 3.328), calc(var(--bbgl-tb-stack-h) / (5.082 + 2 * var(--bbgl-tb-label-room)))) * var(--bbgl-tb-em-fit));
+                        }
+
+                        #bbgl-panel:is(.bbgl-compact, .bbgl-expanded) #bbgl-titles-container .bbgl-tb-stars {
                             grid-template-columns: repeat(4, calc(var(--bbgl-t-star) * .657));
                         }
 
-                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(9) {
+                        #bbgl-panel:is(.bbgl-compact, .bbgl-expanded) #bbgl-titles-container .bbgl-tb-stars > .bbgl-title-star:nth-child(9) {
                             grid-column: 2;
                         }
 
-                        #bbgl-panel.bbgl-mode-page #bbgl-achievements-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
+                        #bbgl-panel:is(.bbgl-compact, .bbgl-expanded) #bbgl-titles-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
                             grid-column: 3;
                         }
                     }
 
-                    /* Expanded: the whole cluster (cells, gaps, trays) at --bbgl-tb-fit of the size that
-                       fills its side, so the trays stop touching. */
-                    #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) #bbgl-achievements-container .bbgl-tb-groups {
-                        --bbgl-t-star: calc(min(calc(100cqw / 4.125), calc(var(--bbgl-tb-stack-h) / 3.49)) * var(--bbgl-tb-fit, .93));
+                    @container bbgl-tb-board (aspect-ratio < 0.73) {
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-emblems {
+                            --bbgl-tb-em-across: 3.328;
+                            --bbgl-tb-em-down: 5.082;
+                        }
+
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-emblems > .bbgl-tb-groups {
+                            --bbgl-t-star: calc(min(calc(100cqw / 3.328), calc(var(--bbgl-tb-stack-h) / (5.082 + 2 * var(--bbgl-tb-label-room)))) * var(--bbgl-tb-em-fit));
+                        }
+
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-stars {
+                            grid-template-columns: repeat(4, calc(var(--bbgl-t-star) * .657));
+                        }
+
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-stars > .bbgl-title-star:nth-child(9) {
+                            grid-column: 2;
+                        }
+
+                        #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-tb-stars > .bbgl-title-star:nth-child(10) {
+                            grid-column: 3;
+                        }
+                    }
+
+                    /* The plaque stops at the height it has with the emblem row at its cap and the
+                       name at its largest (54px x 1.1 line height + .1em padding), so it never grows as the panel
+                       narrows; the emblem row may take whatever that leaves (a smaller name hands
+                       its height down). Page mode also stops it at .44 of the board's width. */
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-titles-board {
+                        --bbgl-tb-top-gaps: calc(var(--bbgl-tb-stack-gap, 5px) + var(--bbgl-tb-gap, 10px));
+                        --bbgl-tb-name-cap-h: 64.8px;
+                        --bbgl-tb-plaque-cap-h: calc(100cqh * (1 - var(--bbgl-tb-em-cap)) - var(--bbgl-tb-name-cap-h) - var(--bbgl-tb-top-gaps));
+                        --bbgl-tb-plaque-max-h: var(--bbgl-tb-plaque-cap-h);
+                        --bbgl-tb-em-max-h: calc(100cqh - clamp(20px, 8cqw, 54px) * 1.2 - var(--bbgl-tb-top-gaps) - var(--bbgl-tb-plaque-cap-h));
+                    }
+
+                    /* Compact's width is fixed, so its name's own height is the one to plan for. */
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-board {
+                        --bbgl-tb-name-cap-h: calc(clamp(20px, 8cqw, 54px) * 1.2);
+                    }
+
+                    #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-titles-board {
+                        --bbgl-tb-plaque-max-h: min(var(--bbgl-tb-plaque-cap-h), calc(100cqw * .44 / var(--bbgl-tb-plaque-ratio, 1.05)));
+                    }
+
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-emblems:first-child {
+                        grid-column: 1;
+                    }
+
+                    #bbgl-panel:is(.bbgl-compact, .bbgl-expanded, .bbgl-mode-page) #bbgl-titles-container .bbgl-tb-emblems:last-child {
+                        grid-column: 2;
                     }
                          /*==========================*/                                                    /*==========================*/
                   /*========================================*/                                      /*========================================*/
@@ -18983,6 +18542,7 @@ ${TITLE_PLAQUE_CSS}
         dom.monthDropdown = root.querySelector('#bbgl-month-dropdown');
         dom.yearDropdown = root.querySelector('#bbgl-year-dropdown');
         dom.achievementsContainer = root.querySelector('#bbgl-achievements-container');
+        dom.titlesContainer = root.querySelector('#bbgl-titles-container');
         dom.libraryContainer = root.querySelector('#bbgl-library-container');
         dom.achievementsToggle = root.querySelector('#bbgl-achievements-toggle');
         dom.stickerGrid = root.querySelector('#bbgl-sticker-grid');
@@ -22451,7 +22011,7 @@ function replayRankBulbs(root) {
 function resetTitlesPageAnimationClock(container) {
     runtime._titlesPageAnimationStartedAt = null;
     runtime._bulbCardSrc = runtime._bulbBarSrc = undefined;
-    const el = container || document.getElementById('bbgl-achievements-container');
+    const el = container || document.getElementById('bbgl-titles-container');
     if (el) {
         el.style.removeProperty('--bbgl-titles-animation-delay');
     }
@@ -22475,9 +22035,10 @@ function achRefreshPageDom() {
 }
 
 function achRefreshPageDomBody() {
-    const container = document.getElementById('bbgl-achievements-container');
+    // The Titles page (page 0, the Achievements view) has its own full-panel container; the
+    // Ledger's stat pages (1-5) share #bbgl-achievements-container in the top panel.
+    const container = document.getElementById(runtime._achPage === 0 ? 'bbgl-titles-container' : 'bbgl-achievements-container');
     if (!container || !runtime._achCache) return;
-    container.classList.toggle('bbgl-ach-titles-page', runtime._achPage === 0);
     Perf.wrap('achRefreshPageDom:swipeGates', refreshSwipeGates);
     // Rebuilding this page is routine: live training, level-ups, title picks and layout changes all
     // refresh its data. Anchor every new CSS animation to the start of the current page visit so
@@ -22485,7 +22046,7 @@ function achRefreshPageDomBody() {
     // achievements page ends the visit and clears the clock.
     Perf.start('achRefreshPageDom:animClock');
     if (runtime._achPage === 0) syncTitlesPageAnimationClock(container);
-    else resetTitlesPageAnimationClock(container);
+    else resetTitlesPageAnimationClock();
     Perf.end('achRefreshPageDom:animClock');
     // A half-finished title pick is deliberately NOT cleared here: it's plain runtime state rather
     // than a DOM node, so a heartbeat rebuilding this markup leaves the one-word preview standing.
@@ -22568,8 +22129,8 @@ function renderAchievementsBody() {
             Perf.wrap('computeAchievements', () => computeAchievements(s));
     }
     if (!runtime._achCache) return;
-    // One container serves both the Achievements view (the Titles page, buildAchievementsPage(0))
-    // and the Ledger's stat pages (1-5), so the page it shows follows whichever view is up.
+    // The Achievements view shows the Titles page (buildAchievementsPage(0)); the Ledger's stat
+    // pages are 1-5.
     runtime._achPage = dom.topPanel && dom.topPanel.classList.contains('viewing-ledger-stats') ? ledgerPage() : 0;
     achRefreshPageDom();
 }
@@ -22600,17 +22161,6 @@ function updateLedgerRail() {
         }
     }
     Array.from(ind.children).forEach((d, i) => d.classList.toggle('active', i === cur));
-}
-
-function achLedgerClip(n) {
-    if (n === null || n === undefined || (typeof n === 'number' && Number.isNaN(n))) return '\u2014';
-    return Formatter.achAbbr(n, ACH_FMT.gains);
-}
-
-function achFmtVal(n) {
-    if (n === null || n === undefined) return '\u2014';
-    if (typeof n === 'number') return achLedgerClip(n);
-    return String(n);
 }
 
 function achFmtDate(dateStr) {
@@ -23220,7 +22770,8 @@ function achBuildPageTitles() {
     // (04-section-iii-styles.js); ach-stat-${k} sets the stat's --bbgl-t-win-color.
     const titleBlockHTML = k => {
         const stars = STAT_TITLE_THRESHOLDS.map((_, i) => achTitleStarHTML(k, i, phases[k], eByStat[k] || 0, roleFor(k, i))).join('');
-        return `<div class="bbgl-tb-group ach-stat-${k}"><div class="bbgl-tb-stars">${stars}</div></div>`;
+        const label = `<div class="bbgl-tb-label" data-tooltip="${achEsc(`Spend E training ${achStatFull(k)} to unlock new titles.`)}">${achStatFull(k)}</div>`;
+        return `<div class="bbgl-tb-group ach-stat-${k}">${label}<div class="bbgl-tb-stars">${stars}</div></div>`;
     };
     const side = (a, b) => `<div class="bbgl-tb-emblems"><div class="bbgl-tb-groups">${titleBlockHTML(a)}${titleBlockHTML(b)}</div></div>`;
 
@@ -23245,7 +22796,7 @@ function achBuildPageTitles() {
 
     // Keep the rank track outside the card assembly so its space survives card resizing.
     return `<div class="bbgl-titles-page">` +
-        `<div class="bbgl-titles-board">${side('str', 'spd')}<div class="bbgl-tb-plaque">${head}</div>${side('def', 'dex')}</div>${bar}</div>`;
+        `<div class="bbgl-titles-board">${side('str', 'spd')}<div class="bbgl-tb-top"><div class="bbgl-titles-name">${achEsc(achTitlePlayerName())}</div><div class="bbgl-tb-plaque">${head}</div></div>${side('def', 'dex')}</div>${bar}</div>`;
 }
 
 function achBuildPage0(d) {
@@ -23792,60 +23343,18 @@ function achBuildPageOverview(d) {
 }
 
 function buildAchievementsPage(pageIdx, d) {
-    const mk = (label, value, opts = {}) => {
-        const base = {
-            label,
-            key: opts.key || '',
-            sub: opts.sub || '',
-            statClass: opts.statClass || '',
-            tip: opts.tip || '',
-            clipDate: opts.clipDate || ''
-        };
-        if ('dualHtml' in opts) return {
-            ...base,
-            dualHtml: opts.dualHtml,
-            display: opts.display !== undefined ? opts.display : '',
-            rawVal: opts.rawVal !== undefined ? opts.rawVal : (opts.dualHtml && typeof value === 'number' ? achLedgerClip(value) : '0')
-        };
-        if (opts.display !== undefined || opts.rawVal !== undefined || value === null || value === undefined || typeof value !== 'number') {
-            const display = opts.display !== undefined ? opts.display : achFmtVal(value);
-            const rawVal = opts.rawVal !== undefined ? opts.rawVal : (opts.display !== undefined ? String(opts.display).replace(/<[^>]+>/g, '') : (value !== null && value !== undefined ? achFmtVal(value) : '0'));
-            return {
-                ...base,
-                dualHtml: '',
-                display,
-                rawVal
-            };
-        }
-        return {
-            ...base,
-            dualHtml: Formatter.achDual(value, ACH_FMT.gains),
-            display: '',
-            rawVal: opts.rawVal !== undefined ? opts.rawVal : achLedgerClip(value)
-        };
-    };
-    const mkRec = (label, rec, getDate, tip, suffix, key = '') => {
-        const dt = rec ? getDate(rec) : '';
-        const v = rec ? rec.value : null;
-        const o = {
-            key,
-            statClass: (rec && rec.stat) ? 'ach-stat-' + rec.stat : '',
-            sub: (rec && rec.stat) ? rec.stat.toUpperCase() : '',
-            tip: tip,
-            clipDate: dt
-        };
-        if (suffix) return rec ? mk(label, v, {
-            ...o,
-            dualHtml: Formatter.achDual(v, ACH_FMT.gains) + ' E',
-            rawVal: achLedgerClip(v) + ' E'
-        }) : mk(label, null, {
-            ...o,
-            display: '\u2014',
-            rawVal: '0 E'
-        });
-        return mk(label, v, o);
-    };
-    const achUnit = (n, sing, plur) => n ? n + '<span class="ach-unit"> ' + (n === 1 ? sing : plur) + '</span>' : '\u2014';
+    // Rewards rows only; every caller passes display and rawVal.
+    const mk = (label, opts) => ({
+        label,
+        key: opts.key || '',
+        sub: '',
+        statClass: opts.statClass || '',
+        tip: opts.tip || '',
+        clipDate: '',
+        dualHtml: '',
+        display: opts.display,
+        rawVal: opts.rawVal
+    });
     if (pageIdx === 0) {
         return achBuildPageTitles();
     } else if (pageIdx === 1) {
@@ -23860,79 +23369,49 @@ function buildAchievementsPage(pageIdx, d) {
     } else if (pageIdx === 4) {
         return achBuildPage2(d);
     } else {
-        const consistRows = [mk('Best Training Streak', d.longestStreak, {
-            key: 'training-streak',
-            dualHtml: achUnit(d.longestStreak, 'Day', 'Days'),
-            rawVal: d.longestStreak ? d.longestStreak + (d.longestStreak === 1 ? ' Day' : ' Days') : '0 Days',
-            clipDate: achFmtStreakRange(d.longestStreakStart, d.longestStreakEnd),
-            tip: 'Longest streak of active training days'
-        }), mk('Best Green Streak', d.longestGoalStreak, {
-            key: 'green-streak',
-            dualHtml: achUnit(d.longestGoalStreak, 'Day', 'Days'),
-            rawVal: d.longestGoalStreak ? d.longestGoalStreak + (d.longestGoalStreak === 1 ? ' Day' : ' Days') : '0 Days',
-            clipDate: achFmtStreakRange(d.longestGoalStreakStart, d.longestGoalStreakEnd),
-            tip: 'Longest streak of achieving at least Green (1000E+)'
-        }), mk('Best Gold Streak', d.longestGoldStreak, {
-            key: 'gold-streak',
-            dualHtml: achUnit(d.longestGoldStreak, 'Day', 'Days'),
-            rawVal: d.longestGoldStreak ? d.longestGoldStreak + (d.longestGoldStreak === 1 ? ' Day' : ' Days') : '0 Days',
-            clipDate: achFmtStreakRange(d.longestGoldStreakStart, d.longestGoldStreakEnd),
-            tip: 'Longest streak of achieving Gold (1500E+)'
-        }), mk('Consistency Rate', null, {
-            key: 'consistency',
-            display: d.trainingRestRatio || '\u2014',
-            rawVal: d.trainingRestRatio || '0',
-            tip: 'Lifetime ratio of rest days to training days'
-        }), mk('Happy Jumps', d.happyJumps, {
-            key: 'happy-jumps',
-            display: String(d.happyJumps || 0),
-            rawVal: String(d.happyJumps || 0),
-            tip: 'Total Happy Jumps performed'
-        })];
-        const rewardRows = [mk('Green Days', d.greenDays, {
+        const rewardRows = [mk('Green Days', {
             key: 'green-days',
             display: String(d.greenDays || 0),
             rawVal: String(d.greenDays || 0),
             statClass: 'ach-fx-green',
             tip: 'Total days where the minimum daily goal (Green: 1,000E+) was achieved.'
-        }), mk('Gold Days', d.goldDays, {
+        }), mk('Gold Days', {
             key: 'gold-days',
             display: String(d.goldDays || 0),
             rawVal: String(d.goldDays || 0),
             statClass: 'ach-fx-gold',
             tip: 'Total days where the elite daily goal (Gold: 1,500E+) was achieved.'
-        }), mk('Diamond Days', d.diamondDays, {
+        }), mk('Diamond Days', {
             key: 'diamond-days',
             display: String(d.diamondDays || 0),
             rawVal: String(d.diamondDays || 0),
             statClass: 'ach-fx-diamond',
             tip: 'Total days where the ultimate daily goal (Diamond: 2,000E+) was achieved.'
-        }), mk('Stickers Unlocked', d.stickersUnlocked, {
+        }), mk('Stickers Unlocked', {
             key: 'stickers',
             display: (d.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length,
             rawVal: (d.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length,
             statClass: 'ach-fx-holo',
             tip: 'Total unique milestone stickers earned through consistent training.'
-        }), mk('Green Weeks', d.greenWeeks, {
+        }), mk('Green Weeks', {
             key: 'green-weeks',
             display: String(d.greenWeeks || 0),
             rawVal: String(d.greenWeeks || 0),
             statClass: 'ach-fx-green',
             tip: 'Total weeks where the minimum weekly training goal was met.'
-        }), mk('Gold Weeks', d.goldWeeks, {
+        }), mk('Gold Weeks', {
             key: 'gold-weeks',
             display: String(d.goldWeeks || 0),
             rawVal: String(d.goldWeeks || 0),
             statClass: 'ach-fx-gold',
             tip: 'Total weeks where the elite weekly training goal was met.'
-        }), mk('Diamond Weeks', d.diamondWeeks, {
+        }), mk('Diamond Weeks', {
             key: 'diamond-weeks',
             display: String(d.diamondWeeks || 0),
             rawVal: String(d.diamondWeeks || 0),
             statClass: 'ach-fx-diamond',
             tip: 'Total weeks where the ultimate weekly training goal was met.'
         })];
-        void consistRows;
         return achBuildSection('Rewards Reaped', rewardRows, 'rewards-reaped', 2);
     }
 }
@@ -26960,7 +26439,7 @@ const BestGymController = {
     // built yet or anything besides the pick differs from the last real build — stat E, the
     // enhancements period toggle, or which stars are unlocked.
     function renderTitlePickLive() {
-        const container = document.getElementById('bbgl-achievements-container');
+        const container = document.getElementById('bbgl-titles-container');
         const page = container && container.querySelector('.bbgl-titles-page');
         const label = page && page.querySelector('.bbgl-title-card-title-label');
         const value = page && page.querySelector('.bbgl-title-card-value');
@@ -27053,7 +26532,7 @@ const BestGymController = {
     // back to the real rebuild) if the titles page isn't even in the DOM yet.
     function renderRankReadoutLive() {
         const { atrophy, level, key } = liveRankState();
-        const container = document.getElementById('bbgl-achievements-container');
+        const container = document.getElementById('bbgl-titles-container');
         const page = container && container.querySelector('.bbgl-titles-page');
         if (!page) return false;
         // The overwhelming majority of ticks that reach here are a dataUpdated firing for some
@@ -27169,7 +26648,7 @@ const BestGymController = {
     // report the real layout size throughout.
     function layoutTitleBlockFrames() {
         Perf.start('titles:toolbar');
-        const titlesContainer = document.querySelector('#bbgl-achievements-container.bbgl-ach-titles-page');
+        const titlesContainer = document.getElementById('bbgl-titles-container');
         const toolbar = document.getElementById('bbgl-toolbar');
         if (titlesContainer && toolbar) {
             const icons = Array.from(toolbar.querySelectorAll('#bbgl-toolbar-icons > div'))
@@ -27193,6 +26672,10 @@ const BestGymController = {
             }
         }
         Perf.end('titles:ready');
+        // Each stat label's width, so its tray's neon rim can leave a gap that size behind it.
+        for (const label of document.querySelectorAll('#bbgl-titles-container .bbgl-tb-label')) {
+            setStyleVarIfChanged(label.parentElement, '--bbgl-tb-label-w', `${label.offsetWidth}px`);
+        }
         return true;
     }
 
@@ -27476,7 +26959,10 @@ const BestGymController = {
         // --bbgl-t-rank-name-card-gap (a mode opts in): the ceiling is that far below the lowest star
         // cluster or plaque instead, so the names use whatever room the board leaves at any height.
         const cardGap = cssPx('--bbgl-t-rank-name-card-gap', NaN);
-        let ceilAt = scaleTop + nameCeil - nameRaise;
+        // A grow-fit layout keeps the names inside the track, so the board's clearance above the
+        // track is also their clearance.
+        const growFit = parseFloat(scaleCS.getPropertyValue('--bbgl-t-rank-grow-fit')) > 0;
+        let ceilAt = scaleTop + nameCeil - (growFit ? 0 : nameRaise);
         if (Number.isFinite(cardGap)) {
             const cardBottoms = Array.from(page.querySelectorAll('.bbgl-tb-group, .bbgl-tb-plaque'))
                 .map(el => { const b = rankLayoutBox(el, page); return b && el.offsetHeight > 0 ? b.top + el.offsetHeight : null; })
@@ -27503,7 +26989,9 @@ const BestGymController = {
                 sqMin: parseFloat(d.sqmin) || 1,
                 sx: 1,
                 fixed: text ? text.offsetWidth : 0,
-                bottom: textTop === null || !text ? null : textTop + text.offsetHeight + lineMove + titlesMove,
+                // A milestone title spans top: --bbgl-t-titles-y to bottom: 0 with its text anchored
+                // to the bottom, so its text rides the groove and ignores the titles' move.
+                bottom: textTop === null || !text ? null : textTop + text.offsetHeight + lineMove + (el.classList.contains('is-milestone') ? 0 : titlesMove),
                 h: 0, x: 0
             };
         });
@@ -27524,11 +27012,28 @@ const BestGymController = {
             // their limit, then the gap closes from RANK_NAME_GAP to RANK_NAME_GAP_MIN, and only then
             // does the height drop.
             const minSq = Math.min(1, ...names.map(it => it.sqMin));
-            const fitAt = (sq, gap) => {
+            const fitAt = (sq, gap, maxH = fullH) => {
                 const g = names.map(it => ({ ratio: it.tierRatio * Math.max(sq, it.sqMin), fixed: it.fixed, h: 0, x: 0 }));
-                fitRankNames(g, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, fullH, gap);
+                fitRankNames(g, slotWidth, -lineLeft + RANK_NAME_EDGE, page.clientWidth - lineLeft - RANK_NAME_EDGE, maxH, gap);
                 return g;
             };
+            // --bbgl-t-rank-grow-fit (a layout opts in): the names take the largest size the width
+            // allows (up to nameMax), and the page grows the track's row by --bbgl-tb-rank-grow until
+            // they have the height for it, so the rest of the page sizes around the bar.
+            if (growFit) {
+                const widest = fitAt(minSq, RANK_NAME_GAP_MIN, Math.min(nameMax, 200)).find(x => x.ratio)?.h ?? 0;
+                const short = widest * Math.max(.01, deepest - topmost) - (restAt - ceilAt);
+                // Kept on the container, which outlives the page's rebuilds, so a rebuild starts at
+                // the settled size.
+                const host = page.parentElement;
+                // Whole px, rounded up, and a 1px dead zone: rounding each pass to the nearest step
+                // flipped the row between two sizes every frame.
+                const grow = parseFloat(host.style.getPropertyValue('--bbgl-tb-rank-grow')) || 0;
+                if (short > 0 || short < -1) {
+                    const next = Math.max(0, Math.ceil(grow + short));
+                    if (next !== grow) host.style.setProperty('--bbgl-tb-rank-grow', next + 'px');
+                }
+            }
             const full = g => (g.find(x => x.ratio)?.h ?? 0) >= fullH - .05;
             let ghost = null, sx = minSq;
             for (let sq = 1; sq > minSq - 1e-6 && !ghost; sq -= .02) {
@@ -27778,8 +27283,27 @@ const BestGymController = {
         });
     }
 
+    // Shrinks the Titles page's neon name until it fits the board's width. Measured at full size
+    // against that width; .94 leaves room for the script's last glyph, which sweeps
+    // past its advance width. Never grows past 1.
+    function fitTitleInfoName() {
+        const name = document.querySelector('#bbgl-titles-container .bbgl-tb-top > .bbgl-titles-name');
+        const card = name && name.parentElement;
+        if (!name || !card) return;
+        const cs = getComputedStyle(card);
+        const room = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const prev = name.style.getPropertyValue('--bbgl-tb-name-fit');
+        name.style.setProperty('--bbgl-tb-name-fit', '1');
+        const natural = name.scrollWidth;
+        if (prev) name.style.setProperty('--bbgl-tb-name-fit', prev);
+        else name.style.removeProperty('--bbgl-tb-name-fit');
+        if (!(room > 0) || !(natural > 0)) return;
+        setStyleVarIfChanged(name, '--bbgl-tb-name-fit', Math.min(1, room * .94 / natural).toFixed(3));
+    }
+
     function layoutTitlesPageGeometry() {
         markTitleWrappedWords();
+        fitTitleInfoName();
         const framesReady = Perf.wrap('titles:frames', layoutTitleBlockFrames);
         const rankReady = Perf.wrap('titles:rank', layoutRankBarCenter);
         return framesReady && rankReady;
@@ -27803,7 +27327,7 @@ const BestGymController = {
         // painted one or two frames of the old layout first). One delivery carries every entry, so
         // this is still one pass per batch, and a pass that changes nothing writes nothing.
         runtime.titleFrameResizeObserver = new ResizeObserver(() => layoutTitlesPageGeometry());
-        document.querySelectorAll('.bbgl-titles-page, .bbgl-rank-scale, .bbgl-rank-notch-label, .bbgl-rank-knob')
+        document.querySelectorAll('.bbgl-titles-page, .bbgl-rank-scale, .bbgl-rank-notch-label, .bbgl-rank-knob, .bbgl-tb-top, .bbgl-tb-label')
             .forEach(el => runtime.titleFrameResizeObserver.observe(el));
     }
 
@@ -30347,7 +29871,7 @@ const BestGymController = {
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-achievements-container" class="ledger-content"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-achievements-container" class="ledger-content"></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**
@@ -32306,7 +31830,10 @@ const BestGymController = {
             lb = ob.querySelector('.layer-back'),
             st = document.querySelector('.viewer-stage');
         runtime.currentOpenedItemId = it.id;
-        bp.style.setProperty('display', 'none', 'important');
+        // Page mode keeps the calendar laid out under the viewer, which takes its height
+        // (--bbgl-cal-h), so the page is the same height as the calendar's.
+        if (dom.panel && dom.panel.classList.contains('bbgl-mode-page')) bp.style.visibility = 'hidden';
+        else bp.style.setProperty('display', 'none', 'important');
         v.classList.add('active');
         v.style.setProperty('display', 'flex', 'important');
         let ped = dom.viPedestal;
@@ -32365,7 +31892,10 @@ const BestGymController = {
         }
         // Clearing the inline value is enough: no stylesheet rule hides the bottom panel (see
         // restoreBottomPanel() in switchView()), so no computed-style read-back.
-        if (bp) bp.style.removeProperty('display');
+        if (bp) {
+            bp.style.removeProperty('display');
+            if (!(dom.topPanel && isFullPanelView(dom.topPanel))) bp.style.visibility = '';
+        }
     }
 
     function setupStickerGrid() {
@@ -33099,6 +32629,13 @@ const BestGymController = {
     // (1-5) is up, cleared with the view classes on every switch.
     const TOP_PANEL_VIEW_CLASSES = TOP_PANEL_VIEWS.map(v => 'viewing-' + v).concat('viewing-ledger-stats');
 
+    // Views that grow #bbgl-top-panel over the calendar (resizeLibraryPanel()).
+    const FULL_PANEL_VIEWS = new Set(['library', 'achievements']);
+
+    function isFullPanelView(tp) {
+        return tp.classList.contains('viewing-library') || tp.classList.contains('viewing-achievements');
+    }
+
     function topPanelView(tp) {
         return TOP_PANEL_VIEWS.find(v => tp.classList.contains('viewing-' + v)) || null;
     }
@@ -33137,7 +32674,7 @@ const BestGymController = {
                 if (m === 'welcome') return wv;
                 if (m === 'graph') return dom.graphContainer;
                 if (m === 'stickers') return dom.stickerContainer;
-                if (m === 'achievements') return dom.achievementsContainer;
+                if (m === 'achievements') return dom.titlesContainer;
                 if (m === 'library') return dom.libraryContainer;
                 return ledgerPage() > 0 ? dom.achievementsContainer : dom.ledgerView;
             },
@@ -33148,17 +32685,25 @@ const BestGymController = {
             // the inline value is enough. It used to read getComputedStyle() back to check, which forced
             // a full style pass mid-switch (7-20ms) for an answer that is always flex.
             bp.style.removeProperty('display');
+            // Page mode's sticker viewer only hid it (see openItemViewer()); the full-panel views
+            // manage its visibility themselves.
+            if (!fullTgt) bp.style.visibility = '';
             vp.classList.remove('active');
             vp.style.setProperty('display', 'none', 'important');
         };
         // Animated switches into or out of the Library resize the top panel while the view is
         // blinked off (between the old view's CRT-out and the new one's CRT-in), with the views
         // inside hidden by bbgl-lib-resizing. app() then snaps the already-finished size.
-        const libResize = !inst && userConfig.animations && (cm === 'library') !== (tgt === 'library') &&
+        const fullCm = FULL_PANEL_VIEWS.has(cm),
+            fullTgt = FULL_PANEL_VIEWS.has(tgt);
+        // Only the Library animates its size; the Achievements page and the sticker book are
+        // separate pages and snap.
+        const libResize = !inst && userConfig.animations && fullCm !== fullTgt &&
+            (cm === 'library' || tgt === 'library') && tgt !== 'stickers' &&
             !['settings', 'welcome'].includes(cm) && !['settings', 'welcome'].includes(tgt);
         const afterLibResize = (then) => {
             if (!libResize) return then();
-            const opening = tgt === 'library';
+            const opening = fullTgt;
             if (opening) restoreBottomPanel();
             else {
                 if (dom.libraryContainer) dom.libraryContainer.innerHTML = '';
@@ -33169,8 +32714,10 @@ const BestGymController = {
                 delete tp.dataset.navTarget;
                 then();
             });
-            if (opening) tp.classList.remove('viewing-graph', 'viewing-stickers', 'viewing-achievements', 'viewing-ledger-stats');
-            tp.classList.toggle('viewing-library', opening);
+            if (opening) {
+                tp.classList.remove(...TOP_PANEL_VIEW_CLASSES);
+                tp.classList.add('viewing-' + tgt);
+            } else tp.classList.remove('viewing-library', 'viewing-achievements');
         };
         // Timed as switchView:<target>, with the style/layout it queues as switchView:<target>:layout.
         const app = () => {
@@ -33181,11 +32728,9 @@ const BestGymController = {
             // Leaving the Library: size it back down before the class comes off. An animated switch
             // already did that in afterLibResize() and has settled by now, so only the paths without
             // it (instant, animations off, to/from settings) resize here.
-            if (cm === 'library' && tgt !== 'library') {
-                if (!libResize) resizeLibraryPanel(false, false);
-                // Like the stickerbook, the Library reopens on its first page.
-                if (!inst) viewState.libraryPage = 0;
-            }
+            if (fullCm && !fullTgt && !libResize) resizeLibraryPanel(false, false);
+            // Like the stickerbook, the Library reopens on its first page.
+            if (cm === 'library' && tgt !== 'library' && !inst) viewState.libraryPage = 0;
             tp.classList.remove(...TOP_PANEL_VIEW_CLASSES);
             sp.classList.remove('active-view');
             if (wv) wv.classList.remove('active-view');
@@ -33331,13 +32876,14 @@ const BestGymController = {
                     dom.stickerPrev.classList.add('shimmer-once');
                 }
             } else if (tgt === 'achievements') {
+                if (!fullCm) resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-achievements');
                 if (dom.achBg) dom.achBg.classList.add('bbgl-bg-loaded');
                 renderAchievements();
             } else if (tgt === 'library') {
                 // Measured after the bottom panel's display is restored above, before the class
                 // that grows the top panel over it.
-                resizeLibraryPanel(true, false);
+                if (!fullCm) resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-library');
                 renderLibrary();
             } else if (tgt === 'ledger') {
@@ -33726,7 +33272,7 @@ const BestGymController = {
             clearTimeout(runtime._libraryTimer);
             runtime._libSettle = null;
             p.classList.remove('bbgl-lib-anim', 'bbgl-lib-resizing');
-            if (opening && dom.topPanel && dom.topPanel.classList.contains('viewing-library')) bp.style.visibility = 'hidden';
+            if (opening && dom.topPanel && isFullPanelView(dom.topPanel)) bp.style.visibility = 'hidden';
             if (onSettled) onSettled();
         };
         runtime._libSettle = settle;
@@ -34160,8 +33706,11 @@ const BestGymController = {
         };
         // Page mode's calendar height follows the panel width, so keep the Library's page-mode
         // offset in step with it while the Library is open.
+        // --bbgl-cal-h is the page-mode sticker viewer's height.
         if (window.ResizeObserver && dom.bottomPanel) new ResizeObserver(() => {
-            if (dom.topPanel && dom.topPanel.classList.contains('viewing-library')) dom.panel.style.setProperty('--bbgl-lib-extra', dom.bottomPanel.offsetHeight + 'px');
+            const h = dom.bottomPanel.offsetHeight;
+            if (h > 0) dom.panel.style.setProperty('--bbgl-cal-h', h + 'px');
+            if (dom.topPanel && isFullPanelView(dom.topPanel)) dom.panel.style.setProperty('--bbgl-lib-extra', dom.bottomPanel.offsetHeight + 'px');
         }).observe(dom.bottomPanel);
         const st = get('bbgl-sticker-toggle');
         if (st) st.onclick = toggleStickerView;
@@ -34473,8 +34022,8 @@ const BestGymController = {
         // layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
         // (07-section-vi-ui.js).
         observeToolbarPaginationPosition();
-        const achContainer = get('bbgl-achievements-container');
-        if (achContainer) {
+        [get('bbgl-achievements-container'), get('bbgl-titles-container')].forEach(achContainer => {
+            if (!achContainer) return;
             let _achX = 0,
                 _achY = 0,
                 _achTouchStar = null;
@@ -34573,7 +34122,7 @@ const BestGymController = {
                 const row = e.target.closest('.bbgl-ach-section-title, .bbgl-ach-subsection-title, .bbgl-ach-row');
                 if (row) handleAchCopy(row);
             });
-        }
+        });
     }
 
     function handleStorageEvent(e) {
@@ -36203,7 +35752,7 @@ const BestGymController = {
 
     function buildConsoleOverlay() {
         const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;top:100px;left:260px;background:#1a1a1a;border:1px solid #555;padding:10px;z-index:999999;border-radius:6px;display:none;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);width:280px;';
+        overlay.style.cssText = 'position:fixed;top:100px;left:260px;background:#1a1a1a;border:1px solid #555;padding:10px;z-index:1000006;border-radius:6px;display:none;flex-direction:column;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,0.5);width:280px;';
 
         const closeBtn = document.createElement('button');
         closeBtn.textContent = '✕';
@@ -36279,7 +35828,7 @@ const BestGymController = {
     function buildWidget() {
         const w = document.createElement('div');
         // resize:both gives it a drag corner; the size is kept for the session like the position.
-        w.style.cssText = 'position:fixed;top:40px;left:8px;width:250px;min-width:200px;min-height:120px;background:#222;border:1px solid #555;padding:6px 0 0;z-index:999999;border-radius:5px;display:none;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;resize:both;box-sizing:border-box;';
+        w.style.cssText = 'position:fixed;top:40px;left:8px;width:250px;min-width:200px;min-height:120px;background:#222;border:1px solid #555;padding:6px 0 0;z-index:1000006;border-radius:5px;display:none;flex-direction:column;gap:2px;box-shadow:0 4px 12px rgba(0,0,0,0.5);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;resize:both;box-sizing:border-box;';
         try {
             const size = JSON.parse(sessionStorage.getItem(SIZE_KEY));
             if (size && size.w > 0 && size.h > 0) {
@@ -36331,7 +35880,7 @@ const BestGymController = {
         const btn = document.createElement('button');
         btn.textContent = 'DEV';
         btn.title = 'Toggle BBGL dev mode';
-        btn.style.cssText = 'position:fixed;top:8px;left:8px;background:#444;color:#fff;border:1px solid #666;padding:4px 8px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:11px;font-weight:bold;z-index:999999;';
+        btn.style.cssText = 'position:fixed;top:8px;left:8px;background:#444;color:#fff;border:1px solid #666;padding:4px 8px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:11px;font-weight:bold;z-index:1000006;';
         btn.onclick = () => setDevMode(!runtime.devMode);
         document.body.appendChild(btn);
         return btn;

@@ -326,7 +326,10 @@
             lb = ob.querySelector('.layer-back'),
             st = document.querySelector('.viewer-stage');
         runtime.currentOpenedItemId = it.id;
-        bp.style.setProperty('display', 'none', 'important');
+        // Page mode keeps the calendar laid out under the viewer, which takes its height
+        // (--bbgl-cal-h), so the page is the same height as the calendar's.
+        if (dom.panel && dom.panel.classList.contains('bbgl-mode-page')) bp.style.visibility = 'hidden';
+        else bp.style.setProperty('display', 'none', 'important');
         v.classList.add('active');
         v.style.setProperty('display', 'flex', 'important');
         let ped = dom.viPedestal;
@@ -385,7 +388,10 @@
         }
         // Clearing the inline value is enough: no stylesheet rule hides the bottom panel (see
         // restoreBottomPanel() in switchView()), so no computed-style read-back.
-        if (bp) bp.style.removeProperty('display');
+        if (bp) {
+            bp.style.removeProperty('display');
+            if (!(dom.topPanel && isFullPanelView(dom.topPanel))) bp.style.visibility = '';
+        }
     }
 
     function setupStickerGrid() {
