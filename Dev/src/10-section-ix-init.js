@@ -725,7 +725,7 @@
                 if (m === 'stickers') return dom.stickerContainer;
                 if (m === 'achievements') return dom.titlesContainer;
                 if (m === 'library') return dom.libraryContainer;
-                return ledgerPage() > 0 ? dom.achievementsContainer : dom.ledgerView;
+                return ledgerPage() > 0 ? dom.ledgerStats : dom.ledgerView;
             },
             cel = gel(cm),
             nel = gel(tgt);
@@ -1229,7 +1229,7 @@
     }
 
     // Steps the Ledger to page p with the same CRT blink as a view switch. Page 0 is
-    // #bbgl-ledger-view, 1-5 are stat pages in #bbgl-achievements-container, so the blink can
+    // #bbgl-ledger-view, 1-5 are stat pages in #bbgl-ledger-stats, so the blink can
     // cross from one element to the other. Returns whether a page change is happening.
     function gotoLedgerPage(p) {
         const tp = dom.topPanel;
@@ -1237,7 +1237,7 @@
         const target = Math.max(0, Math.min(LEDGER_PAGE_COUNT - 1, p)),
             cur = ledgerPage();
         if (target === cur || runtime._achAnimating || runtime.isViewAnimating) return false;
-        const elFor = (n) => n > 0 ? dom.achievementsContainer : dom.ledgerView,
+        const elFor = (n) => n > 0 ? dom.ledgerStats : dom.ledgerView,
             curEl = elFor(cur),
             nextEl = elFor(target);
         const apply = () => {
@@ -2071,8 +2071,9 @@
         // layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
         // (07-section-vi-ui.js).
         observeToolbarPaginationPosition();
-        [get('bbgl-achievements-container'), get('bbgl-titles-container')].forEach(achContainer => {
-            if (!achContainer) return;
+        // Titles page: title-star picks (tap or click) and the custom title's reset arrow.
+        const titlesEl = get('bbgl-titles-container');
+        if (titlesEl) {
             let _achX = 0,
                 _achY = 0,
                 _achTouchStar = null;
@@ -2081,7 +2082,7 @@
             // that edge so its progress tooltip remains reachable.
             const titleStarAtPoint = (x, y) => {
                 let match = null;
-                for (const star of achContainer.querySelectorAll('.bbgl-title-star')) {
+                for (const star of titlesEl.querySelectorAll('.bbgl-title-star')) {
                     const r = star.getBoundingClientRect();
                     if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
                     if (star.classList.contains('is-locked')) return star;
@@ -2089,14 +2090,14 @@
                 }
                 return match;
             };
-            achContainer.addEventListener('touchstart', (e) => {
+            titlesEl.addEventListener('touchstart', (e) => {
                 _achX = e.touches[0].clientX;
                 _achY = e.touches[0].clientY;
                 _achTouchStar = titleStarAtPoint(_achX, _achY);
             }, {
                 passive: true
             });
-            achContainer.addEventListener('touchend', (e) => {
+            titlesEl.addEventListener('touchend', (e) => {
                 if (window._bbglScrubbing) return;
                 const touch = e.changedTouches[0],
                     dx = touch.clientX - _achX,
@@ -2124,7 +2125,7 @@
             }, {
                 passive: false
             });
-            achContainer.addEventListener('click', (e) => {
+            titlesEl.addEventListener('click', (e) => {
                 // Titles page (page 0). Picking is two clicks straight on the stars — first word,
                 // then second — with no intermediate menu.
                 const star = e.target.closest('.bbgl-title-star.is-unlocked');
@@ -2143,6 +2144,12 @@
                     refreshStatTitleUI();
                     return;
                 }
+            });
+        }
+        // Ledger stat pages: click-to-copy and the Endocrine Enhancers period switch.
+        const ledgerStats = get('bbgl-ledger-stats');
+        if (ledgerStats) {
+            ledgerStats.addEventListener('click', (e) => {
                 const swOpt = e.target.closest('.bbgl-enh-sw-opt');
                 if (swOpt) {
                     const toSelected = swOpt.dataset.mode === 'selected';
@@ -2171,7 +2178,7 @@
                 const row = e.target.closest('.bbgl-ach-section-title, .bbgl-ach-subsection-title, .bbgl-ach-row');
                 if (row) handleAchCopy(row);
             });
-        });
+        }
     }
 
     function handleStorageEvent(e) {

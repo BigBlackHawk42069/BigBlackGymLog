@@ -6799,7 +6799,7 @@ ${diamondCSS()}
                         width: 100% !important;
                     }
 
-                    #bbgl-panel.bbgl-mode-page :is(#bbgl-achievements-container, #bbgl-titles-container) {
+                    #bbgl-panel.bbgl-mode-page :is(#bbgl-ledger-stats, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: clamp(19px, calc(28px - 9px * var(--bbgl-page-t)), 28px);
                     }
 
@@ -8271,6 +8271,12 @@ ${diamondCSS()}
                         display: none !important;
                     }
 
+                    /* The Ledger: page 0 (#bbgl-ledger-view), stat pages 1-5 (#bbgl-ledger-stats) and the
+                       rail. Grouping only: its children lay out as #bbgl-top-panel's own. */
+                    #bbgl-ledger {
+                        display: contents;
+                    }
+
                     .ledger-content {
                         position: relative;
                         flex: 1;
@@ -8339,25 +8345,25 @@ ${diamondCSS()}
                        Bumped up from a flat 3px to push content down into the vertical space
                        freed by the pagination dots moving into the toolbar row - compact gets a
                        smaller bump than expanded since it has less room to spare. */
-                    #bbgl-panel.bbgl-expanded :is(#bbgl-achievements-container, #bbgl-titles-container) {
+                    #bbgl-panel.bbgl-expanded :is(#bbgl-ledger-stats, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: 18px;
                     }
 
-                    #bbgl-panel.bbgl-compact :is(#bbgl-achievements-container, #bbgl-titles-container) {
+                    #bbgl-panel.bbgl-compact :is(#bbgl-ledger-stats, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: 11px;
                     }
 
-                    #bbgl-panel.bbgl-compact .viewing-ledger-stats #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-compact .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: 7px;
                     }
 
-                    #bbgl-achievements-container {
+                    #bbgl-ledger-stats {
                         padding-left: 8px;
                         padding-right: 8px;
                     }
 
                     /* The Ledger's stat pages share the main page's left and right edges. */
-                    .viewing-ledger-stats #bbgl-achievements-container {
+                    .viewing-ledger-stats #bbgl-ledger-stats {
                         padding-left: var(--bbgl-rail-w);
                         padding-right: var(--bbgl-rail-right);
                     }
@@ -8542,7 +8548,7 @@ ${diamondCSS()}
                     }
 
                     #bbgl-graph-container,
-                    #bbgl-achievements-container,
+                    #bbgl-ledger-stats,
                     #bbgl-titles-container,
                     #bbgl-library-container {
                         display: none;
@@ -8554,7 +8560,7 @@ ${diamondCSS()}
 
                     .viewing-graph #bbgl-graph-container,
                     .viewing-achievements #bbgl-titles-container,
-                    .viewing-ledger-stats #bbgl-achievements-container,
+                    .viewing-ledger-stats #bbgl-ledger-stats,
                     .viewing-library #bbgl-library-container {
                         display: flex;
                     }
@@ -9292,7 +9298,7 @@ ${diamondCSS()}
                         overflow: hidden;
                     }
 
-                    .viewing-ledger-stats #bbgl-achievements-container.ledger-content,
+                    .viewing-ledger-stats #bbgl-ledger-stats.ledger-content,
                     .viewing-achievements #bbgl-titles-container {
                         grid-template-columns: unset;
                         grid-template-rows: unset !important;
@@ -9302,12 +9308,10 @@ ${diamondCSS()}
                         display: flex !important;
                         flex-direction: column !important;
                         flex: 1 !important;
-                        /* This container wears .ledger-content for the shared chrome, but it is not a
-                           ledger, so it opts out of that class's own bottom padding (16px base / 26px
-                           expanded) and sets its own here. This padding is what positions the rank bar
-                           off the panel's bottom border: .bbgl-titles-page fills this container's full
-                           box exactly (see that rule's own comment), so the bar rides this container's
-                           bottom edge and this value IS the bar's gap to the border. */
+                        /* The stat pages opt out of .ledger-content's four-column grid and bottom padding
+                           (16px base / 26px expanded). On Titles this padding positions the rank bar off
+                           the panel's bottom border: .bbgl-titles-page fills the container's full box
+                           exactly, so the bar rides its bottom edge and this value IS the bar's gap. */
                         padding-bottom: 2px !important;
                     }
 
@@ -14590,7 +14594,7 @@ ${diamondCSS()}
                     /* The content box sits the rail's -pad below the toolbar band and stops the
                        right edge's gap short of the panel's bottom, which fitLedgerExpanded() reads
                        back as the bottom padding. */
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .viewing-ledger-stats #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
                         padding-bottom: var(--bbgl-rail-right) !important;
                         --bbgl-ach-fs-icon: calc(40px * var(--bbgl-fit-k, 1));
@@ -14608,7 +14612,7 @@ ${diamondCSS()}
                        fitLedgerExpanded() scales them down per tier as needed. Its toolbar band is
                        taller than its icons need, so the box starts -pad below the icons' bottom
                        edge (the icons are centred in the band) rather than below the band. */
-                    #bbgl-panel.bbgl-mode-page .viewing-ledger-stats #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-mode-page .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) / 2 + var(--bbgl-view-icon) / 2 + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
                         padding-bottom: var(--bbgl-rail-right) !important;
                         --bbgl-ach-fs-icon: calc(42px * var(--bbgl-fit-k, 1));
@@ -14622,7 +14626,7 @@ ${diamondCSS()}
                         --bbgl-ach-fs-tag: calc(10px * var(--bbgl-fit-k, 1));
                     }
 
-                    #bbgl-achievements-container.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
+                    #bbgl-ledger-stats.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
                         grid-template-columns: repeat(2, minmax(0, 1fr));
                     }
 
@@ -14819,7 +14823,7 @@ ${diamondCSS()}
                        padding-top declaration lives here so no mode rule has to restate it (and none
                        has to carry !important to win). Ordinary pages receive a small horizontal
                        inset; Titles opts out so its grid can divide the complete width geometrically. */
-                    #bbgl-achievements-container,
+                    #bbgl-ledger-stats,
                     #bbgl-titles-container {
                         position: relative;
                         min-height: 0;
@@ -18541,7 +18545,7 @@ ${TITLE_PLAQUE_CSS}
         dom.yearTrigger = root.querySelector('#year-trigger');
         dom.monthDropdown = root.querySelector('#bbgl-month-dropdown');
         dom.yearDropdown = root.querySelector('#bbgl-year-dropdown');
-        dom.achievementsContainer = root.querySelector('#bbgl-achievements-container');
+        dom.ledgerStats = root.querySelector('#bbgl-ledger-stats');
         dom.titlesContainer = root.querySelector('#bbgl-titles-container');
         dom.libraryContainer = root.querySelector('#bbgl-library-container');
         dom.achievementsToggle = root.querySelector('#bbgl-achievements-toggle');
@@ -22036,8 +22040,8 @@ function achRefreshPageDom() {
 
 function achRefreshPageDomBody() {
     // The Titles page (page 0, the Achievements view) has its own full-panel container; the
-    // Ledger's stat pages (1-5) share #bbgl-achievements-container in the top panel.
-    const container = document.getElementById(runtime._achPage === 0 ? 'bbgl-titles-container' : 'bbgl-achievements-container');
+    // Ledger's stat pages (1-5) share #bbgl-ledger-stats in the top panel.
+    const container = document.getElementById(runtime._achPage === 0 ? 'bbgl-titles-container' : 'bbgl-ledger-stats');
     if (!container || !runtime._achCache) return;
     Perf.wrap('achRefreshPageDom:swipeGates', refreshSwipeGates);
     // Rebuilding this page is routine: live training, level-ups, title picks and layout changes all
@@ -22136,7 +22140,7 @@ function renderAchievementsBody() {
 }
 
 // The Ledger's pages: 0 is the ledger columns (#bbgl-ledger-view), 1-5 are the stat pages drawn
-// into #bbgl-achievements-container. A saved value out of range falls back to the ledger.
+// into #bbgl-ledger-stats. A saved value out of range falls back to the ledger.
 const LEDGER_PAGE_COUNT = 6;
 
 function ledgerPage() {
@@ -25351,7 +25355,7 @@ const BestGymController = {
 
     function fitLedgerExpanded() {
         const p = dom.panel, tp = dom.topPanel;
-        const lv = dom.ledgerView, ac = dom.achievementsContainer;
+        const lv = dom.ledgerView, ac = dom.ledgerStats;
         const page = !!(p && p.classList.contains('bbgl-mode-page'));
         const exp = !!(p && p.classList.contains('bbgl-expanded')) && !page;
         const on = (exp || page) && !!tp && !topPanelView(tp);
@@ -29871,7 +29875,7 @@ const BestGymController = {
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-achievements-container" class="ledger-content"></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**
@@ -32676,7 +32680,7 @@ const BestGymController = {
                 if (m === 'stickers') return dom.stickerContainer;
                 if (m === 'achievements') return dom.titlesContainer;
                 if (m === 'library') return dom.libraryContainer;
-                return ledgerPage() > 0 ? dom.achievementsContainer : dom.ledgerView;
+                return ledgerPage() > 0 ? dom.ledgerStats : dom.ledgerView;
             },
             cel = gel(cm),
             nel = gel(tgt);
@@ -33180,7 +33184,7 @@ const BestGymController = {
     }
 
     // Steps the Ledger to page p with the same CRT blink as a view switch. Page 0 is
-    // #bbgl-ledger-view, 1-5 are stat pages in #bbgl-achievements-container, so the blink can
+    // #bbgl-ledger-view, 1-5 are stat pages in #bbgl-ledger-stats, so the blink can
     // cross from one element to the other. Returns whether a page change is happening.
     function gotoLedgerPage(p) {
         const tp = dom.topPanel;
@@ -33188,7 +33192,7 @@ const BestGymController = {
         const target = Math.max(0, Math.min(LEDGER_PAGE_COUNT - 1, p)),
             cur = ledgerPage();
         if (target === cur || runtime._achAnimating || runtime.isViewAnimating) return false;
-        const elFor = (n) => n > 0 ? dom.achievementsContainer : dom.ledgerView,
+        const elFor = (n) => n > 0 ? dom.ledgerStats : dom.ledgerView,
             curEl = elFor(cur),
             nextEl = elFor(target);
         const apply = () => {
@@ -34022,8 +34026,9 @@ const BestGymController = {
         // layoutToolbarPaginationPosition()/observeToolbarPaginationPosition()
         // (07-section-vi-ui.js).
         observeToolbarPaginationPosition();
-        [get('bbgl-achievements-container'), get('bbgl-titles-container')].forEach(achContainer => {
-            if (!achContainer) return;
+        // Titles page: title-star picks (tap or click) and the custom title's reset arrow.
+        const titlesEl = get('bbgl-titles-container');
+        if (titlesEl) {
             let _achX = 0,
                 _achY = 0,
                 _achTouchStar = null;
@@ -34032,7 +34037,7 @@ const BestGymController = {
             // that edge so its progress tooltip remains reachable.
             const titleStarAtPoint = (x, y) => {
                 let match = null;
-                for (const star of achContainer.querySelectorAll('.bbgl-title-star')) {
+                for (const star of titlesEl.querySelectorAll('.bbgl-title-star')) {
                     const r = star.getBoundingClientRect();
                     if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
                     if (star.classList.contains('is-locked')) return star;
@@ -34040,14 +34045,14 @@ const BestGymController = {
                 }
                 return match;
             };
-            achContainer.addEventListener('touchstart', (e) => {
+            titlesEl.addEventListener('touchstart', (e) => {
                 _achX = e.touches[0].clientX;
                 _achY = e.touches[0].clientY;
                 _achTouchStar = titleStarAtPoint(_achX, _achY);
             }, {
                 passive: true
             });
-            achContainer.addEventListener('touchend', (e) => {
+            titlesEl.addEventListener('touchend', (e) => {
                 if (window._bbglScrubbing) return;
                 const touch = e.changedTouches[0],
                     dx = touch.clientX - _achX,
@@ -34075,7 +34080,7 @@ const BestGymController = {
             }, {
                 passive: false
             });
-            achContainer.addEventListener('click', (e) => {
+            titlesEl.addEventListener('click', (e) => {
                 // Titles page (page 0). Picking is two clicks straight on the stars — first word,
                 // then second — with no intermediate menu.
                 const star = e.target.closest('.bbgl-title-star.is-unlocked');
@@ -34094,6 +34099,12 @@ const BestGymController = {
                     refreshStatTitleUI();
                     return;
                 }
+            });
+        }
+        // Ledger stat pages: click-to-copy and the Endocrine Enhancers period switch.
+        const ledgerStats = get('bbgl-ledger-stats');
+        if (ledgerStats) {
+            ledgerStats.addEventListener('click', (e) => {
                 const swOpt = e.target.closest('.bbgl-enh-sw-opt');
                 if (swOpt) {
                     const toSelected = swOpt.dataset.mode === 'selected';
@@ -34122,7 +34133,7 @@ const BestGymController = {
                 const row = e.target.closest('.bbgl-ach-section-title, .bbgl-ach-subsection-title, .bbgl-ach-row');
                 if (row) handleAchCopy(row);
             });
-        });
+        }
     }
 
     function handleStorageEvent(e) {

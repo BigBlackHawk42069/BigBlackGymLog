@@ -1232,7 +1232,7 @@
                         width: 100% !important;
                     }
 
-                    #bbgl-panel.bbgl-mode-page :is(#bbgl-achievements-container, #bbgl-titles-container) {
+                    #bbgl-panel.bbgl-mode-page :is(#bbgl-ledger-stats, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: clamp(19px, calc(28px - 9px * var(--bbgl-page-t)), 28px);
                     }
 
@@ -2704,6 +2704,12 @@
                         display: none !important;
                     }
 
+                    /* The Ledger: page 0 (#bbgl-ledger-view), stat pages 1-5 (#bbgl-ledger-stats) and the
+                       rail. Grouping only: its children lay out as #bbgl-top-panel's own. */
+                    #bbgl-ledger {
+                        display: contents;
+                    }
+
                     .ledger-content {
                         position: relative;
                         flex: 1;
@@ -2772,25 +2778,25 @@
                        Bumped up from a flat 3px to push content down into the vertical space
                        freed by the pagination dots moving into the toolbar row - compact gets a
                        smaller bump than expanded since it has less room to spare. */
-                    #bbgl-panel.bbgl-expanded :is(#bbgl-achievements-container, #bbgl-titles-container) {
+                    #bbgl-panel.bbgl-expanded :is(#bbgl-ledger-stats, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: 18px;
                     }
 
-                    #bbgl-panel.bbgl-compact :is(#bbgl-achievements-container, #bbgl-titles-container) {
+                    #bbgl-panel.bbgl-compact :is(#bbgl-ledger-stats, #bbgl-titles-container) {
                         --bbgl-ach-container-pt: 11px;
                     }
 
-                    #bbgl-panel.bbgl-compact .viewing-ledger-stats #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-compact .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: 7px;
                     }
 
-                    #bbgl-achievements-container {
+                    #bbgl-ledger-stats {
                         padding-left: 8px;
                         padding-right: 8px;
                     }
 
                     /* The Ledger's stat pages share the main page's left and right edges. */
-                    .viewing-ledger-stats #bbgl-achievements-container {
+                    .viewing-ledger-stats #bbgl-ledger-stats {
                         padding-left: var(--bbgl-rail-w);
                         padding-right: var(--bbgl-rail-right);
                     }
@@ -2975,7 +2981,7 @@
                     }
 
                     #bbgl-graph-container,
-                    #bbgl-achievements-container,
+                    #bbgl-ledger-stats,
                     #bbgl-titles-container,
                     #bbgl-library-container {
                         display: none;
@@ -2987,7 +2993,7 @@
 
                     .viewing-graph #bbgl-graph-container,
                     .viewing-achievements #bbgl-titles-container,
-                    .viewing-ledger-stats #bbgl-achievements-container,
+                    .viewing-ledger-stats #bbgl-ledger-stats,
                     .viewing-library #bbgl-library-container {
                         display: flex;
                     }
@@ -3725,7 +3731,7 @@
                         overflow: hidden;
                     }
 
-                    .viewing-ledger-stats #bbgl-achievements-container.ledger-content,
+                    .viewing-ledger-stats #bbgl-ledger-stats.ledger-content,
                     .viewing-achievements #bbgl-titles-container {
                         grid-template-columns: unset;
                         grid-template-rows: unset !important;
@@ -3735,12 +3741,10 @@
                         display: flex !important;
                         flex-direction: column !important;
                         flex: 1 !important;
-                        /* This container wears .ledger-content for the shared chrome, but it is not a
-                           ledger, so it opts out of that class's own bottom padding (16px base / 26px
-                           expanded) and sets its own here. This padding is what positions the rank bar
-                           off the panel's bottom border: .bbgl-titles-page fills this container's full
-                           box exactly (see that rule's own comment), so the bar rides this container's
-                           bottom edge and this value IS the bar's gap to the border. */
+                        /* The stat pages opt out of .ledger-content's four-column grid and bottom padding
+                           (16px base / 26px expanded). On Titles this padding positions the rank bar off
+                           the panel's bottom border: .bbgl-titles-page fills the container's full box
+                           exactly, so the bar rides its bottom edge and this value IS the bar's gap. */
                         padding-bottom: 2px !important;
                     }
 
@@ -9023,7 +9027,7 @@
                     /* The content box sits the rail's -pad below the toolbar band and stops the
                        right edge's gap short of the panel's bottom, which fitLedgerExpanded() reads
                        back as the bottom padding. */
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .viewing-ledger-stats #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
                         padding-bottom: var(--bbgl-rail-right) !important;
                         --bbgl-ach-fs-icon: calc(40px * var(--bbgl-fit-k, 1));
@@ -9041,7 +9045,7 @@
                        fitLedgerExpanded() scales them down per tier as needed. Its toolbar band is
                        taller than its icons need, so the box starts -pad below the icons' bottom
                        edge (the icons are centred in the band) rather than below the band. */
-                    #bbgl-panel.bbgl-mode-page .viewing-ledger-stats #bbgl-achievements-container {
+                    #bbgl-panel.bbgl-mode-page .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) / 2 + var(--bbgl-view-icon) / 2 + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
                         padding-bottom: var(--bbgl-rail-right) !important;
                         --bbgl-ach-fs-icon: calc(42px * var(--bbgl-fit-k, 1));
@@ -9055,7 +9059,7 @@
                         --bbgl-ach-fs-tag: calc(10px * var(--bbgl-fit-k, 1));
                     }
 
-                    #bbgl-achievements-container.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
+                    #bbgl-ledger-stats.bbgl-fit-2col .bbgl-ach-cols:not([style*="grid-template-columns"]) {
                         grid-template-columns: repeat(2, minmax(0, 1fr));
                     }
 
@@ -9252,7 +9256,7 @@
                        padding-top declaration lives here so no mode rule has to restate it (and none
                        has to carry !important to win). Ordinary pages receive a small horizontal
                        inset; Titles opts out so its grid can divide the complete width geometrically. */
-                    #bbgl-achievements-container,
+                    #bbgl-ledger-stats,
                     #bbgl-titles-container {
                         position: relative;
                         min-height: 0;
@@ -12974,7 +12978,7 @@ ${TITLE_PLAQUE_CSS}
         dom.yearTrigger = root.querySelector('#year-trigger');
         dom.monthDropdown = root.querySelector('#bbgl-month-dropdown');
         dom.yearDropdown = root.querySelector('#bbgl-year-dropdown');
-        dom.achievementsContainer = root.querySelector('#bbgl-achievements-container');
+        dom.ledgerStats = root.querySelector('#bbgl-ledger-stats');
         dom.titlesContainer = root.querySelector('#bbgl-titles-container');
         dom.libraryContainer = root.querySelector('#bbgl-library-container');
         dom.achievementsToggle = root.querySelector('#bbgl-achievements-toggle');

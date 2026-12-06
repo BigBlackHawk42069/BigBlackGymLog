@@ -1932,8 +1932,8 @@ function achRefreshPageDom() {
 
 function achRefreshPageDomBody() {
     // The Titles page (page 0, the Achievements view) has its own full-panel container; the
-    // Ledger's stat pages (1-5) share #bbgl-achievements-container in the top panel.
-    const container = document.getElementById(runtime._achPage === 0 ? 'bbgl-titles-container' : 'bbgl-achievements-container');
+    // Ledger's stat pages (1-5) share #bbgl-ledger-stats in the top panel.
+    const container = document.getElementById(runtime._achPage === 0 ? 'bbgl-titles-container' : 'bbgl-ledger-stats');
     if (!container || !runtime._achCache) return;
     Perf.wrap('achRefreshPageDom:swipeGates', refreshSwipeGates);
     // Rebuilding this page is routine: live training, level-ups, title picks and layout changes all
@@ -2032,7 +2032,7 @@ function renderAchievementsBody() {
 }
 
 // The Ledger's pages: 0 is the ledger columns (#bbgl-ledger-view), 1-5 are the stat pages drawn
-// into #bbgl-achievements-container. A saved value out of range falls back to the ledger.
+// into #bbgl-ledger-stats. A saved value out of range falls back to the ledger.
 const LEDGER_PAGE_COUNT = 6;
 
 function ledgerPage() {
