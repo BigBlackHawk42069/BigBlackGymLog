@@ -16426,13 +16426,13 @@ ${diamondCSS()}
                         pointer-events: none;
                     }
 
-                    /* --bbgl-t-tick-draw scales how tall the ruler ticks are DRAWN, and
-                       --bbgl-t-tick-draw-tall the milestone and live ticks, without touching
-                       --bbgl-t-tick-h, which the title text is placed from, so the ticks grow up
-                       toward the titles while the titles stay put. */
+                    /* --bbgl-t-tick-draw-tall scales how tall the milestone and live ticks are
+                       DRAWN, without touching --bbgl-t-tick-h, which the title text is placed from,
+                       so the ticks grow up toward the titles while the titles stay put. Ruler ticks
+                       are always 55% of a tall tick, in every mode. */
                     .bbgl-rank-line {
-                        --bbgl-t-tick-draw: 2.3;
-                        --bbgl-t-tick-draw-tall: 1.9;
+                        --bbgl-t-tick-draw-tall: 2;
+                        --bbgl-t-tick-tall-h: calc(var(--bbgl-t-tick-h) * var(--bbgl-t-tick-draw-tall) + var(--bbgl-t-tick-lift, 0px));
                         --bbgl-t-tick-color: #7d8086;
                         /* Added to every drawn tick and to the rank text's offset, so the ticks grow
                            and the text rises by the same amount, keeping their gap. */
@@ -16444,19 +16444,16 @@ ${diamondCSS()}
                         --bbgl-t-tick-w: 1px;
                     }
 
-                    /* Compact: the flat tick lift squeezed tall and short ticks to within ~20% of
-                       each other. These put the tall (milestone and live) ticks ~55% above the
-                       short ones; the text is placed from the lift, not these, so it stays put. */
+                    /* Compact's smaller tick-h needs a larger factor for the same look. */
                     #bbgl-panel.bbgl-compact .bbgl-rank-line {
-                        --bbgl-t-tick-draw: 2;
-                        --bbgl-t-tick-draw-tall: 2.4;
+                        --bbgl-t-tick-draw-tall: 2.5;
                     }
 
                     .bbgl-rank-tick {
                         position: absolute;
                         bottom: 0;
                         width: var(--bbgl-t-tick-w);
-                        height: calc(var(--bbgl-t-tick-h) * .45 * var(--bbgl-t-tick-draw) + var(--bbgl-t-tick-lift, 0px));
+                        height: calc(var(--bbgl-t-tick-tall-h) * .55);
                         margin-left: calc(var(--bbgl-t-tick-w) / -2);
                         background: var(--bbgl-t-tick-color);
                     }
@@ -16470,7 +16467,7 @@ ${diamondCSS()}
                     }
 
                     .bbgl-rank-tick:is(.is-milestone, .is-live) {
-                        height: calc(var(--bbgl-t-tick-h) * var(--bbgl-t-tick-draw-tall) + var(--bbgl-t-tick-lift, 0px));
+                        height: var(--bbgl-t-tick-tall-h);
                     }
 
                     /* The live tick: a milestone tick in purple, placed at --rank-fill-pct. Last in
@@ -18199,6 +18196,11 @@ ${TITLE_PLAQUE_CSS}
                     /* Compact draws the clusters at full size, so its sides are sized at full size. */
                     #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-board {
                         --bbgl-tb-em-fit: 1;
+                    }
+
+                    /* Compact: the top cards sit up into the spare room under the plaque, away from the lower pair. */
+                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-tb-groups > .bbgl-tb-group:first-child {
+                        translate: 0 -4px;
                     }
 
                     /* A tall, narrow board: each stat's stars go 4 + 4 + 2 (last two centred) once
