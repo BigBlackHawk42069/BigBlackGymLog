@@ -272,9 +272,12 @@
                 left: ['left', 'right', 'top', 'bottom'],
                 right: ['right', 'left', 'top', 'bottom']
             };
+            // 'top-slide' (settings rows): stays above, sliding sideways to fit; drops below only
+            // when there's no room above. Never opens to the side.
+            const slide = forceSide === 'top-slide';
             const preferred = orders[forceSide] ? forceSide : 'top',
-                order = orders[preferred];
-            let side = order.find(candidate => fits(placements[candidate]));
+                order = slide ? ['top', 'bottom'] : orders[preferred];
+            let side = slide ? (placements.top.y >= edge ? 'top' : 'bottom') : order.find(candidate => fits(placements[candidate]));
             if (!side) {
                 side = order.reduce((best, candidate) =>
                     overflow(placements[candidate]) < overflow(placements[best]) ? candidate : best

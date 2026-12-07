@@ -4355,8 +4355,20 @@
         syncSidebarState();
     }
 
+    // Short name the browser gives the local zone right now (EST/EDT, or GMT+2 where there's no
+    // abbreviation), so it follows daylight saving.
+    function localZoneShortName() {
+        try {
+            const part = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date()).find(p => p.type === 'timeZoneName');
+            return part ? part.value : '';
+        } catch (e) {
+            return '';
+        }
+    }
+
     function generateDayStartSelect(id, selectedVal = 'utc') {
-        return `<select id="${id}" class="bbgl-native-select"><option value="utc"${selectedVal === 'utc' ? ' selected' : ''}>Torn Time (UTC)</option><option value="local"${selectedVal === 'local' ? ' selected' : ''}>Local Time</option></select>`;
+        const zone = localZoneShortName();
+        return `<select id="${id}" class="bbgl-native-select"><option value="utc"${selectedVal === 'utc' ? ' selected' : ''}>Torn Time (TCT)</option><option value="local"${selectedVal === 'local' ? ' selected' : ''}>Local Time${zone ? ` (${zone})` : ''}</option></select>`;
     }
 
     function buildSection(title, bodyHTML, bodyStyle = '', titleExtraHTML = '') {
@@ -4364,12 +4376,27 @@
         return `<div class="bbgl-prefs-tab-title"><span>${title}</span>${titleExtraHTML}</div><div class="bbgl-settings-body"${style}>${bodyHTML}</div>`;
     }
 
-    function buildRow(labelHTML, controlHTML, extraClass = '') {
-        return `<div class="bbgl-setting-row${extraClass ? ' ' + extraClass : ''}">${labelHTML}${controlHTML}</div>`;
+    // The tooltip sits on the whole row (label, padding and control), above its centre.
+    function buildRow(label, controlHTML, tip = '', extraClass = '') {
+        const tipAttr = tip ? ` data-tooltip-html="${tip}" data-tooltip-side="top-slide"` : '';
+        return `<div class="bbgl-setting-row${extraClass ? ' ' + extraClass : ''}"${tipAttr}><span>${label}</span>${controlHTML}</div>`;
     }
 
-    function buildToggle(id, labelHTML, extraClass = '') {
-        return buildRow(labelHTML, `<label class="bbgl-switch"><input type="checkbox" id="${id}"><span class="slider"></span></label>`, extraClass);
+    function buildToggle(id, label, tip = '', extraClass = '') {
+        return buildRow(label, `<label class="bbgl-switch"><input type="checkbox" id="${id}"><span class="slider"></span></label>`, tip, extraClass);
+    }
+
+    const LOC_OPTIONS = [['notes', 'Chat Panel'], ['sidebar', 'Sidebar'], ['both', 'Both']];
+
+    function buildLocSegments() {
+        const opts = LOC_OPTIONS.map(([val, label]) => `<button type="button" class="bbgl-seg-opt" data-val="${val}">${label}</button>`).join('');
+        return `<div id="set-loc-seg" class="bbgl-seg">${opts}</div>`;
+    }
+
+    function syncLocSegments() {
+        const seg = document.getElementById('set-loc-seg');
+        if (!seg) return;
+        seg.querySelectorAll('.bbgl-seg-opt').forEach(b => b.classList.toggle('active', b.dataset.val === userConfig.buttonLocation));
     }
 
     function buildButton(id, label, modifier = '', extraStyle = '') {
@@ -4396,16 +4423,12 @@
         return `<div class="bbgl-api-container"${style}><div id="${prefix}-api-paste" class="bbgl-paste-icon" data-tooltip="${TOOLTIPS.PASTE_CLIPBOARD}">${ICONS.PASTE}</div><input id="${prefix}-api-key" type="text" name="bbgl_api_key" autocomplete="off" class="bbgl-native-input" placeholder="Enter Full or Custom API Key..."></div>`;
     }
     const TOOLTIPS = {
-        ANIM: "<b>Toggle UI transitions and cosmetic effects</b><br><i>Disable to prioritize performance on slower devices.</i>",
-        RATES: "<b>Display growth rate and efficiency metrics</b><br><i>Turn off for a minimalist view focused strictly on totals.</i>",
-        DRUG_TRACKER: "<b>Choose the primary training drug that appears on the ledger.</b><br><i>People on SSL path may want to track LSD instead of Xanax usage.</i>",
-        LOC: "<b>Choose where the Gym Log icon appears in your Torn UI</b><br><i>Select Sidebar if the Footer Tab is hidden or if you are using Chat 2.0.</i>",
-        DAY_START: "<b>Anchor logs to UTC or your system clock</b><br><i>Syncs your ongoing training sessions with your real-world schedule.</i>",
+        LOC: "<b>Choose where you access your Gym Log</b><br><i>Places the Gym Log button natively in the chat panel, the sidebar, or both.</i>",
+        DAY_START: "<b>Anchor your log to TCT or your local time</b><br><i>Syncs your progression rewards and data buckets to Torn's clock or your local timezone.</i>",
         WEEK_START: "<b>Change your preferred starting day for the week</b><br><i>Adjusts the calendar layout and weekly performance metrics.</i>",
-        BEST_GYM: "<b>Always train at your best unlocked gym</b><br><i>Pressing train switches you to the highest-tier gym for that stat.</i>",
+        BEST_GYM: "<b>Always train at your best unlocked gym</b><br><i>Prevents you from training at a gym that isn't your best for that stat.</i>",
         BEST_GYM_SPEC: "<b>Allow switching to specialist gyms</b><br><i>When off, auto-switch only considers standard gyms.</i>",
-        BEST_GYM_UNPURCHASED: "<b>Allow switching to unpurchased gyms</b><br><i>When off, auto-switch only considers gyms you have already bought.</i>",
-        API: "Custom API key required.<br><br><i>This script strictly requests 'battlestats' and 'log' data. Click the Create API Key button below to securely generate a key for this script. For maximum safety, you can edit this newly created key in your Torn API Settings to restrict its log access specifically to the 'Gym' category.<br><br>Your key is stored locally on your device only and is sent exclusively to api.torn.com.</i>",
+        BEST_GYM_UNPURCHASED: "<b>Allow switching to unpurchased memberships</b><br><i>When off, auto-switch only considers memberships you've already purchased.</i>",
         PASTE_CLIPBOARD: "Paste from Clipboard",
         AGREE_GATE: "Check the box to confirm you've read the disclosure",
         LOCKED: "Locked",
@@ -4436,8 +4459,7 @@
         userConfig.buttonLocation = val;
         saveConfig();
         handleDomMutation();
-        syncSiblingSelect('set-loc-select', 'init-loc-select', val);
-        syncSiblingSelect('init-loc-select', 'set-loc-select', val);
+        syncLocSegments();
     }
 
     function resetSelectionState() {
@@ -4871,13 +4893,13 @@
 
     function buildWelcomeIntroSection() {
         const body = `<div id="bbgl-welcome-intro-text">${DOC_LOADING_HTML}</div>${buildButton('init-privacy-btn', 'PRIVACY DISCLOSURE', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;')}`;
-        return `<div class="bbgl-prefs-tab-title" style="border-radius:5px 5px 0 0; margin-top:0;">Welcome to Big Black Gym Log</div><div class="bbgl-settings-body" style="margin-bottom:5px;">${body}</div>`;
+        return `<div class="bbgl-prefs-tab-title" style="border-radius:5px 5px 0 0; margin-top:0;">Welcome to Big Black Gym Log</div><div class="bbgl-settings-body" style="margin-bottom:5px; padding:4px 0;">${body}</div>`;
     }
 
     function buildWelcomeInitSection() {
         const inputHTML = buildApiEntryField('init', 'margin:8px 10px;');
         const createBtn = buildButton('init-create-api-btn', 'CREATE API KEY', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
-        const rows = buildRow(`<span data-tooltip-html="${TOOLTIPS.DAY_START}">Log Timezone</span>`, generateDayStartSelect('init-day-start', userConfig.dayStartMode)) + buildRow(`<span data-tooltip-html="${TOOLTIPS.WEEK_START}">Week Start</span>`, `<select id="init-week-start" class="bbgl-native-select"><option value="sun">Sun &ndash; Sat</option><option value="mon">Mon &ndash; Sun</option></select>`);
+        const rows = buildRow('Log Timezone', generateDayStartSelect('init-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="init-week-start" class="bbgl-native-select"><option value="sun">Sun &ndash; Sat</option><option value="mon">Mon &ndash; Sun</option></select>`, TOOLTIPS.WEEK_START);
         const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'margin:8px 10px; width: calc(100% - 20px); display:block;');
         const body = `<div id="init-section-masked-body" class="bbgl-mask-host" data-mask-text="Please agree to the privacy disclosure first.">${inputHTML}${createBtn}${rows}${startBtn}</div>`;
         return buildSection('Initialization Settings', body, 'margin-bottom:5px;');
@@ -4887,7 +4909,7 @@
         const note = `<div id="bbgl-welcome-returning-text">${DOC_LOADING_HTML}</div>`;
         const importBtn = buildButton('init-returning-import-btn', 'IMPORT LOG', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
         const hiddenFile = `<input type="file" id="init-import-file" accept=".json,application/json" style="display:none">`;
-        return buildSection('Returning User', note + importBtn + hiddenFile, 'margin-bottom:5px;');
+        return buildSection('Returning User', note + importBtn + hiddenFile, 'margin-bottom:5px; padding:4px 0;');
     }
 
     async function populateWelcomeContent(wv) {
@@ -4910,7 +4932,7 @@
         return `${closeBtn}<div class="bbgl-settings-scroll-area">${buildWelcomeIntroSection()}${buildWelcomeInitSection()}${buildWelcomeReturningSection()}</div>`;
     }
 
-    // Small duplicate of the Refresh Log button, embedded in the "Big Black Features" title bar.
+    // Small duplicate of the Refresh Log button, embedded in the "Data Management" title bar.
     // Idle label follows the panel mode (view-std/view-exp CSS swap); the syncing/done states are
     // identical text in every mode, so they skip that split.
     function buildResyncBtn() {
@@ -4920,14 +4942,12 @@
         return `<button id="resync-btn" class="bbgl-tab-title-btn">${idle}${syncing}${done}</button>`;
     }
 
-    function buildSettingsFeaturesSection() {
-        const bestGymGroup = buildToggle('set-bestgym-toggle', `<span data-tooltip-html="${TOOLTIPS.BEST_GYM}">BB Best Gym</span>`, 'bbgl-bestgym-lead') + buildToggle('set-bestgym-spec-toggle', `<span data-tooltip-html="${TOOLTIPS.BEST_GYM_SPEC}">Specialty Gyms</span>`, 'bbgl-subgroup-row') + buildToggle('set-bestgym-unpurch-toggle', `<span data-tooltip-html="${TOOLTIPS.BEST_GYM_UNPURCHASED}">Unpurchased Gyms</span>`, 'bbgl-subgroup-row bbgl-subgroup-row-last');
-        return buildSection('Big Black Features', bestGymGroup + buildToggle('set-rate-toggle', `<span data-tooltip-html="${TOOLTIPS.RATES}">Rate Displays</span>`) + buildToggle('set-anim-toggle', `<span data-tooltip-html="${TOOLTIPS.ANIM}">Animations</span>`) + buildRow(`<span data-tooltip-html="${TOOLTIPS.DRUG_TRACKER}">Drug Use Tracker</span>`, `<select id="set-drug-tracker" class="bbgl-native-select"><option value="xanax">Xanax</option><option value="lsd">LSD</option></select>`), '', buildResyncBtn());
-    }
-
-    function buildSettingsLogFormatSection() {
-        const rows = buildRow(`<span data-tooltip-html="${TOOLTIPS.LOC}">Log Access</span>`, `<select id="set-loc-select" class="bbgl-native-select"><option value="notes">Footer Tab</option><option value="sidebar">Sidebar</option><option value="both">Both</option></select>`) + buildRow(`<span data-tooltip-html="${TOOLTIPS.DAY_START}">Log Timezone</span>`, generateDayStartSelect('set-day-start', userConfig.dayStartMode)) + buildRow(`<span data-tooltip-html="${TOOLTIPS.WEEK_START}">Week Start</span>`, `<select id="set-week-start" class="bbgl-native-select"><option value="sun">Sun – Sat</option><option value="mon">Mon – Sun</option></select>`);
-        return buildSection('Log Format', `<div class="bbgl-mask-host" data-bf-mask="format">${rows}</div>`);
+    function buildSettingsGeneralSection() {
+        const logRows = buildRow('Log Timezone', generateDayStartSelect('set-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="set-week-start" class="bbgl-native-select"><option value="sun">Sun – Sat</option><option value="mon">Mon – Sun</option></select>`, TOOLTIPS.WEEK_START) + buildRow('Gym Log Placement', buildLocSegments(), TOOLTIPS.LOC);
+        const bestGymGroup = buildToggle('set-bestgym-toggle', 'BB Best Gym', TOOLTIPS.BEST_GYM, 'bbgl-bestgym-lead') + buildToggle('set-bestgym-spec-toggle', 'Specialty Gyms', TOOLTIPS.BEST_GYM_SPEC, 'bbgl-subgroup-row') + buildToggle('set-bestgym-unpurch-toggle', 'Unpurchased Memberships', TOOLTIPS.BEST_GYM_UNPURCHASED, 'bbgl-subgroup-row bbgl-subgroup-row-last');
+        // Outside the backfill mask so it always works.
+        const guideBtn = buildButton('feature-guide-btn', 'FEATURE GUIDE', 'purple', 'margin: 8px 10px; width: calc(100% - 20px); display: block;');
+        return buildSection('General Settings', `<div class="bbgl-mask-host" data-bf-mask="format">${logRows}</div>${bestGymGroup}${guideBtn}`);
     }
 
     function buildSettingsApiSection() {
@@ -4937,7 +4957,7 @@
         // pair (right for a row sitting at the top of its stack, e.g. Data Management's Export/Import).
         // This row sits at the *bottom* of the API Access stack, below Create, so the rounding needs
         // to flip to the bottom-outer corners instead — hence the explicit overrides here.
-        const stack = `<div class="bbgl-btn-grid" style="margin: 0 10px 10px 10px;">` +
+        const stack = `<div class="bbgl-btn-grid" style="margin: 0 10px 8px 10px;">` +
             buildButton('clear-api-btn', 'CLEAR API KEY', 'red', 'border-radius: 0 0 0 5px;') +
             buildButton('updt-settings-btn', 'REGISTER API KEY', 'green', 'border-radius: 0 0 5px 0;') +
             `</div>`;
@@ -4945,29 +4965,28 @@
     }
 
     function buildSettingsDataSection() {
-        // Refresh Log is hidden in favor of the Resync button in the "Big Black Features" title bar,
+        // Refresh Log is hidden in favor of the Resync button in this section's title bar,
         // but kept in the DOM/code rather than deleted — see buildResyncBtn. With it hidden, Export/
         // Import becomes the visual top of this stack, so its outer corners pick up the rounding
         // Refresh Log used to own.
         const refreshBtn = buildButton('refresh-log-btn', 'REFRESH LOG', '', 'display: none;');
         const grid = `<div class="bbgl-btn-grid" style="margin: 8px 10px 0 10px;">${buildButton('export-btn', 'EXPORT LOG', '', 'border-radius: 5px 0 0 0; border-bottom: none;')}${buildButton('import-btn', 'IMPORT LOG', '', 'border-radius: 0 5px 0 0; border-bottom: none;')}<input type="file" id="import-file" accept=".json,application/json" style="display:none"></div>`;
         const inner = refreshBtn + grid + buildButton('clear-btn', 'CLEAR LOG', 'red', 'margin: 0 10px 8px 10px; width: calc(100% - 20px); display: block; border-top-left-radius: 0; border-top-right-radius: 0;') + buildButton('resume-bf-btn', 'RESUME BACKFILL', 'purple', 'margin: 0 10px 8px 10px; width: calc(100% - 20px); display: none; border-top-left-radius: 0; border-top-right-radius: 0;');
-        return buildSection('Data Management', `<div class="bbgl-mask-host bbgl-demo-maskable" data-bf-mask="data" data-mask-text="${DEMO_MASK_TEXT}">${inner}</div>`);
+        return buildSection('Data Management', `<div class="bbgl-mask-host bbgl-demo-maskable" data-bf-mask="data" data-mask-text="${DEMO_MASK_TEXT}">${inner}</div>`, '', buildResyncBtn());
     }
 
     function buildSettingsInfoSection() {
         const authorCredit = `<div class="bbgl-settings-author-credit">By <a class="bbgl-author-link" href="https://www.torn.com/profiles.php?XID=3550896" target="_blank" rel="noopener noreferrer">BigBlackHawk</a></div>`;
-        const guideBtn = buildButton('feature-guide-btn', 'FEATURE GUIDE', '', `margin: 8px 10px 0 10px; width: calc(100% - 20px); display: block; ${stackBtnStyle('top')}`);
-        const stack = `<div style="margin: 0 10px 0 10px; display: flex; flex-direction: column;">` +
-            buildButton('settings-changelog-btn', 'CHANGELOG', '', `width: 100%; ${stackBtnStyle('mid')}`) +
+        const stack = `<div style="margin: 8px 10px 0 10px; display: flex; flex-direction: column;">` +
+            buildButton('settings-changelog-btn', 'CHANGELOG', '', `width: 100%; ${stackBtnStyle('top')}`) +
             buildButton('settings-privacy-btn', 'PRIVACY DISCLOSURE', '', `width: 100%; ${stackBtnStyle('mid')}`) +
             `</div>`;
         const demoBtn = buildButton('settings-demo-btn', runtime.demoMode ? 'EXIT DEMO' : 'DEMO', 'purple', `margin: 0 10px 8px 10px; width: calc(100% - 20px); display: block; ${stackBtnStyle('bottom')}`);
-        return buildSection('Information', authorCredit + guideBtn + `<div class="bbgl-mask-host bbgl-demo-maskable" data-mask-text="${DEMO_MASK_TEXT}">${stack}</div>${demoBtn}`);
+        return buildSection('Information', authorCredit + `<div class="bbgl-mask-host bbgl-demo-maskable" data-mask-text="${DEMO_MASK_TEXT}">${stack}</div>${demoBtn}`, 'padding: 4px 0;');
     }
 
     function getSettingsHTML() {
-        return `<div class="close-settings-btn" title="Close Settings">${ICONS.CHECK}</div><div class="bbgl-settings-scroll-area">${buildSettingsFeaturesSection()}${buildSettingsLogFormatSection()}${buildSettingsDataSection()}${buildSettingsApiSection()}${buildSettingsInfoSection()}</div>`;
+        return `<div class="close-settings-btn" title="Close Settings">${ICONS.CHECK}</div><div class="bbgl-settings-scroll-area">${buildSettingsGeneralSection()}${buildSettingsDataSection()}${buildSettingsApiSection()}${buildSettingsInfoSection()}</div>`;
     }
 
     let levelTrackSvgSerial = 0;

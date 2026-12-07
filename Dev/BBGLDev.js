@@ -552,7 +552,12 @@
         titleAutoReached: null,
         titleAutoSeq: 0
     };
-    const ALLOWED_CONFIG_KEYS = Object.keys(userConfig);
+    // animations, ratesEnabled and drugTracker used to be Settings options (Animations, Rate
+    // Displays, Drug Use Tracker). They're fixed at the defaults above now: kept out of the
+    // saved config so old saved values can't override them. To restore one, remove it here and
+    // bring back its settings row and wiring.
+    const FIXED_CONFIG_KEYS = new Set(['animations', 'ratesEnabled', 'drugTracker']);
+    const ALLOWED_CONFIG_KEYS = Object.keys(userConfig).filter(k => !FIXED_CONFIG_KEYS.has(k));
     const r2 = (v) => Math.round(v * 100) / 100;
     const ZERO_BREAKDOWN = Object.freeze({
         str: 0,
@@ -897,9 +902,12 @@
                 left: ['left', 'right', 'top', 'bottom'],
                 right: ['right', 'left', 'top', 'bottom']
             };
+            // 'top-slide' (settings rows): stays above, sliding sideways to fit; drops below only
+            // when there's no room above. Never opens to the side.
+            const slide = forceSide === 'top-slide';
             const preferred = orders[forceSide] ? forceSide : 'top',
-                order = orders[preferred];
-            let side = order.find(candidate => fits(placements[candidate]));
+                order = slide ? ['top', 'bottom'] : orders[preferred];
+            let side = slide ? (placements.top.y >= edge ? 'top' : 'bottom') : order.find(candidate => fits(placements[candidate]));
             if (!side) {
                 side = order.reduce((best, candidate) =>
                     overflow(placements[candidate]) < overflow(placements[best]) ? candidate : best
@@ -5879,6 +5887,12 @@ ${diamondCSS()}
                         margin-top: 0;
                     }
 
+                    /* The 46px right padding clears the close checkmark, which only sits over the
+                       first header; later headers bring their title buttons in line with the rows. */
+                    .bbgl-prefs-tab-title:not(:first-child) {
+                        padding-right: 10px;
+                    }
+
                     .bbgl-tab-title-btn {
                         flex: 0 0 auto;
                         margin: 0;
@@ -5974,7 +5988,7 @@ ${diamondCSS()}
                         border: 1px solid #111;
                         border-top: none;
                         border-radius: 0 0 5px 5px;
-                        padding: 4px 0;
+                        padding: 0;
                         margin-bottom: 5px;
                         display: flex;
                         flex-direction: column;
@@ -5997,6 +6011,12 @@ ${diamondCSS()}
                     .bbgl-setting-row:last-child {
                         border-bottom: none;
                         box-shadow: none;
+                    }
+
+                    /* Last row of a wrapped group that has more rows after it keeps its divider. */
+                    .bbgl-settings-body > .bbgl-mask-host:not(:last-child) > .bbgl-setting-row:last-child {
+                        border-bottom: 1px solid #1a1a1a;
+                        box-shadow: 0 1px 0 #484848;
                     }
 
                     .bbgl-api-container {
@@ -6061,6 +6081,43 @@ ${diamondCSS()}
                         border-radius: 4px;
                         font-size: 12px;
                         cursor: pointer;
+                    }
+
+                    .bbgl-seg {
+                        display: inline-flex;
+                        flex-shrink: 0;
+                        border: 1px solid #555;
+                        border-radius: 4px;
+                        overflow: hidden;
+                    }
+
+                    .bbgl-seg-opt {
+                        background: #333;
+                        color: #bbb;
+                        border: none;
+                        border-left: 1px solid #555;
+                        margin: 0;
+                        padding: 4px 6px;
+                        font-family: Arial, sans-serif;
+                        font-size: 12px;
+                        line-height: normal;
+                        cursor: pointer;
+                    }
+
+                    .bbgl-seg-opt:first-child { border-left: none; }
+                    .bbgl-seg-opt:hover:not(.active) { background: #3c3c3c; color: #fff; }
+
+                    /* Compact: smaller text and side padding so all three fit beside the label. */
+                    #bbgl-panel.bbgl-compact .bbgl-seg-opt {
+                        padding: 4px 5px;
+                        font-size: 11px;
+                    }
+
+                    .bbgl-seg-opt.active {
+                        background: #6a1b9a;
+                        color: #fff;
+                        box-shadow: inset 0 0 5px rgba(0, 0, 0, .35);
+                        cursor: default;
                     }
 
                     .bbgl-switch {
@@ -6139,7 +6196,8 @@ ${diamondCSS()}
                         justify-content: flex-start;
                         margin: 0;
                         z-index: 1;
-                        color: inherit;
+                        /* Fixed: the message text it sits beside turns green after a train. */
+                        color: #ddd;
                     }
 
                     /* Inside the tooltip area, so it shares the label's tooltip (hover or tap). */
@@ -6179,8 +6237,12 @@ ${diamondCSS()}
                         top: 1px;
                     }
 
+                    /* Only the switch is blocked, so the row's tooltip still shows. */
                     .bbgl-row-disabled {
                         opacity: .45;
+                    }
+
+                    .bbgl-row-disabled .bbgl-switch {
                         pointer-events: none;
                     }
 
@@ -6217,6 +6279,30 @@ ${diamondCSS()}
                         bottom: 0;
                         height: 1px;
                         background: rgba(255, 255, 255, .06);
+                    }
+
+                    /* Settings only: a tree connector. The line branches into each sub-row with a
+                       tick at its middle and ends in an elbow on the last one, so it never runs
+                       into the section's bottom edge. */
+                    /* Both segments are drawn as a left border on the same box, so they land on the
+                       same pixels; a 2px background and a 2px border rounded differently at
+                       fractional zoom, which made the top segment look doubled. */
+                    #bbgl-settings-view .bbgl-subgroup-row::before {
+                        width: 8px;
+                        background: none;
+                        border-left: 2px solid #555;
+                        box-sizing: border-box;
+                    }
+
+                    #bbgl-settings-view .bbgl-subgroup-row:not(.bbgl-subgroup-row-last)::before {
+                        background: linear-gradient(#555, #555) no-repeat 0 50% / 100% 2px;
+                    }
+
+                    #bbgl-settings-view .bbgl-subgroup-row-last::before {
+                        bottom: auto;
+                        height: calc(50% + 1px);
+                        border-bottom: 2px solid #555;
+                        border-bottom-left-radius: 4px;
                     }
 
                     .bbgl-btn-grid {
@@ -6297,6 +6383,33 @@ ${diamondCSS()}
                         right: 16px;
                         width: 25px;
                         height: 25px;
+                    }
+
+                    /* Close checkmark / X (settings, welcome, modals): the hit box runs up and right
+                       to the container's corner; the icon keeps its spot via the padding. Hover
+                       scales the icon, not the box, so it grows in place. The header's Demo exit
+                       button shares the class but sits in the header row, so it's left out. */
+                    .close-settings-btn:not(#bbgl-demo-exit-btn) {
+                        top: 0;
+                        right: 0;
+                        width: 34px;
+                        height: 34px;
+                        padding: 12px 12px 0 0;
+                        box-sizing: border-box;
+                    }
+
+                    .bbgl-expanded .close-settings-btn:not(#bbgl-demo-exit-btn) {
+                        width: 41px;
+                        height: 37px;
+                        padding: 12px 16px 0 0;
+                    }
+
+                    .close-settings-btn:not(#bbgl-demo-exit-btn):hover {
+                        transform: none;
+                    }
+
+                    .close-settings-btn:not(#bbgl-demo-exit-btn):hover svg {
+                        transform: scale(1.1);
                     }
 
                     .bbgl-settings-body .bbgl-api-container {
@@ -11324,8 +11437,7 @@ ${diamondCSS()}
                     }
 
                     .bbgl-note-editor .bbgl-settings-body {
-                        padding-left: 10px;
-                        padding-right: 10px;
+                        padding: 4px 10px;
                     }
 
                     .bbgl-note-editor-preview {
@@ -24215,7 +24327,7 @@ async function factoryReset() {
     runtime.currentStats = null;
     runtime._achPage = 0;
     viewState.ledgerPage = 0;
-    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', animations: true, buttonLocation: 'both', ratesEnabled: true, bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, drugTracker: 'xanax', privacyAgreed: '' };
+    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, privacyAgreed: '' };
     ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
     saveConfig();
     localStorage.setItem(KEYS.CHANGELOG_NOTIF, '1');
@@ -28695,8 +28807,20 @@ const BestGymController = {
         syncSidebarState();
     }
 
+    // Short name the browser gives the local zone right now (EST/EDT, or GMT+2 where there's no
+    // abbreviation), so it follows daylight saving.
+    function localZoneShortName() {
+        try {
+            const part = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(new Date()).find(p => p.type === 'timeZoneName');
+            return part ? part.value : '';
+        } catch (e) {
+            return '';
+        }
+    }
+
     function generateDayStartSelect(id, selectedVal = 'utc') {
-        return `<select id="${id}" class="bbgl-native-select"><option value="utc"${selectedVal === 'utc' ? ' selected' : ''}>Torn Time (UTC)</option><option value="local"${selectedVal === 'local' ? ' selected' : ''}>Local Time</option></select>`;
+        const zone = localZoneShortName();
+        return `<select id="${id}" class="bbgl-native-select"><option value="utc"${selectedVal === 'utc' ? ' selected' : ''}>Torn Time (TCT)</option><option value="local"${selectedVal === 'local' ? ' selected' : ''}>Local Time${zone ? ` (${zone})` : ''}</option></select>`;
     }
 
     function buildSection(title, bodyHTML, bodyStyle = '', titleExtraHTML = '') {
@@ -28704,12 +28828,27 @@ const BestGymController = {
         return `<div class="bbgl-prefs-tab-title"><span>${title}</span>${titleExtraHTML}</div><div class="bbgl-settings-body"${style}>${bodyHTML}</div>`;
     }
 
-    function buildRow(labelHTML, controlHTML, extraClass = '') {
-        return `<div class="bbgl-setting-row${extraClass ? ' ' + extraClass : ''}">${labelHTML}${controlHTML}</div>`;
+    // The tooltip sits on the whole row (label, padding and control), above its centre.
+    function buildRow(label, controlHTML, tip = '', extraClass = '') {
+        const tipAttr = tip ? ` data-tooltip-html="${tip}" data-tooltip-side="top-slide"` : '';
+        return `<div class="bbgl-setting-row${extraClass ? ' ' + extraClass : ''}"${tipAttr}><span>${label}</span>${controlHTML}</div>`;
     }
 
-    function buildToggle(id, labelHTML, extraClass = '') {
-        return buildRow(labelHTML, `<label class="bbgl-switch"><input type="checkbox" id="${id}"><span class="slider"></span></label>`, extraClass);
+    function buildToggle(id, label, tip = '', extraClass = '') {
+        return buildRow(label, `<label class="bbgl-switch"><input type="checkbox" id="${id}"><span class="slider"></span></label>`, tip, extraClass);
+    }
+
+    const LOC_OPTIONS = [['notes', 'Chat Panel'], ['sidebar', 'Sidebar'], ['both', 'Both']];
+
+    function buildLocSegments() {
+        const opts = LOC_OPTIONS.map(([val, label]) => `<button type="button" class="bbgl-seg-opt" data-val="${val}">${label}</button>`).join('');
+        return `<div id="set-loc-seg" class="bbgl-seg">${opts}</div>`;
+    }
+
+    function syncLocSegments() {
+        const seg = document.getElementById('set-loc-seg');
+        if (!seg) return;
+        seg.querySelectorAll('.bbgl-seg-opt').forEach(b => b.classList.toggle('active', b.dataset.val === userConfig.buttonLocation));
     }
 
     function buildButton(id, label, modifier = '', extraStyle = '') {
@@ -28736,16 +28875,12 @@ const BestGymController = {
         return `<div class="bbgl-api-container"${style}><div id="${prefix}-api-paste" class="bbgl-paste-icon" data-tooltip="${TOOLTIPS.PASTE_CLIPBOARD}">${ICONS.PASTE}</div><input id="${prefix}-api-key" type="text" name="bbgl_api_key" autocomplete="off" class="bbgl-native-input" placeholder="Enter Full or Custom API Key..."></div>`;
     }
     const TOOLTIPS = {
-        ANIM: "<b>Toggle UI transitions and cosmetic effects</b><br><i>Disable to prioritize performance on slower devices.</i>",
-        RATES: "<b>Display growth rate and efficiency metrics</b><br><i>Turn off for a minimalist view focused strictly on totals.</i>",
-        DRUG_TRACKER: "<b>Choose the primary training drug that appears on the ledger.</b><br><i>People on SSL path may want to track LSD instead of Xanax usage.</i>",
-        LOC: "<b>Choose where the Gym Log icon appears in your Torn UI</b><br><i>Select Sidebar if the Footer Tab is hidden or if you are using Chat 2.0.</i>",
-        DAY_START: "<b>Anchor logs to UTC or your system clock</b><br><i>Syncs your ongoing training sessions with your real-world schedule.</i>",
+        LOC: "<b>Choose where you access your Gym Log</b><br><i>Places the Gym Log button natively in the chat panel, the sidebar, or both.</i>",
+        DAY_START: "<b>Anchor your log to TCT or your local time</b><br><i>Syncs your progression rewards and data buckets to Torn's clock or your local timezone.</i>",
         WEEK_START: "<b>Change your preferred starting day for the week</b><br><i>Adjusts the calendar layout and weekly performance metrics.</i>",
-        BEST_GYM: "<b>Always train at your best unlocked gym</b><br><i>Pressing train switches you to the highest-tier gym for that stat.</i>",
+        BEST_GYM: "<b>Always train at your best unlocked gym</b><br><i>Prevents you from training at a gym that isn't your best for that stat.</i>",
         BEST_GYM_SPEC: "<b>Allow switching to specialist gyms</b><br><i>When off, auto-switch only considers standard gyms.</i>",
-        BEST_GYM_UNPURCHASED: "<b>Allow switching to unpurchased gyms</b><br><i>When off, auto-switch only considers gyms you have already bought.</i>",
-        API: "Custom API key required.<br><br><i>This script strictly requests 'battlestats' and 'log' data. Click the Create API Key button below to securely generate a key for this script. For maximum safety, you can edit this newly created key in your Torn API Settings to restrict its log access specifically to the 'Gym' category.<br><br>Your key is stored locally on your device only and is sent exclusively to api.torn.com.</i>",
+        BEST_GYM_UNPURCHASED: "<b>Allow switching to unpurchased memberships</b><br><i>When off, auto-switch only considers memberships you've already purchased.</i>",
         PASTE_CLIPBOARD: "Paste from Clipboard",
         AGREE_GATE: "Check the box to confirm you've read the disclosure",
         LOCKED: "Locked",
@@ -28776,8 +28911,7 @@ const BestGymController = {
         userConfig.buttonLocation = val;
         saveConfig();
         handleDomMutation();
-        syncSiblingSelect('set-loc-select', 'init-loc-select', val);
-        syncSiblingSelect('init-loc-select', 'set-loc-select', val);
+        syncLocSegments();
     }
 
     function resetSelectionState() {
@@ -29211,13 +29345,13 @@ const BestGymController = {
 
     function buildWelcomeIntroSection() {
         const body = `<div id="bbgl-welcome-intro-text">${DOC_LOADING_HTML}</div>${buildButton('init-privacy-btn', 'PRIVACY DISCLOSURE', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;')}`;
-        return `<div class="bbgl-prefs-tab-title" style="border-radius:5px 5px 0 0; margin-top:0;">Welcome to Big Black Gym Log</div><div class="bbgl-settings-body" style="margin-bottom:5px;">${body}</div>`;
+        return `<div class="bbgl-prefs-tab-title" style="border-radius:5px 5px 0 0; margin-top:0;">Welcome to Big Black Gym Log</div><div class="bbgl-settings-body" style="margin-bottom:5px; padding:4px 0;">${body}</div>`;
     }
 
     function buildWelcomeInitSection() {
         const inputHTML = buildApiEntryField('init', 'margin:8px 10px;');
         const createBtn = buildButton('init-create-api-btn', 'CREATE API KEY', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
-        const rows = buildRow(`<span data-tooltip-html="${TOOLTIPS.DAY_START}">Log Timezone</span>`, generateDayStartSelect('init-day-start', userConfig.dayStartMode)) + buildRow(`<span data-tooltip-html="${TOOLTIPS.WEEK_START}">Week Start</span>`, `<select id="init-week-start" class="bbgl-native-select"><option value="sun">Sun &ndash; Sat</option><option value="mon">Mon &ndash; Sun</option></select>`);
+        const rows = buildRow('Log Timezone', generateDayStartSelect('init-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="init-week-start" class="bbgl-native-select"><option value="sun">Sun &ndash; Sat</option><option value="mon">Mon &ndash; Sun</option></select>`, TOOLTIPS.WEEK_START);
         const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'margin:8px 10px; width: calc(100% - 20px); display:block;');
         const body = `<div id="init-section-masked-body" class="bbgl-mask-host" data-mask-text="Please agree to the privacy disclosure first.">${inputHTML}${createBtn}${rows}${startBtn}</div>`;
         return buildSection('Initialization Settings', body, 'margin-bottom:5px;');
@@ -29227,7 +29361,7 @@ const BestGymController = {
         const note = `<div id="bbgl-welcome-returning-text">${DOC_LOADING_HTML}</div>`;
         const importBtn = buildButton('init-returning-import-btn', 'IMPORT LOG', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
         const hiddenFile = `<input type="file" id="init-import-file" accept=".json,application/json" style="display:none">`;
-        return buildSection('Returning User', note + importBtn + hiddenFile, 'margin-bottom:5px;');
+        return buildSection('Returning User', note + importBtn + hiddenFile, 'margin-bottom:5px; padding:4px 0;');
     }
 
     async function populateWelcomeContent(wv) {
@@ -29250,7 +29384,7 @@ const BestGymController = {
         return `${closeBtn}<div class="bbgl-settings-scroll-area">${buildWelcomeIntroSection()}${buildWelcomeInitSection()}${buildWelcomeReturningSection()}</div>`;
     }
 
-    // Small duplicate of the Refresh Log button, embedded in the "Big Black Features" title bar.
+    // Small duplicate of the Refresh Log button, embedded in the "Data Management" title bar.
     // Idle label follows the panel mode (view-std/view-exp CSS swap); the syncing/done states are
     // identical text in every mode, so they skip that split.
     function buildResyncBtn() {
@@ -29260,14 +29394,12 @@ const BestGymController = {
         return `<button id="resync-btn" class="bbgl-tab-title-btn">${idle}${syncing}${done}</button>`;
     }
 
-    function buildSettingsFeaturesSection() {
-        const bestGymGroup = buildToggle('set-bestgym-toggle', `<span data-tooltip-html="${TOOLTIPS.BEST_GYM}">BB Best Gym</span>`, 'bbgl-bestgym-lead') + buildToggle('set-bestgym-spec-toggle', `<span data-tooltip-html="${TOOLTIPS.BEST_GYM_SPEC}">Specialty Gyms</span>`, 'bbgl-subgroup-row') + buildToggle('set-bestgym-unpurch-toggle', `<span data-tooltip-html="${TOOLTIPS.BEST_GYM_UNPURCHASED}">Unpurchased Gyms</span>`, 'bbgl-subgroup-row bbgl-subgroup-row-last');
-        return buildSection('Big Black Features', bestGymGroup + buildToggle('set-rate-toggle', `<span data-tooltip-html="${TOOLTIPS.RATES}">Rate Displays</span>`) + buildToggle('set-anim-toggle', `<span data-tooltip-html="${TOOLTIPS.ANIM}">Animations</span>`) + buildRow(`<span data-tooltip-html="${TOOLTIPS.DRUG_TRACKER}">Drug Use Tracker</span>`, `<select id="set-drug-tracker" class="bbgl-native-select"><option value="xanax">Xanax</option><option value="lsd">LSD</option></select>`), '', buildResyncBtn());
-    }
-
-    function buildSettingsLogFormatSection() {
-        const rows = buildRow(`<span data-tooltip-html="${TOOLTIPS.LOC}">Log Access</span>`, `<select id="set-loc-select" class="bbgl-native-select"><option value="notes">Footer Tab</option><option value="sidebar">Sidebar</option><option value="both">Both</option></select>`) + buildRow(`<span data-tooltip-html="${TOOLTIPS.DAY_START}">Log Timezone</span>`, generateDayStartSelect('set-day-start', userConfig.dayStartMode)) + buildRow(`<span data-tooltip-html="${TOOLTIPS.WEEK_START}">Week Start</span>`, `<select id="set-week-start" class="bbgl-native-select"><option value="sun">Sun – Sat</option><option value="mon">Mon – Sun</option></select>`);
-        return buildSection('Log Format', `<div class="bbgl-mask-host" data-bf-mask="format">${rows}</div>`);
+    function buildSettingsGeneralSection() {
+        const logRows = buildRow('Log Timezone', generateDayStartSelect('set-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="set-week-start" class="bbgl-native-select"><option value="sun">Sun – Sat</option><option value="mon">Mon – Sun</option></select>`, TOOLTIPS.WEEK_START) + buildRow('Gym Log Placement', buildLocSegments(), TOOLTIPS.LOC);
+        const bestGymGroup = buildToggle('set-bestgym-toggle', 'BB Best Gym', TOOLTIPS.BEST_GYM, 'bbgl-bestgym-lead') + buildToggle('set-bestgym-spec-toggle', 'Specialty Gyms', TOOLTIPS.BEST_GYM_SPEC, 'bbgl-subgroup-row') + buildToggle('set-bestgym-unpurch-toggle', 'Unpurchased Memberships', TOOLTIPS.BEST_GYM_UNPURCHASED, 'bbgl-subgroup-row bbgl-subgroup-row-last');
+        // Outside the backfill mask so it always works.
+        const guideBtn = buildButton('feature-guide-btn', 'FEATURE GUIDE', 'purple', 'margin: 8px 10px; width: calc(100% - 20px); display: block;');
+        return buildSection('General Settings', `<div class="bbgl-mask-host" data-bf-mask="format">${logRows}</div>${bestGymGroup}${guideBtn}`);
     }
 
     function buildSettingsApiSection() {
@@ -29277,7 +29409,7 @@ const BestGymController = {
         // pair (right for a row sitting at the top of its stack, e.g. Data Management's Export/Import).
         // This row sits at the *bottom* of the API Access stack, below Create, so the rounding needs
         // to flip to the bottom-outer corners instead — hence the explicit overrides here.
-        const stack = `<div class="bbgl-btn-grid" style="margin: 0 10px 10px 10px;">` +
+        const stack = `<div class="bbgl-btn-grid" style="margin: 0 10px 8px 10px;">` +
             buildButton('clear-api-btn', 'CLEAR API KEY', 'red', 'border-radius: 0 0 0 5px;') +
             buildButton('updt-settings-btn', 'REGISTER API KEY', 'green', 'border-radius: 0 0 5px 0;') +
             `</div>`;
@@ -29285,29 +29417,28 @@ const BestGymController = {
     }
 
     function buildSettingsDataSection() {
-        // Refresh Log is hidden in favor of the Resync button in the "Big Black Features" title bar,
+        // Refresh Log is hidden in favor of the Resync button in this section's title bar,
         // but kept in the DOM/code rather than deleted — see buildResyncBtn. With it hidden, Export/
         // Import becomes the visual top of this stack, so its outer corners pick up the rounding
         // Refresh Log used to own.
         const refreshBtn = buildButton('refresh-log-btn', 'REFRESH LOG', '', 'display: none;');
         const grid = `<div class="bbgl-btn-grid" style="margin: 8px 10px 0 10px;">${buildButton('export-btn', 'EXPORT LOG', '', 'border-radius: 5px 0 0 0; border-bottom: none;')}${buildButton('import-btn', 'IMPORT LOG', '', 'border-radius: 0 5px 0 0; border-bottom: none;')}<input type="file" id="import-file" accept=".json,application/json" style="display:none"></div>`;
         const inner = refreshBtn + grid + buildButton('clear-btn', 'CLEAR LOG', 'red', 'margin: 0 10px 8px 10px; width: calc(100% - 20px); display: block; border-top-left-radius: 0; border-top-right-radius: 0;') + buildButton('resume-bf-btn', 'RESUME BACKFILL', 'purple', 'margin: 0 10px 8px 10px; width: calc(100% - 20px); display: none; border-top-left-radius: 0; border-top-right-radius: 0;');
-        return buildSection('Data Management', `<div class="bbgl-mask-host bbgl-demo-maskable" data-bf-mask="data" data-mask-text="${DEMO_MASK_TEXT}">${inner}</div>`);
+        return buildSection('Data Management', `<div class="bbgl-mask-host bbgl-demo-maskable" data-bf-mask="data" data-mask-text="${DEMO_MASK_TEXT}">${inner}</div>`, '', buildResyncBtn());
     }
 
     function buildSettingsInfoSection() {
         const authorCredit = `<div class="bbgl-settings-author-credit">By <a class="bbgl-author-link" href="https://www.torn.com/profiles.php?XID=3550896" target="_blank" rel="noopener noreferrer">BigBlackHawk</a></div>`;
-        const guideBtn = buildButton('feature-guide-btn', 'FEATURE GUIDE', '', `margin: 8px 10px 0 10px; width: calc(100% - 20px); display: block; ${stackBtnStyle('top')}`);
-        const stack = `<div style="margin: 0 10px 0 10px; display: flex; flex-direction: column;">` +
-            buildButton('settings-changelog-btn', 'CHANGELOG', '', `width: 100%; ${stackBtnStyle('mid')}`) +
+        const stack = `<div style="margin: 8px 10px 0 10px; display: flex; flex-direction: column;">` +
+            buildButton('settings-changelog-btn', 'CHANGELOG', '', `width: 100%; ${stackBtnStyle('top')}`) +
             buildButton('settings-privacy-btn', 'PRIVACY DISCLOSURE', '', `width: 100%; ${stackBtnStyle('mid')}`) +
             `</div>`;
         const demoBtn = buildButton('settings-demo-btn', runtime.demoMode ? 'EXIT DEMO' : 'DEMO', 'purple', `margin: 0 10px 8px 10px; width: calc(100% - 20px); display: block; ${stackBtnStyle('bottom')}`);
-        return buildSection('Information', authorCredit + guideBtn + `<div class="bbgl-mask-host bbgl-demo-maskable" data-mask-text="${DEMO_MASK_TEXT}">${stack}</div>${demoBtn}`);
+        return buildSection('Information', authorCredit + `<div class="bbgl-mask-host bbgl-demo-maskable" data-mask-text="${DEMO_MASK_TEXT}">${stack}</div>${demoBtn}`, 'padding: 4px 0;');
     }
 
     function getSettingsHTML() {
-        return `<div class="close-settings-btn" title="Close Settings">${ICONS.CHECK}</div><div class="bbgl-settings-scroll-area">${buildSettingsFeaturesSection()}${buildSettingsLogFormatSection()}${buildSettingsDataSection()}${buildSettingsApiSection()}${buildSettingsInfoSection()}</div>`;
+        return `<div class="close-settings-btn" title="Close Settings">${ICONS.CHECK}</div><div class="bbgl-settings-scroll-area">${buildSettingsGeneralSection()}${buildSettingsDataSection()}${buildSettingsApiSection()}${buildSettingsInfoSection()}</div>`;
     }
 
     let levelTrackSvgSerial = 0;
@@ -31816,16 +31947,18 @@ const BestGymController = {
         if (a) a.checked = v;
         const b = document.getElementById('bbgl-bestgym-input');
         if (b) b.checked = v;
-        const sp = document.getElementById('set-bestgym-spec-toggle');
-        if (sp) {
-            const row = sp.closest('.bbgl-setting-row');
-            if (row) row.classList.toggle('bbgl-row-disabled', !v);
-        }
-        const up = document.getElementById('set-bestgym-unpurch-toggle');
-        if (up) {
-            const row = up.closest('.bbgl-setting-row');
-            if (row) row.classList.toggle('bbgl-row-disabled', !v);
-        }
+        syncBestGymOptions();
+    }
+
+    // Greys out BB Best Gym's sub-options while it's off; their row tooltips still show.
+    function syncBestGymOptions() {
+        ['set-bestgym-spec-toggle', 'set-bestgym-unpurch-toggle'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.disabled = !userConfig.bestGym;
+            const row = el.closest('.bbgl-setting-row');
+            if (row) row.classList.toggle('bbgl-row-disabled', !userConfig.bestGym);
+        });
     }
 
     function updateCellSelection(newLabel) {
@@ -32580,11 +32713,6 @@ const BestGymController = {
                             bbglError(MSG_CLIPBOARD_DENIED);
                         }
                     };
-                    const ilocSel = wv.querySelector('#init-loc-select');
-                    if (ilocSel) {
-                        ilocSel.value = userConfig.buttonLocation;
-                        ilocSel.onchange = () => onChangeLoc(ilocSel.value);
-                    }
                     const idaySel = wv.querySelector('#init-day-start');
                     if (idaySel) {
                         idaySel.value = userConfig.dayStartMode;
@@ -32663,12 +32791,7 @@ const BestGymController = {
                 bp.style.display = 'none';
                 const ki = document.getElementById('set-api-key');
                 if (ki) ki.value = userConfig.apiKey || '';
-                const at = document.getElementById('set-anim-toggle');
-                if (at) at.checked = userConfig.animations;
-                const rt = document.getElementById('set-rate-toggle');
-                if (rt) rt.checked = userConfig.ratesEnabled;
-                const ls = document.getElementById('set-loc-select');
-                if (ls) ls.value = userConfig.buttonLocation;
+                syncLocSegments();
                 refreshDemoMasks();
             } else if (tgt === 'graph') {
                 tp.classList.add('viewing-graph');
@@ -33312,7 +33435,7 @@ const BestGymController = {
     }
 
     // Settings while a log is being built. Actively scanning (including paused on an error): the
-    // Data Management, API Access and Log Format sections are masked and Resync is hidden; on a
+    // Data Management and API Access sections and General's log rows are masked and Resync is hidden; on a
     // key error API Access opens so the key can be fixed. During a cap cooldown nothing is masked
     // but Clear Log stays hidden until the log is complete (clearing then would throw away the
     // partial log and restart against Torn's still-spent daily limit). With no log started (after
@@ -33357,7 +33480,8 @@ const BestGymController = {
             const rbb = sv.querySelector('#resume-bf-btn');
             const resumable = !!st && st.status === 'stopped';
             if (rbb) rbb.style.display = resumable ? 'block' : 'none';
-            clb.style.marginBottom = resumable ? '0' : '';
+            // '' would delete the 8px from the inline margin shorthand, not restore it.
+            clb.style.marginBottom = resumable ? '0' : '8px';
             clb.style.borderBottomLeftRadius = resumable ? '0' : '';
             clb.style.borderBottomRightRadius = resumable ? '0' : '';
         }
@@ -33577,51 +33701,6 @@ const BestGymController = {
             e.stopPropagation();
             calcPeriodStats('year');
         };
-        const at = get('set-anim-toggle');
-        if (at) {
-            at.checked = userConfig.animations;
-            at.onchange = () => {
-                userConfig.animations = at.checked;
-                saveConfig();
-                if (dom.panel) dom.panel.classList.toggle('bbgl-no-animations', !userConfig.animations);
-                renderPanelContent();
-            };
-        }
-        const rt = get('set-rate-toggle');
-        if (rt) {
-            rt.checked = userConfig.ratesEnabled;
-            rt.onchange = () => {
-                userConfig.ratesEnabled = rt.checked;
-                saveConfig();
-                if (dom.panel) dom.panel.classList.toggle('bbgl-no-rates', !userConfig.ratesEnabled);
-                if (!userConfig.ratesEnabled && graphState.mode === 'rates') {
-                    graphState.mode = 'values';
-                    viewState.graphMode = 'values';
-                    saveViewState();
-                }
-                const tp = dom.topPanel;
-                if (tp && tp.classList.contains('viewing-graph')) {
-                    GraphController.restoreUi();
-                    GraphController.draw();
-                } else {
-                    const sd = calendarState.selectedData;
-                    renderStats(sd || getActiveHistory().today, calendarState.selectedLabel || Formatter.dateLogical());
-                }
-            };
-        }
-        const dtk = get('set-drug-tracker');
-        if (dtk) {
-            dtk.value = userConfig.drugTracker || 'xanax';
-            dtk.onchange = () => {
-                userConfig.drugTracker = dtk.value;
-                saveConfig();
-                const tp = dom.topPanel;
-                if (!tp || !tp.classList.contains('viewing-graph')) {
-                    const sd = calendarState.selectedData;
-                    renderStats(sd || getActiveHistory().today, calendarState.selectedLabel || Formatter.dateLogical());
-                }
-            };
-        }
         const agt = get('set-bestgym-toggle');
         if (agt) {
             agt.checked = userConfig.bestGym;
@@ -33630,8 +33709,6 @@ const BestGymController = {
         const ags = get('set-bestgym-spec-toggle');
         if (ags) {
             ags.checked = userConfig.bestGymSpecialist;
-            const agsRow = ags.closest('.bbgl-setting-row');
-            if (agsRow) agsRow.classList.toggle('bbgl-row-disabled', !userConfig.bestGym);
             ags.onchange = () => {
                 userConfig.bestGymSpecialist = ags.checked;
                 saveConfig();
@@ -33640,17 +33717,19 @@ const BestGymController = {
         const agu = get('set-bestgym-unpurch-toggle');
         if (agu) {
             agu.checked = userConfig.bestGymUnpurchased;
-            const aguRow = agu.closest('.bbgl-setting-row');
-            if (aguRow) aguRow.classList.toggle('bbgl-row-disabled', !userConfig.bestGym);
             agu.onchange = () => {
                 userConfig.bestGymUnpurchased = agu.checked;
                 saveConfig();
             };
         }
-        const ls = get('set-loc-select');
+        syncBestGymOptions();
+        const ls = get('set-loc-seg');
         if (ls) {
-            ls.value = userConfig.buttonLocation;
-            ls.onchange = () => onChangeLoc(ls.value);
+            syncLocSegments();
+            ls.onclick = (e) => {
+                const b = e.target.closest('.bbgl-seg-opt');
+                if (b && b.dataset.val !== userConfig.buttonLocation) onChangeLoc(b.dataset.val);
+            };
         }
         const ds = get('set-day-start');
         if (ds) {
@@ -34375,7 +34454,12 @@ const BestGymController = {
                 // tooltip here would build markup that's immediately discarded.
                 const h = TooltipController.hasHtml(t),
                     txt = t.getAttribute('data-tooltip');
-                if (h) {
+                if (h && t.classList.contains('bbgl-setting-row')) {
+                    // Settings rows: a tap on the label or empty space toggles the tooltip; a tap on
+                    // the control just works the control.
+                    if (TooltipController.currentTarget === t || e.target.closest('.bbgl-switch, .bbgl-seg, select, input, button')) TooltipController.hide();
+                    else TooltipController.showFor(t);
+                } else if (h) {
                     if (TooltipController.currentTarget === t) TooltipController.hide();
                 } else if (txt) {
                     if (TooltipController.currentTarget === t || _isTapAction(e.target, t)) TooltipController.hide();

@@ -312,6 +312,12 @@
                         margin-top: 0;
                     }
 
+                    /* The 46px right padding clears the close checkmark, which only sits over the
+                       first header; later headers bring their title buttons in line with the rows. */
+                    .bbgl-prefs-tab-title:not(:first-child) {
+                        padding-right: 10px;
+                    }
+
                     .bbgl-tab-title-btn {
                         flex: 0 0 auto;
                         margin: 0;
@@ -407,7 +413,7 @@
                         border: 1px solid #111;
                         border-top: none;
                         border-radius: 0 0 5px 5px;
-                        padding: 4px 0;
+                        padding: 0;
                         margin-bottom: 5px;
                         display: flex;
                         flex-direction: column;
@@ -430,6 +436,12 @@
                     .bbgl-setting-row:last-child {
                         border-bottom: none;
                         box-shadow: none;
+                    }
+
+                    /* Last row of a wrapped group that has more rows after it keeps its divider. */
+                    .bbgl-settings-body > .bbgl-mask-host:not(:last-child) > .bbgl-setting-row:last-child {
+                        border-bottom: 1px solid #1a1a1a;
+                        box-shadow: 0 1px 0 #484848;
                     }
 
                     .bbgl-api-container {
@@ -494,6 +506,43 @@
                         border-radius: 4px;
                         font-size: 12px;
                         cursor: pointer;
+                    }
+
+                    .bbgl-seg {
+                        display: inline-flex;
+                        flex-shrink: 0;
+                        border: 1px solid #555;
+                        border-radius: 4px;
+                        overflow: hidden;
+                    }
+
+                    .bbgl-seg-opt {
+                        background: #333;
+                        color: #bbb;
+                        border: none;
+                        border-left: 1px solid #555;
+                        margin: 0;
+                        padding: 4px 6px;
+                        font-family: Arial, sans-serif;
+                        font-size: 12px;
+                        line-height: normal;
+                        cursor: pointer;
+                    }
+
+                    .bbgl-seg-opt:first-child { border-left: none; }
+                    .bbgl-seg-opt:hover:not(.active) { background: #3c3c3c; color: #fff; }
+
+                    /* Compact: smaller text and side padding so all three fit beside the label. */
+                    #bbgl-panel.bbgl-compact .bbgl-seg-opt {
+                        padding: 4px 5px;
+                        font-size: 11px;
+                    }
+
+                    .bbgl-seg-opt.active {
+                        background: #6a1b9a;
+                        color: #fff;
+                        box-shadow: inset 0 0 5px rgba(0, 0, 0, .35);
+                        cursor: default;
                     }
 
                     .bbgl-switch {
@@ -572,7 +621,8 @@
                         justify-content: flex-start;
                         margin: 0;
                         z-index: 1;
-                        color: inherit;
+                        /* Fixed: the message text it sits beside turns green after a train. */
+                        color: #ddd;
                     }
 
                     /* Inside the tooltip area, so it shares the label's tooltip (hover or tap). */
@@ -612,8 +662,12 @@
                         top: 1px;
                     }
 
+                    /* Only the switch is blocked, so the row's tooltip still shows. */
                     .bbgl-row-disabled {
                         opacity: .45;
+                    }
+
+                    .bbgl-row-disabled .bbgl-switch {
                         pointer-events: none;
                     }
 
@@ -650,6 +704,30 @@
                         bottom: 0;
                         height: 1px;
                         background: rgba(255, 255, 255, .06);
+                    }
+
+                    /* Settings only: a tree connector. The line branches into each sub-row with a
+                       tick at its middle and ends in an elbow on the last one, so it never runs
+                       into the section's bottom edge. */
+                    /* Both segments are drawn as a left border on the same box, so they land on the
+                       same pixels; a 2px background and a 2px border rounded differently at
+                       fractional zoom, which made the top segment look doubled. */
+                    #bbgl-settings-view .bbgl-subgroup-row::before {
+                        width: 8px;
+                        background: none;
+                        border-left: 2px solid #555;
+                        box-sizing: border-box;
+                    }
+
+                    #bbgl-settings-view .bbgl-subgroup-row:not(.bbgl-subgroup-row-last)::before {
+                        background: linear-gradient(#555, #555) no-repeat 0 50% / 100% 2px;
+                    }
+
+                    #bbgl-settings-view .bbgl-subgroup-row-last::before {
+                        bottom: auto;
+                        height: calc(50% + 1px);
+                        border-bottom: 2px solid #555;
+                        border-bottom-left-radius: 4px;
                     }
 
                     .bbgl-btn-grid {
@@ -730,6 +808,33 @@
                         right: 16px;
                         width: 25px;
                         height: 25px;
+                    }
+
+                    /* Close checkmark / X (settings, welcome, modals): the hit box runs up and right
+                       to the container's corner; the icon keeps its spot via the padding. Hover
+                       scales the icon, not the box, so it grows in place. The header's Demo exit
+                       button shares the class but sits in the header row, so it's left out. */
+                    .close-settings-btn:not(#bbgl-demo-exit-btn) {
+                        top: 0;
+                        right: 0;
+                        width: 34px;
+                        height: 34px;
+                        padding: 12px 12px 0 0;
+                        box-sizing: border-box;
+                    }
+
+                    .bbgl-expanded .close-settings-btn:not(#bbgl-demo-exit-btn) {
+                        width: 41px;
+                        height: 37px;
+                        padding: 12px 16px 0 0;
+                    }
+
+                    .close-settings-btn:not(#bbgl-demo-exit-btn):hover {
+                        transform: none;
+                    }
+
+                    .close-settings-btn:not(#bbgl-demo-exit-btn):hover svg {
+                        transform: scale(1.1);
                     }
 
                     .bbgl-settings-body .bbgl-api-container {
@@ -5757,8 +5862,7 @@
                     }
 
                     .bbgl-note-editor .bbgl-settings-body {
-                        padding-left: 10px;
-                        padding-right: 10px;
+                        padding: 4px 10px;
                     }
 
                     .bbgl-note-editor-preview {

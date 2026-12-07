@@ -42,16 +42,18 @@
         if (a) a.checked = v;
         const b = document.getElementById('bbgl-bestgym-input');
         if (b) b.checked = v;
-        const sp = document.getElementById('set-bestgym-spec-toggle');
-        if (sp) {
-            const row = sp.closest('.bbgl-setting-row');
-            if (row) row.classList.toggle('bbgl-row-disabled', !v);
-        }
-        const up = document.getElementById('set-bestgym-unpurch-toggle');
-        if (up) {
-            const row = up.closest('.bbgl-setting-row');
-            if (row) row.classList.toggle('bbgl-row-disabled', !v);
-        }
+        syncBestGymOptions();
+    }
+
+    // Greys out BB Best Gym's sub-options while it's off; their row tooltips still show.
+    function syncBestGymOptions() {
+        ['set-bestgym-spec-toggle', 'set-bestgym-unpurch-toggle'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.disabled = !userConfig.bestGym;
+            const row = el.closest('.bbgl-setting-row');
+            if (row) row.classList.toggle('bbgl-row-disabled', !userConfig.bestGym);
+        });
     }
 
     function updateCellSelection(newLabel) {
@@ -806,11 +808,6 @@
                             bbglError(MSG_CLIPBOARD_DENIED);
                         }
                     };
-                    const ilocSel = wv.querySelector('#init-loc-select');
-                    if (ilocSel) {
-                        ilocSel.value = userConfig.buttonLocation;
-                        ilocSel.onchange = () => onChangeLoc(ilocSel.value);
-                    }
                     const idaySel = wv.querySelector('#init-day-start');
                     if (idaySel) {
                         idaySel.value = userConfig.dayStartMode;
@@ -889,12 +886,7 @@
                 bp.style.display = 'none';
                 const ki = document.getElementById('set-api-key');
                 if (ki) ki.value = userConfig.apiKey || '';
-                const at = document.getElementById('set-anim-toggle');
-                if (at) at.checked = userConfig.animations;
-                const rt = document.getElementById('set-rate-toggle');
-                if (rt) rt.checked = userConfig.ratesEnabled;
-                const ls = document.getElementById('set-loc-select');
-                if (ls) ls.value = userConfig.buttonLocation;
+                syncLocSegments();
                 refreshDemoMasks();
             } else if (tgt === 'graph') {
                 tp.classList.add('viewing-graph');
@@ -1538,7 +1530,7 @@
     }
 
     // Settings while a log is being built. Actively scanning (including paused on an error): the
-    // Data Management, API Access and Log Format sections are masked and Resync is hidden; on a
+    // Data Management and API Access sections and General's log rows are masked and Resync is hidden; on a
     // key error API Access opens so the key can be fixed. During a cap cooldown nothing is masked
     // but Clear Log stays hidden until the log is complete (clearing then would throw away the
     // partial log and restart against Torn's still-spent daily limit). With no log started (after
@@ -1583,7 +1575,8 @@
             const rbb = sv.querySelector('#resume-bf-btn');
             const resumable = !!st && st.status === 'stopped';
             if (rbb) rbb.style.display = resumable ? 'block' : 'none';
-            clb.style.marginBottom = resumable ? '0' : '';
+            // '' would delete the 8px from the inline margin shorthand, not restore it.
+            clb.style.marginBottom = resumable ? '0' : '8px';
             clb.style.borderBottomLeftRadius = resumable ? '0' : '';
             clb.style.borderBottomRightRadius = resumable ? '0' : '';
         }
@@ -1803,51 +1796,6 @@
             e.stopPropagation();
             calcPeriodStats('year');
         };
-        const at = get('set-anim-toggle');
-        if (at) {
-            at.checked = userConfig.animations;
-            at.onchange = () => {
-                userConfig.animations = at.checked;
-                saveConfig();
-                if (dom.panel) dom.panel.classList.toggle('bbgl-no-animations', !userConfig.animations);
-                renderPanelContent();
-            };
-        }
-        const rt = get('set-rate-toggle');
-        if (rt) {
-            rt.checked = userConfig.ratesEnabled;
-            rt.onchange = () => {
-                userConfig.ratesEnabled = rt.checked;
-                saveConfig();
-                if (dom.panel) dom.panel.classList.toggle('bbgl-no-rates', !userConfig.ratesEnabled);
-                if (!userConfig.ratesEnabled && graphState.mode === 'rates') {
-                    graphState.mode = 'values';
-                    viewState.graphMode = 'values';
-                    saveViewState();
-                }
-                const tp = dom.topPanel;
-                if (tp && tp.classList.contains('viewing-graph')) {
-                    GraphController.restoreUi();
-                    GraphController.draw();
-                } else {
-                    const sd = calendarState.selectedData;
-                    renderStats(sd || getActiveHistory().today, calendarState.selectedLabel || Formatter.dateLogical());
-                }
-            };
-        }
-        const dtk = get('set-drug-tracker');
-        if (dtk) {
-            dtk.value = userConfig.drugTracker || 'xanax';
-            dtk.onchange = () => {
-                userConfig.drugTracker = dtk.value;
-                saveConfig();
-                const tp = dom.topPanel;
-                if (!tp || !tp.classList.contains('viewing-graph')) {
-                    const sd = calendarState.selectedData;
-                    renderStats(sd || getActiveHistory().today, calendarState.selectedLabel || Formatter.dateLogical());
-                }
-            };
-        }
         const agt = get('set-bestgym-toggle');
         if (agt) {
             agt.checked = userConfig.bestGym;
@@ -1856,8 +1804,6 @@
         const ags = get('set-bestgym-spec-toggle');
         if (ags) {
             ags.checked = userConfig.bestGymSpecialist;
-            const agsRow = ags.closest('.bbgl-setting-row');
-            if (agsRow) agsRow.classList.toggle('bbgl-row-disabled', !userConfig.bestGym);
             ags.onchange = () => {
                 userConfig.bestGymSpecialist = ags.checked;
                 saveConfig();
@@ -1866,17 +1812,19 @@
         const agu = get('set-bestgym-unpurch-toggle');
         if (agu) {
             agu.checked = userConfig.bestGymUnpurchased;
-            const aguRow = agu.closest('.bbgl-setting-row');
-            if (aguRow) aguRow.classList.toggle('bbgl-row-disabled', !userConfig.bestGym);
             agu.onchange = () => {
                 userConfig.bestGymUnpurchased = agu.checked;
                 saveConfig();
             };
         }
-        const ls = get('set-loc-select');
+        syncBestGymOptions();
+        const ls = get('set-loc-seg');
         if (ls) {
-            ls.value = userConfig.buttonLocation;
-            ls.onchange = () => onChangeLoc(ls.value);
+            syncLocSegments();
+            ls.onclick = (e) => {
+                const b = e.target.closest('.bbgl-seg-opt');
+                if (b && b.dataset.val !== userConfig.buttonLocation) onChangeLoc(b.dataset.val);
+            };
         }
         const ds = get('set-day-start');
         if (ds) {
@@ -2601,7 +2549,12 @@
                 // tooltip here would build markup that's immediately discarded.
                 const h = TooltipController.hasHtml(t),
                     txt = t.getAttribute('data-tooltip');
-                if (h) {
+                if (h && t.classList.contains('bbgl-setting-row')) {
+                    // Settings rows: a tap on the label or empty space toggles the tooltip; a tap on
+                    // the control just works the control.
+                    if (TooltipController.currentTarget === t || e.target.closest('.bbgl-switch, .bbgl-seg, select, input, button')) TooltipController.hide();
+                    else TooltipController.showFor(t);
+                } else if (h) {
                     if (TooltipController.currentTarget === t) TooltipController.hide();
                 } else if (txt) {
                     if (TooltipController.currentTarget === t || _isTapAction(e.target, t)) TooltipController.hide();

@@ -480,7 +480,12 @@
         titleAutoReached: null,
         titleAutoSeq: 0
     };
-    const ALLOWED_CONFIG_KEYS = Object.keys(userConfig);
+    // animations, ratesEnabled and drugTracker used to be Settings options (Animations, Rate
+    // Displays, Drug Use Tracker). They're fixed at the defaults above now: kept out of the
+    // saved config so old saved values can't override them. To restore one, remove it here and
+    // bring back its settings row and wiring.
+    const FIXED_CONFIG_KEYS = new Set(['animations', 'ratesEnabled', 'drugTracker']);
+    const ALLOWED_CONFIG_KEYS = Object.keys(userConfig).filter(k => !FIXED_CONFIG_KEYS.has(k));
     const r2 = (v) => Math.round(v * 100) / 100;
     const ZERO_BREAKDOWN = Object.freeze({
         str: 0,

@@ -4288,7 +4288,7 @@ async function factoryReset() {
     runtime.currentStats = null;
     runtime._achPage = 0;
     viewState.ledgerPage = 0;
-    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', animations: true, buttonLocation: 'both', ratesEnabled: true, bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, drugTracker: 'xanax', privacyAgreed: '' };
+    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, privacyAgreed: '' };
     ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
     saveConfig();
     localStorage.setItem(KEYS.CHANGELOG_NOTIF, '1');
