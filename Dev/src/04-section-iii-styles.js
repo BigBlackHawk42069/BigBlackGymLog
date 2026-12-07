@@ -86,7 +86,7 @@
         // vector-effect:non-scaling-stroke is applied to the same element, so this dashes against
         // the path's own real length instead (980.10 user units — re-measure if the path data below
         // ever changes, via arc-length integration) and fakes a constant stroke width via
-        // --bbgl-t-star (see .bbgl-title-star-fill below).
+        // --bbgl-t-star.
         TITLE_CROWN: `<svg viewBox="47 5 307 217" fill="none"><path d="M193.132 22.044 C 181.137 27.985,178.771 45.621,188.766 54.592 C 192.860 58.266,192.797 58.939,187.236 70.810 C 160.809 127.227,139.426 132.713,96.187 94.170 C 89.016 87.778,88.968 87.704,90.098 84.744 C 95.207 71.365,76.527 57.225,64.916 65.683 C 54.502 73.267,60.796 91.707,74.374 93.393 C 86.535 126.777,87.611 127.407,88.243 129.069 C 89.543 132.488,100.349 172.625,104.966 191.182 C 107.267 200.432,109.322 208.494,109.532 209.099 C 109.800 209.869,111.627 209.423,115.639 207.608 C 154.845 189.875,247.090 189.878,286.205 207.613 C 293.432 210.890,291.721 213.896,299.107 184.950 C 311.947 134.626,314.454 126.636,317.401 126.636 C 336.733 93.636,345.351 79.275,340.775 70.347 C 332.390 53.985,304.856 68.675,311.874 85.767 C 314.350 91.794,276.778 117.463,263.445 118.855 C 245.763 120.700,228.905 103.733,213.296 68.380 L 208.768 58.124 212.234 55.097 C 228.702 40.716,212.398 12.503,193.132 22.044 Z" /></svg>`,
         CLOSE: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`,
         DOUBLE_CHEVRON: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg>`,
@@ -1612,8 +1612,6 @@
                         --bbgl-t-win-color: #a855f7;
                         --bbgl-t-win-glow: .8;
                         --bbgl-t-win-hum: 11.3s;
-                        --bbgl-t-wire-h: 8px;
-                        --bbgl-t-wire-lift: 4px;
                         width: 268px;
                         padding: 46px 8px 5px;
                         border: 1px solid rgba(145, 115, 176, .32);
@@ -1722,12 +1720,8 @@
                         min-width: 0;
                     }
                     .bbgl-rank-tick {
-                        position: absolute;
                         left: 0;
                         top: -2px;
-                        width: 1px;
-                        height: 5px;
-                        background: #6f6380;
                         transform: translateX(-50%);
                     }
                     .bbgl-rank-tick.is-passed { background: #b7a6ca; }
@@ -2406,9 +2400,7 @@
                     #bbgl-copy-btn {
                         color: rgba(255, 255, 255, .55);
                         cursor: pointer;
-                        z-index: 60;
                         user-select: none;
-                        transition: all .2s;
                         line-height: 1;
                         display: flex;
                         align-items: center;
@@ -2514,8 +2506,6 @@
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-copy-btn {
-                        width: 15.5px;
-                        height: 15.5px;
                         right: 10px;
                     }
 
@@ -6346,7 +6336,6 @@
                         isolation: isolate;
                         pointer-events: auto;
                         background: repeating-linear-gradient(90deg, transparent 0, transparent 1px, rgba(255,255,255,.012) 1px, rgba(255,255,255,.012) 2px), linear-gradient(180deg, #1a1a1a 0%, #2a2a2a 100%);
-                        box-shadow: none;
                         z-index: 1;
                     }
 
@@ -6907,7 +6896,6 @@
                     }
 
                     .bbgl-exp-bar::after {
-                        content: '';
                         position: absolute;
                         left: 50%;
                         bottom: -1px;
@@ -6933,12 +6921,9 @@
                     #bbgl-level-fill,
                     #bbgl-gym-level-fill {
                         position: absolute;
-                        top: 30%;
                         left: 5%;
-                        height: 40%;
                         width: 0%;
                         z-index: 2;
-                        border-radius: 1px / 35%;
                         /* Leading edge softens over its last 11px. Eased: it holds near full and drops off at the very end,
                            so the softness reads as the band's own edge, not a faint strip ahead of it. The fade's visual
                            midpoint is ~2px in from its end, so 2px of padding past the width JS sets puts the edge
@@ -8025,7 +8010,7 @@
                        (enhancer gains, row subscripts, grid headers, HH tags).
 
                        The titles page's own stat labels are deliberately NOT in this list: they're
-                       neon signs now (.bbgl-title-block-label), and take a whitened tint of
+                       neon signs, and take a whitened tint of
                        --bbgl-t-win-color with the raw stat colour carried by their glow instead —
                        same white-core/coloured-bloom logic as the tubes they hang from. */
                     .ach-enh-gained .ach-stat-str,
@@ -8197,23 +8182,13 @@
                     }
                     #bbgl-scan-overlay .bbgl-scan-title {
                         font-family: "Fjalla One", Arial, sans-serif;
-                        font-size: 19px;
                         font-weight: 400;
                         color: #fff;
                         letter-spacing: .4px;
                     }
                     #bbgl-scan-overlay .bbgl-scan-reason {
-                        font-size: 12px;
                         font-weight: 700;
                         color: #ffb74d;
-                        max-width: 320px;
-                        line-height: 1.5;
-                    }
-                    #bbgl-scan-overlay .bbgl-scan-note {
-                        font-size: 11px;
-                        font-style: italic;
-                        color: #888;
-                        max-width: 320px;
                         line-height: 1.5;
                     }
                     /* Overlay copy: lead text, an italic note, then the Demo prompt. --scan-scale
@@ -8222,7 +8197,6 @@
                     .bbgl-expanded #bbgl-scan-overlay { --scan-scale: 1.12; }
                     .bbgl-mode-page #bbgl-scan-overlay { --scan-scale: 1.2; }
                     #bbgl-scan-overlay .bbgl-scan-title { font-size: calc(19px * var(--scan-scale)); }
-                    #bbgl-scan-overlay .bbgl-scan-count { font-size: calc(12px * var(--scan-scale)); }
                     #bbgl-scan-overlay .bbgl-scan-reason { font-size: calc(12px * var(--scan-scale)); max-width: calc(330px * var(--scan-scale)); }
                     #bbgl-scan-overlay .bbgl-scan-spinner {
                         width: calc(30px * var(--scan-scale));
@@ -8989,8 +8963,6 @@
                        compact width ratio) to --bbgl-page-t (page mode's own width ratio) so both
                        modes scale identically off the same formulas. */
                     #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) {
-                        --bbgl-ach-fs-icon: clamp(27px, calc(27px + 13px * var(--bbgl-dock-t, var(--bbgl-page-t, 0))), 40px);
-                        --bbgl-ach-fs-message: clamp(12px, calc(12px + 2px * var(--bbgl-dock-t, var(--bbgl-page-t, 0))), 14px);
                         --bbgl-ach-fs-subtitle: 9px;
                         --bbgl-ach-fs-row: clamp(10px, calc(10px + 1px * var(--bbgl-dock-t, var(--bbgl-page-t, 0))), 11px);
                         --bbgl-ach-fs-label: clamp(8px, calc(8px + 1px * var(--bbgl-dock-t, var(--bbgl-page-t, 0))), 9px);
@@ -9003,8 +8975,6 @@
                     /* Page mode gets a wider min/max spread than expanded on the same font tiers,
                        since its width range is bigger and the 1px expanded swing reads as static. */
                     #bbgl-panel.bbgl-mode-page {
-                        --bbgl-ach-fs-icon: clamp(25px, calc(25px + 17px * var(--bbgl-page-t, 0)), 42px);
-                        --bbgl-ach-fs-message: clamp(10px, calc(10px + 6px * var(--bbgl-page-t, 0)), 16px);
                         --bbgl-ach-fs-subtitle: clamp(8px, calc(8px + 4px * var(--bbgl-page-t, 0)), 12px);
                         --bbgl-ach-fs-row: clamp(9px, calc(9px + 4px * var(--bbgl-page-t, 0)), 13px);
                         --bbgl-ach-fs-label: clamp(7px, calc(7px + 4px * var(--bbgl-page-t, 0)), 11px);
@@ -9030,8 +9000,6 @@
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
                         padding-bottom: var(--bbgl-rail-right) !important;
-                        --bbgl-ach-fs-icon: calc(40px * var(--bbgl-fit-k, 1));
-                        --bbgl-ach-fs-message: calc(14px * var(--bbgl-fit-k, 1));
                         --bbgl-ach-fs-subtitle: calc(9px * var(--bbgl-fit-k, 1));
                         --bbgl-ach-fs-row: calc(11px * var(--bbgl-fit-k, 1));
                         --bbgl-ach-fs-label: calc(9px * var(--bbgl-fit-k, 1));
@@ -9048,8 +9016,6 @@
                     #bbgl-panel.bbgl-mode-page .viewing-ledger-stats #bbgl-ledger-stats {
                         --bbgl-ach-container-pt: calc(var(--bbgl-toolbar-h) / 2 + var(--bbgl-view-icon) / 2 + var(--bbgl-rail-pad) - var(--bbgl-top-pt, 2px));
                         padding-bottom: var(--bbgl-rail-right) !important;
-                        --bbgl-ach-fs-icon: calc(42px * var(--bbgl-fit-k, 1));
-                        --bbgl-ach-fs-message: calc(16px * var(--bbgl-fit-k, 1));
                         --bbgl-ach-fs-subtitle: calc(12px * var(--bbgl-fit-k, 1));
                         --bbgl-ach-fs-row: calc(13px * var(--bbgl-fit-k, 1));
                         --bbgl-ach-fs-label: calc(11px * var(--bbgl-fit-k, 1));
@@ -9067,10 +9033,6 @@
                         height: 88px;
                     }
 
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor {
-                        height: min(clamp(110px, calc(110px + 27px * var(--bbgl-dock-t)), 137px), clamp(110px, calc(90px + 7.4cqb), 137px));
-                        max-width: clamp(120px, calc(120px + 32px * var(--bbgl-dock-t)), 152px);
-                    }
 
                     /* As the docked panel narrows, the grid bleeds out into the arrow gutters so the
                        auto columns (and the stickers capped at their width) shrink later and slower.
@@ -9443,79 +9405,23 @@
                         --bbgl-t-fs-line: clamp(9px, 1.8cqi, 14px);
                         --bbgl-t-fs-line-label: clamp(7px, 1.3cqi, 10px);
                         --bbgl-t-fs-notch: clamp(9px, 1.7cqi, 12px);
-                        --bbgl-t-fs-label: clamp(8px, 1.35cqi, 10px);
                         --bbgl-t-fs-block-label: clamp(11px, 1.8cqi, 15px);
 
-                        /* Spacing. -gap is horizontal, -gap-v vertical. -corner-shift-y
-                           nudges both columns down off the top edge — see .bbgl-titles-main and
-                           .bbgl-titles-corner-col below. -main-pb trims the grid's bottom edge back
-                           off the pagination dots. -cards-lift is separate from -corner-shift-y: it's
-                           an upward nudge on top of it, subtracted into .bbgl-titles-corner-col's own
-                           transform below (kept as its own var rather than folded into
-                           -corner-shift-y so the two nudges — "off the top edge" vs. "up overall" —
-                           stay independently tunable). The identity card consumes the same net
-                           shift in .bbgl-titles-center, keeping its centreline aligned with the
-                           visual centre of both stat-card columns. */
+                        /* Spacing. -gap is horizontal, -gap-v vertical. .bbgl-titles-center is shifted
+                           down by -corner-shift-y and back up by -cards-lift. */
                         --bbgl-t-cards-lift: clamp(6px, 1.4cqb, 14px);
                         --bbgl-t-gap: clamp(3px, .6cqi, 6px);
                         --bbgl-t-gap-v: clamp(2px, .6cqb, 6px);
-                        --bbgl-t-block-gap: calc(var(--bbgl-t-gap-v) * .75);
-                        /* There is no --bbgl-t-corner-gap. It was declared here and in all four other
-                           mode blocks, described as the room between the stat columns, and read by
-                           nothing — the horizontal spacing is emergent instead: .bbgl-titles-main is
-                           1fr/auto/1fr with no column gap, and each stat column is justify-self:
-                           center inside its own fr track, so the "gap" is just the slack left when a
-                           track is wider than the column standing in it. Removed rather than wired
-                           up, since the emergent version is what every mode was actually tuned
-                           against. */
                         --bbgl-t-corner-shift-y: clamp(3px, 1cqb, 9px);
-                        /* Moves the complete five-card cluster as one without changing its internal
-                           centring. The rank geometry pass reads the resulting lower-card edge and
-                           automatically recentres the bar in the reduced space beneath it. */
-                        --bbgl-t-main-shift-y: 3px;
-                        /* Minimum vertical space between a column's top/bottom stat block, on top of
-                           whatever space-between already provides — gap sets a floor that
-                           space-between can grow past but not shrink below. Needed because enlarging
-                           the stat blocks crowded the column's own corners together at max page
-                           size; only applies within a column, not the identity card. Compact pins
-                           this to 0 below, since it wasn't needed there. */
-                        --bbgl-t-corner-vgap: clamp(3px, 1.8cqb, 16px);
-                        /* 0 — nothing to clear here since the pagination-dot footer moved into the
-                           SVG icon toolbar (layoutToolbarPaginationPosition(), 07-section-vi-ui.js);
-                           this lets the stat blocks' own space-between spread further apart into
-                           the reclaimed room automatically. */
-                        --bbgl-t-main-pb: 0px;
-                        /* The rank bar's downward position is carried entirely by the container's own
-                           bottom padding (see .viewing-achievements #bbgl-titles-container —
-                           2px): .bbgl-titles-page fills that container's box exactly, so the bar rides
-                           this page's bottom edge, which already sits at the container's. -cards-drop
-                           is a separate small nudge on just the cards above (via .bbgl-titles-main's
-                           margin-top), independent of the bar. */
-                        --bbgl-t-cards-drop: -3px;
-                        /* Shared responsive chrome measurements. The stat windows consume the full
-                           set; the title assembly reuses radius/gap values for its metal sign so its
-                           proportions continue to track the surrounding cards. */
-                        --bbgl-t-win-pad: clamp(3px, 1.8cqi, 12px);
-                        --bbgl-t-win-pad-y: clamp(4px, 1.6cqb, 9px);
-                        --bbgl-t-win-radius: clamp(6px, 1.4cqi, 12px);
                         --bbgl-t-win-glow: 1;
 
-                        /* Stat-name label (.bbgl-title-block-label), now straddling the block's top
-                           border instead of hanging below it. Only about half its rendered height
-                           pokes above the block's own box (it's vertically centred ON the border
-                           line), so this is the vertical clearance .bbgl-title-block reserves via
-                           margin-top — derived from --bbgl-t-fs-block-label (line-height is 1, so
-                           font-size doubles as a line-height proxy) rather than hand-tuned, same
-                           pattern the old sign-space var used. Only declared here (not per-mode
-                           below) since it's a plain calc() off a var that already varies per mode. */
+                        /* Clearance above the identity card, from -fs-block-label (line-height 1). */
                         --bbgl-t-label-clear: calc(var(--bbgl-t-fs-block-label) * .6 + 2px + 2.5px);
                         /* Offset from a stat stack's margin box to its upper neon frame. */
                         --bbgl-t-stack-frame-offset: var(--bbgl-t-label-clear);
 
                         /* Engraved rank scale. -rank-h reserves the vertical word plaques above the
-                           groove plus some working room around it. Giving this sibling real height
-                           shortens .bbgl-titles-main, which pulls each column's lower stat card
-                           toward its upper card and transfers that recovered space to the rank area.
+                           groove plus some working room around it.
 
                            The max(0px, 10cqi - 50px) term is deliberately dormant through 500px:
                            narrow and middle page widths retain the already-approved 11cqb result,
@@ -9523,13 +9429,7 @@
                            the second another ~15px at maximum page width. The high ceiling is only
                            a guard now, not something the normal responsive value should hit. */
                         --bbgl-t-rank-h: clamp(46px, calc(11cqb + max(0px, 10cqi - 50px) + max(0px, 13cqi - 65px)), 96px);
-                        --bbgl-t-rank-tag-pad-x: clamp(3px, .7cqi, 6px);
-                        --bbgl-t-rank-tag-pad-y: 1px;
-                        --bbgl-t-rank-tag-cut: clamp(1px, .35cqi, 3px);
                         --bbgl-t-bar-h: 1px;
-                        /* -display-w is only the steady width of the readout's dark pool now; the
-                           readout's HEIGHT is just its own line box, so there is no -display-h. */
-                        --bbgl-t-display-w: clamp(25px, 5cqi, 34px);
                         --bbgl-t-display-fs: clamp(9px, 1.8cqi, 13px);
                         /* The anchored gap held at the far left and far right of the rank area. This
                            is now the ONLY number placing the rank axis horizontally: everything
@@ -9549,15 +9449,14 @@
                            area is the narrowest in the app. */
                         --bbgl-t-rank-edge: 6px;
 
-                        /* Unlock rows. 5 over 5 in every mode now — one star size drives both rows
-                           (see .bbgl-title-star-row below). These are page mode's values — it's the
+                        /* Unlock rows. 5 over 5 in every mode now — one star size drives both rows.
+                           These are page mode's values — it's the
                            roomiest, so it's the baseline the other two trim down from, and the only
                            mode whose stars scale: page mode is full-width and can be anywhere from a
                            narrow column to the whole screen, so a fixed star size would be wrong at
                            one end or the other. */
                         --bbgl-t-star: clamp(16px, 3.6cqi, 38px);
                         --bbgl-t-star-cgap: clamp(2px, .5cqi, 6px);
-                        --bbgl-t-star-rgap: 0px;
                         --bbgl-t-reset: 14px;
 
                         position: relative;
@@ -9589,7 +9488,7 @@
                        the region from the top. Centred, the bar rides that growth upward and the
                        recovered height ends up as dead air split above and below it. Anchored, the
                        bar holds its distance off the page's bottom edge and the height stays in one
-                       piece at the top, where the cards can be given it back (see -corner-vgap and
+                       piece at the top, where the cards can be given it back (see
                        .bbgl-titles-center's min-height).
 
                        -rank-floor IS that distance once the bias is 1, rather than the emergency
@@ -9614,10 +9513,7 @@
                     #bbgl-panel.bbgl-mode-page .bbgl-titles-page {
                         container-type: normal;
                         container-name: none;
-                        --bbgl-t-cards-drop: -3px;
-                        --bbgl-t-main-pb: 0px;
                         --bbgl-t-win-glow: 1;
-                        --bbgl-t-rank-tag-pad-y: 1px;
                         --bbgl-t-bar-h: 1px;
                         --bbgl-t-reset: 14px;
                     }
@@ -9643,31 +9539,21 @@
                                (--bbgl-t-tick-h / --bbgl-t-slider-tick-h on .bbgl-rank-line), so the
                                scale steps down as one piece rather than the type alone. */
                             --bbgl-t-fs-notch: 7.5px;
-                            --bbgl-t-fs-label: 7.25px;
                             --bbgl-t-fs-block-label: 10.25px;
                             --bbgl-t-label-clear: 10.65px;
                             --bbgl-t-stack-frame-offset: 10.65px;
 
                             --bbgl-t-cards-lift: 5px;
-                            --bbgl-t-main-shift-y: 3px;
                             --bbgl-t-gap: 2.625px;
                             --bbgl-t-gap-v: 1.8125px;
-                            --bbgl-t-block-gap: 1.359375px;
                             --bbgl-t-corner-shift-y: 2.5px;
-                            --bbgl-t-corner-vgap: 2.70084px;
 
-                            --bbgl-t-win-pad: 6px;
-                            --bbgl-t-win-pad-y: 2.25px;
-                            --bbgl-t-win-radius: 5.625px;
 
                             --bbgl-t-rank-h: 53.5px;
                             --bbgl-t-rank-floor: 3px;
                             --bbgl-t-rank-name-max: 46px;
                             /* Shorter ticks than the widest step: drop the names by the difference. */
                             --bbgl-t-rank-name-drop: 3.4px;
-                            --bbgl-t-rank-tag-pad-x: 2.5px;
-                            --bbgl-t-rank-tag-cut: 1.1146px;
-                            --bbgl-t-display-w: 23.5px;
                             --bbgl-t-display-fs: 8.5px;
 
                             --bbgl-t-star: 15px;
@@ -9698,8 +9584,6 @@
                             --bbgl-t-fs-line-label: 6.375px;
                             --bbgl-t-gap: 2.125px;
                             --bbgl-t-gap-v: 1.3125px;
-                            --bbgl-t-win-pad: 5.125px;
-                            --bbgl-t-win-radius: 4.875px;
                         }
 
                         #bbgl-panel.bbgl-mode-page .bbgl-titles-name {
@@ -9715,31 +9599,21 @@
                             --bbgl-t-fs-line: 8.75px;
                             --bbgl-t-fs-line-label: 6.625px;
                             --bbgl-t-fs-notch: 8.25px;
-                            --bbgl-t-fs-label: 7.25px;
                             --bbgl-t-fs-block-label: 11.25px;
                             --bbgl-t-label-clear: 11.25px;
                             --bbgl-t-stack-frame-offset: 11.25px;
 
                             --bbgl-t-cards-lift: 5px;
-                            --bbgl-t-main-shift-y: 3px;
                             --bbgl-t-gap: 2.625px;
                             --bbgl-t-gap-v: 1.8125px;
-                            --bbgl-t-block-gap: 1.359375px;
                             --bbgl-t-corner-shift-y: 2.5px;
-                            --bbgl-t-corner-vgap: 2px;
 
-                            --bbgl-t-win-pad: 6.875px;
-                            --bbgl-t-win-pad-y: 3.625px;
-                            --bbgl-t-win-radius: 5.875px;
 
                             --bbgl-t-rank-h: 56.4px;
                             --bbgl-t-rank-floor: 4px;
                             --bbgl-t-rank-name-max: 50px;
                             /* Shorter ticks than the widest step: drop the names by the difference. */
                             --bbgl-t-rank-name-drop: 3.4px;
-                            --bbgl-t-rank-tag-pad-x: 2.69117px;
-                            --bbgl-t-rank-tag-cut: 1.3456px;
-                            --bbgl-t-display-w: 23.5px;
                             --bbgl-t-display-fs: 8.5px;
 
                             --bbgl-t-star: 18.5px;
@@ -9760,22 +9634,15 @@
                             --bbgl-t-fs-line: 12.25px;
                             --bbgl-t-fs-line-label: 9px;
                             --bbgl-t-fs-notch: 12px;
-                            --bbgl-t-fs-label: 10px;
                             --bbgl-t-fs-block-label: 12.5px;
                             --bbgl-t-label-clear: 12px;
                             --bbgl-t-stack-frame-offset: 12px;
 
                             --bbgl-t-cards-lift: 6px;
-                            --bbgl-t-main-shift-y: 29px;
                             --bbgl-t-gap: 4.625px;
                             --bbgl-t-gap-v: 3px;
-                            --bbgl-t-block-gap: 2.25px;
                             --bbgl-t-corner-shift-y: 3px;
-                            --bbgl-t-corner-vgap: 4.5px;
 
-                            --bbgl-t-win-pad: 8.5px;
-                            --bbgl-t-win-pad-y: 4.25px;
-                            --bbgl-t-win-radius: 8.5px;
 
                             --bbgl-t-rank-h: 109.128px;
                             /* Through a registered length (--bbgl-t-rank-name-px), so the cqi resolves to px
@@ -9783,9 +9650,6 @@
                                which can't read a clamp() and fell back to no cap at all. */
                             --bbgl-t-rank-name-px: clamp(27.8px, 4.17cqi, 50.5px);
                             --bbgl-t-rank-name-max: var(--bbgl-t-rank-name-px);
-                            --bbgl-t-rank-tag-pad-x: 5.47717px;
-                            --bbgl-t-rank-tag-cut: 2.7386px;
-                            --bbgl-t-display-w: 34px;
                             --bbgl-t-display-fs: 13px;
 
                             --bbgl-t-star: 28px;
@@ -9813,17 +9677,15 @@
                         --bbgl-t-fs-line: clamp(7.2px, 2.6cqi, 13px);
                         --bbgl-t-fs-line-label: clamp(5.6px, 2cqi, 10px);
                         --bbgl-t-fs-notch: clamp(8.5px, 2.1cqi, 10.5px);
-                        --bbgl-t-fs-label: 9px;
                         --bbgl-t-fs-block-label: clamp(7.8px, 2.6cqi, 13px);
                         --bbgl-t-stack-frame-offset: calc(clamp(7.2px, 2.6cqi, 13px) * .6 + 2px + 2.5px);
                         --bbgl-t-gap: clamp(2.1px, .7cqi, 3.5px);
-                        /* A real visual offset on .bbgl-titles-main, independent of flex sizing.
+                        /* A real visual offset on the card row, independent of flex sizing.
                            Unlike the shared negative margin, this cannot be absorbed while flexbox
                            redistributes the main row's available height. */
-                        --bbgl-t-main-shift-y: 2px;
                         --bbgl-t-rank-card-overhang: 6px;
 
-                        /* Board height. .bbgl-titles-main's own box does not change in this mode —
+                        /* Board height. The card row's box does not change in this mode —
                            the panel's height is fixed and --bbgl-t-rank-h reads cqb — so stating the
                            row as a share of it gives the identity board a height that HOLDS as the
                            browser narrows, instead of tracking the stat stacks down. Sized past what
@@ -9846,12 +9708,11 @@
                            the roomy default exactly as it was and still guarantees the 2:1 at the
                            tight end, where it is the only thing standing between the cards and
                            their neighbours. */
-                        --bbgl-t-corner-hgap: 14px;
                         /* Where the stat cards stop holding and start shrinking, as a share of the
                            width range. Above it the grid's own fr tracks still have slack to give
-                           (see the note where -corner-gap used to be), so the cards keep full size
-                           and only the space around them closes; below it that slack is gone down to
-                           -corner-hgap and the cards are the only thing left to give.
+                           so the cards keep full size
+                           and only the space around them closes; below it that slack is gone and
+                           the cards are the only thing left to give.
                            This has to sit slightly BEFORE the width at which a track narrows to its
                            own column, or the last of the gap goes first and the cards start moving
                            from nothing — which is what .45 did. ESTIMATED from the stat blocks'
@@ -9884,11 +9745,10 @@
                            page's hidden overflow no matter how the cards are retuned later.
 
                            Now only a FLOOR, not the compensation itself. The columns are stretched
-                           and space-between in this mode (see .bbgl-titles-corner-col below), so the
+                           and space-between in this mode, so the
                            gap between the two cards is already whatever the row height leaves over
                            and grows on its own as they shrink. This just stops them touching if the
                            row is ever short enough that there is nothing left to distribute. */
-                        --bbgl-t-corner-vgap: clamp(2px, .5cqb, 4px);
 
                         /* Lets clearance around the centre card compress further before crown sizing
                            responds, while keeping the same continuous shrink-to-fit behaviour as
@@ -9897,9 +9757,6 @@
                         --bbgl-t-star: clamp(15px, 5cqi, 25px);
                         --bbgl-t-star-cgap: clamp(1.8px, .6cqi, 3px);
 
-                        --bbgl-t-win-pad: clamp(3.6px, 1.2cqi, 6px);
-                        --bbgl-t-win-pad-y: clamp(3px, .92cqi, 4.6px);
-                        --bbgl-t-win-radius: clamp(5px, 1.6cqi, 8px);
                         --bbgl-t-win-glow: .9;
 
                         /* Gives a little of the rank row back as the panel narrows, which is what
@@ -9919,8 +9776,6 @@
                         /* Rank name canvas height cap (layoutRankBarCenter()); width-based so a
                            narrowing panel shrinks the names instead of growing them. */
                         --bbgl-t-rank-name-max: clamp(36px, 7cqi, 54px);
-                        --bbgl-t-rank-tag-pad-x: clamp(3px, .6cqi, 5px);
-                        --bbgl-t-display-w: clamp(24px, 4.8cqi, 30px);
                         --bbgl-t-display-fs: clamp(9px, 1.8cqi, 11px);
                         --bbgl-t-reset: clamp(11px, 2.8cqi, 14px);
                     }
@@ -9936,25 +9791,17 @@
                         --bbgl-t-fs-line: 8px;
                         --bbgl-t-fs-line-label: 6px;
                         --bbgl-t-fs-notch: 7.25px;
-                        --bbgl-t-fs-label: 5px;
                         --bbgl-t-fs-block-label: 8px;
                         --bbgl-t-stack-frame-offset: calc(8.5px * .6 + 2px + 2.5px);
 
                         --bbgl-t-gap: 3px;
                         --bbgl-t-gap-v: 3px;
-                        --bbgl-t-block-gap: 1px;
                         --bbgl-t-corner-shift-y: 4px;
                         --bbgl-t-rank-card-overhang: 8px;
                         --bbgl-t-cards-lift: 0px;
-                        --bbgl-t-corner-vgap: 0px;
-                        --bbgl-t-main-pb: 0px;
 
                         --bbgl-t-rank-h: 46.6px;
-                        --bbgl-t-rank-tag-pad-x: 2px;
-                        --bbgl-t-rank-tag-pad-y: 1px;
-                        --bbgl-t-rank-tag-cut: 1px;
                         --bbgl-t-bar-h: 1px;
-                        --bbgl-t-display-w: 22px;
                         --bbgl-t-display-fs: 8px;
                         /* Tighter than the shared value: compact's rank area is the narrowest in the
                            app, so it buys back a little groove length at the ends. */
@@ -9983,14 +9830,11 @@
                         --bbgl-t-star-cgap: 1px;
                         --bbgl-t-reset: 10px;
 
-                        --bbgl-t-win-pad: 3px;
-                        --bbgl-t-win-pad-y: 3px;
-                        --bbgl-t-win-radius: 5px;
                         --bbgl-t-win-glow: .65;
                     }
 
                     /* ─── Identity block ─────────────────────────────────────────────
-                       A normal in-flow grid item — has to be, so .bbgl-titles-main's 'auto' middle
+                       A normal in-flow grid item — has to be, so the board's 'auto' middle
                        column can size itself off this card's own intrinsic width (out-of-flow items
                        are invisible to grid track sizing). align-self:stretch makes the wrapper
                        consume the row height the stat stacks establish; its translateY uses the
@@ -10004,8 +9848,6 @@
                         --bbgl-t-win-color: #a855f7;
                         --bbgl-t-win-glow: 1.3;
                         --bbgl-t-win-hum: 11.3s;
-                        --bbgl-t-wire-h: 6px;
-                        --bbgl-t-wire-lift: 4px;
                         position: relative;
                         grid-column: 2;
                         justify-self: center;
@@ -10041,8 +9883,8 @@
                        tracks in opposite directions, so they cancel 1:1. Widening the card by 28px
                        is the same as removing 28px of reservation, and each closes the other's gain.
                        Both are already ramped to stay out of the way at default, so if the stat
-                       cards need genuine relief at the narrow end, this floor and -corner-hgap are
-                       the two places the width can come from. */
+                       cards need genuine relief at the narrow end, this floor is
+                       where the width can come from. */
                     #bbgl-panel.bbgl-expanded .bbgl-titles-center {
                         width: clamp(92px, calc(92px + 28px * var(--bbgl-t-cards)), 120px);
                     }
@@ -10099,8 +9941,6 @@
                     }
 
                     .bbgl-title-card {
-                        --bbgl-title-label-size: calc(var(--bbgl-t-fs-line-label) * .8);
-                        --bbgl-title-connector-space: calc(var(--bbgl-title-label-size) + 2px);
                         position: relative;
                         isolation: isolate;
                         display: grid;
@@ -10141,7 +9981,6 @@
                         position: absolute;
                         left: 50%;
                         z-index: 4;
-                        transform: translateX(-50%);
                         font-family: Consolas, Menlo, 'DejaVu Sans Mono', monospace;
                         font-size: var(--bbgl-t-fs-line-label);
                         font-weight: 700;
@@ -10418,7 +10257,7 @@
                         right: calc((var(--bbgl-t-rank-edge) * (var(--bbgl-t-title-count) - 1) / var(--bbgl-t-title-count)
                                   + 100% / (2 * var(--bbgl-t-title-count))) * var(--bbgl-t-rank-stretch)
                                   - 100% * (var(--bbgl-t-rank-stretch) - 1) / 2);
-                        /* The rank scale is the bottom region left after .bbgl-titles-main takes the
+                        /* The rank scale is the bottom region left after the card row takes the
                            stat cards' share. Keep the complete groove/plaque/readout assembly centred
                            in that remaining region instead of assigning a separate per-mode offset. */
                         top: var(--bbgl-t-rank-line-y, 50%);
@@ -10429,14 +10268,6 @@
                         min-height: 0;
                         transform: translateY(-50%);
                         border: 0;
-                        border-radius: 999px;
-                        background:
-                            radial-gradient(ellipse 100% 260% at 50% 118%, rgba(150, 158, 158, .10), transparent 70%),
-                            linear-gradient(180deg, #0a0d0e, #171b1c 62%, #272c2d);
-                        box-shadow:
-                            inset 0 1px 1.5px rgba(0, 0, 0, .85),
-                            inset 0 -1px 0 rgba(160, 168, 168, .10),
-                            0 1px 0 rgba(150, 158, 158, .05);
                     }
 
                     /* Milestone tethers now carry the axis markings, so the groove itself needs no
@@ -10561,7 +10392,6 @@
                     }
 
                     .bbgl-rank-title.is-milestone::after {
-                        content: '';
                         position: absolute;
                         left: calc(var(--bbgl-t-bar-h) / -2);
                         top: auto;
@@ -10866,11 +10696,6 @@
                     ${shineKeyframesCSS()}
                                     ${RANK_EMBLEM_CSS}
 
-                    /* ─── Unlock blocks, one per stat ──────────────────────────────────
-                       One in each corner (str top-left, def top-right, spd bottom-left, dex
-                       bottom-right — grouped into .bbgl-titles-corner-col pairs above) rather than a
-                       shared 2x2 grid. Each block's own 10 stars split 5 over 5 — see
-                       .bbgl-title-stars/.bbgl-title-star-row below. */
 
                     /* The composed title reuses the tooltip's title element so both places pick up
                        the same per-word finish rules (see .bbgl-title-word below). */
@@ -10903,7 +10728,6 @@
                         display: flex;
                         flex-direction: column;
                         align-items: center;
-                        row-gap: var(--bbgl-t-star-rgap);
                         min-width: 0;
                     }
 
@@ -10925,12 +10749,10 @@
                        trimming the cell to 90% still leaves it comfortably inside. */
                     .bbgl-title-star {
                         position: relative;
-                        width: var(--bbgl-t-star);
                         height: calc(var(--bbgl-t-star) * .9);
                         flex: 0 0 var(--bbgl-t-star);
                         touch-action: manipulation;
                         -webkit-tap-highlight-color: transparent;
-                        overflow: hidden;
                     }
 
                     .bbgl-title-star.is-unlocked {
@@ -12258,7 +12080,6 @@ ${TITLE_PLAQUE_CSS}
                         position: relative;
                         isolation: isolate;
                         display: grid;
-                        grid-template-columns: minmax(0, var(--bbgl-tb-emblem-share, 3fr)) minmax(0, var(--bbgl-tb-plaque-share, 4fr)) minmax(0, var(--bbgl-tb-emblem-share, 3fr));
                         grid-template-rows: minmax(0, 1fr);
                         column-gap: var(--bbgl-tb-gap, 10px);
                         --bbgl-tb-plaque-scale: .9;
@@ -12287,9 +12108,6 @@ ${TITLE_PLAQUE_CSS}
                         grid-template-rows: minmax(0, var(--bbgl-tb-board-fr)) minmax(0, var(--bbgl-tb-rest-fr));
                     }
 
-                    #bbgl-panel.bbgl-compact #bbgl-titles-container .bbgl-titles-page {
-                        --bbgl-tb-rank-h: 32px;
-                    }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-titles-container .bbgl-titles-page {
                         --bbgl-tb-rank-h: 50px;
@@ -12597,7 +12415,6 @@ ${TITLE_PLAQUE_CSS}
                             --bbgl-tb-board-fr: 85fr;
                             --bbgl-tb-rest-fr: 15fr;
                             --bbgl-t-rank-name-card-gap: 3px;
-                            --bbgl-t-rank-name-px: clamp(27.8px, 5.3cqi, 56px);
                         }
                     }
 

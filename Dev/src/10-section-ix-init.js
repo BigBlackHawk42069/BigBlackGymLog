@@ -2064,7 +2064,7 @@
         refreshInitLock();
         bindLedgerPaging(root);
         // Set up once here, not per achievements/stickers DOM rebuild — #bbgl-top-panel and the
-        // toolbar icons it watches are never destroyed, unlike .bbgl-title-block (see
+        // toolbar icons it watches are never destroyed, unlike the titles page (see
         // observeTitleBlockFrames() for the contrasting per-rebuild case). Keeps whichever
         // pagination cluster is active (#bbgl-sticker-pagination-bar or #bbgl-lib-pagination-bar) centred
         // against the SVG icon toolbar as the panel resizes or changes mode — see

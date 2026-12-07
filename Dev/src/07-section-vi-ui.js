@@ -2893,7 +2893,7 @@
 
     // Single ResizeObserver on #bbgl-top-panel, set up once (not re-attached per DOM rebuild like
     // observeTitleBlockFrames() above) — the toolbar icons and both pagination clusters are never
-    // destroyed/recreated the way .bbgl-title-block is on achRefreshPageDom()'s innerHTML swap, so
+    // destroyed/recreated the way the titles page is on achRefreshPageDom()'s innerHTML swap, so
     // one persistent observer is enough. #bbgl-top-panel's own box changes on every mode switch
     // that matters here (the expanded/compact toggle, page mode's responsive width), so this
     // alone covers all of them without needing to hook every individual toggle's call site.
