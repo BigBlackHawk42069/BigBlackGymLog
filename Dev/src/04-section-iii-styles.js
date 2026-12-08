@@ -8783,20 +8783,6 @@
                         margin: 0;
                     }
 
-                    .bbgl-ack-check {
-                        display: inline-flex;
-                        width: 14px;
-                        height: 14px;
-                        color: #69f0ae;
-                        flex: 0 0 auto;
-                        margin-top: 2px;
-                    }
-
-                    .bbgl-ack-check svg {
-                        width: 100%;
-                        height: 100%;
-                    }
-
                     /* ─── Reward popups ─────────────────────────────────────
                        Two surfaces fed by one queue (RewardsController, 07-section-vi-ui.js): small
                        unlocks pop as a little card off the crown and the rare run-defining moments
@@ -9010,39 +8996,6 @@
 
                     .bbgl-modal-scrollbox p:last-child {
                         margin-bottom: 0;
-                    }
-
-                    .bbgl-ack-row {
-                        display: flex;
-                        gap: 8px;
-                        align-items: center;
-                        padding: 4px 0;
-                        color: #ccc;
-                    }
-
-                    .bbgl-ack-row input[type="checkbox"] {
-                        flex: 0 0 auto;
-                        cursor: pointer;
-                    }
-
-                    .bbgl-ack-row label {
-                        cursor: pointer;
-                        flex: 1;
-                    }
-
-                    .bbgl-btn.bbgl-btn-disabled {
-                        filter: grayscale(1);
-                        opacity: .5;
-                        pointer-events: none;
-                    }
-
-                    .bbgl-agree-wrap {
-                        flex: 1;
-                        display: block;
-                    }
-
-                    .bbgl-agree-wrap .bbgl-btn {
-                        width: 100%;
                     }
 
                     @keyframes bbgl-crt-out {

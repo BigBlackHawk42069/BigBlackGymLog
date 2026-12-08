@@ -2,52 +2,72 @@
 
 <p style="margin:0 0 16px 0;"><a href="#" data-bbgl-doc="privacy" style="color:#8ecbff; text-decoration:underline;">&larr; Back to Privacy Disclosure</a></p>
 
-<strong style="display:block; font-size:15px; margin:0 0 8px 0;">API Technical Transparency</strong>
-<p style="margin:0 0 16px 0; color:#bbb;">A precise breakdown of every network call this script makes, for anyone who wants to verify the plain-language disclosure against the actual behavior. Torn allows roughly <strong>100 API calls/minute</strong> and a <strong>50,000-row/day</strong> log read cap per category, shared across every script you run. Everything below is measured against those limits.</p>
+<strong style="display:block; font-size:15px; margin:0 0 12px 0;">Technical Details</strong>
 
-<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Key Scope &amp; Log Types</strong>
-<p style="margin:0 0 8px 0; color:#bbb;">The Create API Key button generates a key pre-scoped to exactly six log categories, plus battlestats and basic faction data. Nothing broader is ever requested.</p>
+<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Key access</strong>
 <div style="background:rgba(160,100,255,0.08); border:1px solid rgba(160,100,255,0.25); border-radius:6px; padding:10px 12px; margin:0 0 16px 0; font-size:12px;">
-<div style="margin:0 0 4px 0;"><strong>user:</strong> battlestats</div>
-<div style="margin:0 0 4px 0;"><strong>faction:</strong> rankedwars, basic</div>
-<div style="margin:0;"><strong>logids:</strong> Strength (56), Speed (52), Defense (54), Dexterity (50), Item Use (23), Points (6), Faction (80)</div>
+<div style="margin:0 0 4px 0;"><strong>user:</strong> basic, battlestats, log</div>
+<div style="margin:0 0 4px 0;"><strong>faction:</strong> rankedwars</div>
+<div style="margin:0;"><strong>log categories:</strong> 56, 52, 54, 50, 23, 3, 33, 80</div>
 </div>
 
-<p style="margin:0 0 8px 0; color:#bbb;">Within these categories, the specific log types actually read are:</p>
+<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Logs read: 24 types</strong>
+<table style="width:100%; border-collapse:collapse; background:rgba(160,100,255,0.08); border:1px solid rgba(160,100,255,0.25); margin:0 0 16px 0; font-size:12px;">
+<tr style="border-bottom:1px solid rgba(255,255,255,0.15);"><th style="text-align:left; padding:6px 10px;">Data</th><th style="text-align:left; padding:6px 10px;">Log IDs</th></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px; vertical-align:top;">Training</td><td style="padding:6px 10px; color:#8ecbff;">5300&ndash;5303</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px; vertical-align:top;">Energy items</td><td style="padding:6px 10px; color:#8ecbff;">8981, 2290, 2230, 2040, 2190, 4900</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px; vertical-align:top;">Stat enhancers</td><td style="padding:6px 10px; color:#8ecbff;">2120, 2130, 2140, 2150</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px; vertical-align:top;">Happy items</td><td style="padding:6px 10px; color:#8ecbff;">2020, 2180, 2210, 8983</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px; vertical-align:top;">Overdoses</td><td style="padding:6px 10px; color:#8ecbff;">2291, 2231, 2211</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px; vertical-align:top;">Books</td><td style="padding:6px 10px; color:#8ecbff;">2050, 2051</td></tr>
+<tr><td style="padding:6px 10px; vertical-align:top;">Faction joins</td><td style="padding:6px 10px; color:#8ecbff;">6253</td></tr>
+</table>
+
+<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Standard API calls</strong>
+<table style="width:100%; border-collapse:collapse; background:rgba(160,100,255,0.08); border:1px solid rgba(160,100,255,0.25); margin:0 0 10px 0; font-size:12px;">
+<tr style="border-bottom:1px solid rgba(255,255,255,0.15);"><th style="text-align:left; padding:6px 10px;">When</th><th style="text-align:right; padding:6px 10px;">Calls</th></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px;">You press Train</td><td style="padding:6px 10px; text-align:right; color:#8ecbff;">1</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px;">Full sync, every 30 minutes or after training</td><td style="padding:6px 10px; text-align:right; color:#8ecbff;">3</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px;">Stat enhancer check, only if a stat rose unexplained</td><td style="padding:6px 10px; text-align:right; color:#8ecbff;">+1</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 10px;">Faction wars, daily or on manual refresh</td><td style="padding:6px 10px; text-align:right; color:#8ecbff;">+1</td></tr>
+<tr><td style="padding:6px 10px;">Gym page with Gym Log closed, every 30 minutes</td><td style="padding:6px 10px; text-align:right; color:#8ecbff;">1</td></tr>
+</table>
 <div style="font-size:12px; margin:0 0 16px 0;">
-<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Training</strong> (4 log types): strength, defense, speed, dexterity.</div>
-<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Energy items</strong> (6 log types): green eggs, Xanax, LSD, energy cans, hotel coupons, points refills.</div>
-<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Stat enhancers</strong> (4 log types): parachutes, skateboards, boxing gloves, dumbbells.</div>
-<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Happy items</strong> (4 log types): candy, erotic DVDs, ecstasy, yellow eggs.</div>
-<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Overdoses</strong> (3 log types): Xanax, LSD, and Ecstasy ODs.</div>
-<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Ranked Wars</strong>: for placing war periods on the calendar.</div>
-<div style="margin:0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Faction Application Accepts</strong>: read only once during the backfill process to accurately align your past war history.</div>
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> Automatic syncs only happen when the log or gym page is visible.</div>
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> Each sync asks only for logs since the last one, with a 3 hour overlap.</div>
+<div style="margin:0;"><span style="color:#8ecbff;">&raquo;</span> Up to 10 log types are bundled into one call.</div>
 </div>
 
-<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Regular Sync</strong>
-<div style="background:rgba(160,100,255,0.08); border:1px solid rgba(160,100,255,0.25); border-radius:6px; padding:4px 12px; margin:0 0 16px 0; font-size:12px;">
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);"><span><strong>30-min heartbeat</strong><br><span style="color:#999;">battlestats + training/item logs, rarely a 4th call for stat-enhancer logs</span></span><span style="color:#8ecbff; white-space:nowrap;">3 calls</span></div>
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);"><span><strong>Train click</strong><br><span style="color:#999;">that stat's log + energy item logs, debounced 1s</span></span><span style="color:#8ecbff; white-space:nowrap;">1 call</span></div>
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);"><span><strong>Gym exit reconciliation</strong><br><span style="color:#999;">same as heartbeat, triggers if you leave the gym page before the debounce finishes to catch any remaining logs</span></span><span style="color:#8ecbff; white-space:nowrap;">3 calls</span></div>
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0;"><span><strong>Manual RESYNC</strong><br><span style="color:#999;">same as heartbeat, on demand</span></span><span style="color:#8ecbff; white-space:nowrap;">3 calls</span></div>
+<strong style="display:block; font-size:14px; margin:0 0 6px 0;">History backfill</strong>
+<p style="margin:0 0 8px 0; color:#bbb;">A one-time download of your past history when you initialize your log. It only runs again if you clear your log and refill it.</p>
+<table style="width:100%; border-collapse:collapse; background:rgba(160,100,255,0.08); border:1px solid rgba(160,100,255,0.25); margin:0 0 10px 0; font-size:12px;">
+<tr style="border-bottom:1px solid rgba(255,255,255,0.15);"><th style="padding:6px 8px;"></th><th style="text-align:left; padding:6px 8px;">Backfill</th><th style="text-align:left; padding:6px 8px;">Torn's limit</th></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 8px; vertical-align:top;">Calls per minute</td><td style="padding:6px 8px; vertical-align:top; color:#8ecbff;">about 50</td><td style="padding:6px 8px; vertical-align:top;">100</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 8px; vertical-align:top;">Rows per call</td><td style="padding:6px 8px; vertical-align:top; color:#8ecbff;">up to 100</td><td style="padding:6px 8px; vertical-align:top;">100</td></tr>
+<tr style="border-bottom:1px solid rgba(255,255,255,0.08);"><td style="padding:6px 8px; vertical-align:top;">Log rows per day</td><td style="padding:6px 8px; vertical-align:top; color:#8ecbff;">up to 40,000</td><td style="padding:6px 8px; vertical-align:top;">50,000, shared with all other scripts</td></tr>
+<tr><td style="padding:6px 8px; vertical-align:top;">After reaching the daily row maximum</td><td style="padding:6px 8px; vertical-align:top; color:#8ecbff;">waits 24 hours</td><td style="padding:6px 8px;"></td></tr>
+</table>
+<div style="font-size:12px; margin:0 0 16px 0;">
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> One tab at a time, resuming where it left off.</div>
+<div style="margin:0;"><span style="color:#8ecbff;">&raquo;</span> Faction history: 1 call, plus 1 per past faction.</div>
 </div>
 
-<strong style="display:block; font-size:13px; margin:0 0 6px 0; color:#bbb;">Average Daily API Calls</strong>
-<div style="background:rgba(160,100,255,0.08); border:1px solid rgba(160,100,255,0.25); border-radius:6px; padding:4px 12px; margin:0 0 16px 0; font-size:12px;">
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);"><span><strong>Average Trainer</strong><br><span style="color:#999;">Torn opened roughly every 2 hours, training 5 times/day</span></span><span style="color:#8ecbff; white-space:nowrap; text-align:right;">&asymp;41 calls<br>&asymp;0.03/min &middot; 0.03% of limit</span></div>
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0;"><span><strong>Heavy Trainer</strong><br><span style="color:#999;">Torn opened in a browser for 16 hrs straight, heartbeat running the whole time, same 5 training clicks</span></span><span style="color:#8ecbff; white-space:nowrap; text-align:right;">&asymp;101 calls<br>&asymp;0.1/min &middot; 0.1% of limit</span></div>
+<strong style="display:block; font-size:14px; margin:0 0 6px 0;">What's saved in your browser</strong>
+<div style="font-size:12px; margin:0 0 10px 0;">
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Trains:</strong> time, stat, gain, energy spent and new total.</div>
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Items and books:</strong> time, type and effect.</div>
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Faction:</strong> join dates and war records.</div>
+<div style="margin:0;"><span style="color:#8ecbff;">&raquo;</span> <strong>Yours:</strong> name, player ID, API key, settings, notes and stickers.</div>
 </div>
+<p style="margin:0 0 16px 0; color:#bbb;">Anything else in Torn's replies, such as your faction's member list, is discarded.</p>
 
-<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Big Black Backfill</strong>
-<p style="margin:0 0 8px 0; color:#bbb;">Big Black Backfill is a manual, one-time catch-up tool. You trigger it yourself, and once your history is fully reconstructed there's nothing left to run. It exists purely to backfill older history or gaps that regular sync doesn't reach back for on its own.</p>
-<p style="margin:0 0 10px 0; color:#bbb;">Torn caps cloud-data log reads at 50,000 rows per day per category, shared across every script you use, not just this one. Big Black Backfill budgets itself well under that ceiling, keeping it well clear of locking you out of other tools.</p>
-<div style="background:rgba(160,100,255,0.08); border:1px solid rgba(160,100,255,0.25); border-radius:6px; padding:4px 12px; margin:0 0 16px 0; font-size:12px;">
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);"><span>Pacing</span><span style="color:#8ecbff; white-space:nowrap;">700ms/call (&asymp;85 calls/min)</span></div>
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.08);"><span>Daily budget</span><span style="color:#8ecbff; white-space:nowrap;">38,000 soft / 40,000 hard</span></div>
-<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0;"><span>Cooldown after cap hit</span><span style="color:#8ecbff; white-space:nowrap;">&asymp;24 hours</span></div>
+<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Other downloads</strong>
+<div style="font-size:12px; margin:0 0 10px 0;">
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> Pictures are cached and downloaded once.</div>
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> Text pages load when needed.</div>
+<div style="margin:0 0 6px 0;"><span style="color:#8ecbff;">&raquo;</span> Developer messages are checked twice a day, and skipped if unchanged.</div>
+<div style="margin:0;"><span style="color:#8ecbff;">&raquo;</span> Update checks download about 700 bytes, not the whole script.</div>
 </div>
-
-<strong style="display:block; font-size:14px; margin:0 0 6px 0;">Staying Within Torn's Limits</strong>
-<p style="margin:0; color:#bbb;">Every part of this script is built to stay quiet next to whatever else you run on Torn. Regular sync sits at a fraction of a percent of Torn's allowed rate even under heavy use, and Big Black Backfill paces itself well under the daily cap. The goal is a script that stays out of the way of other tools, and holds up the same way years from now as it does today.</p>
+<p style="margin:0; color:#bbb;">None of these send your key or training data.</p>
 
 </div>

@@ -20,8 +20,9 @@
             // different stats in the same window is still just one call once the debounce settles.
             // The flag survives past this click (localStorage, not sessionStorage) so the next
             // panel/gym-log open — even after closing the browser entirely — knows a full reconcile
-            // (items/battlestats/OD/SE) is still owed, however long that ends up being.
-            localStorage.setItem(KEYS.PENDING_SYNC, '1');
+            // (items/battlestats/OD/SE) is still owed, however long that ends up being. Holds the
+            // press time: heartbeatTick waits until 15s after the last press.
+            localStorage.setItem(KEYS.PENDING_SYNC, String(Date.now()));
             if (runtime.trainDebouncer) clearTimeout(runtime.trainDebouncer);
             runtime.trainDebouncer = setTimeout(() => {
                 runtime.trainDebouncer = null;
@@ -840,22 +841,27 @@
                             const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${v}`),
                                 data = await res.json();
                             if (data.error) {
+                                if (applyKeyRejection(data.error.code, v) === 'removed') iak.value = '';
                                 bbglError(`Key Verification Failed: ${tornKeyErrorText(data)}`);
                                 isb.style.color = '';
                                 isb.innerText = 'INITIALIZE LOG';
                                 isb.disabled = false;
                                 return;
                             }
-                            userConfig.apiKey = v;
-                            saveConfig();
+                            setApiKey(v);
+                            if (!runtime.wasVersionWiped) localStorage.setItem(KEYS.CHANGELOG_VER, SCRIPT_VERSION);
                             localStorage.setItem('bbgl_initialized', '1');
                             refreshInitLock();
                             calendarState.selectedData = null;
                             calendarState.selectedLabel = Formatter.dateLogical();
                             viewState.activeViewLabel = null;
-                            // Straight into the log with the backfill overlay; the first sync
-                            // stamps the reward start date.
-                            startLog({ newRewardDate: true });
+                            // An imported log is already built, so it only needs a sync; starting
+                            // over would rescan it. Otherwise straight into the log with the
+                            // backfill overlay, and the first sync stamps the reward start date.
+                            if ((await DBManager.getBackfillState())?.status === 'complete') {
+                                switchView('ledger');
+                                syncWithFeedback('FULL_SYNC');
+                            } else startLog({ newRewardDate: true });
                         } catch (e) {
                             bbglError(MSG_KEY_NETWORK_ERROR);
                             isb.style.color = '';
@@ -878,7 +884,12 @@
                         const f = e.target.files[0];
                         if (f) importDataFromWelcome(f);
                     };
-                    refreshInitMask(wv);
+                    const idb = wv.querySelector('#init-demo-btn');
+                    if (idb) idb.onclick = function() {
+                        this.blur();
+                        enterDemo('welcome');
+                    };
+                    refreshInitLock();
                 }
                 tp.style.display = 'none';
                 bp.style.display = 'none';
@@ -1007,7 +1018,7 @@
     }
 
     // Leaves Demo. target: the view to land on; 'auto' = the log while the backfill overlay is
-    // still pending, else Settings (welcome + privacy if not initialized); null = leave the view
+    // still pending, else Settings (the welcome screen if not initialized); null = leave the view
     // alone (the panel is closing or the script is off screen).
     function exitDemo(target = 'auto') {
         if (!runtime.demoMode) return;
@@ -1046,10 +1057,7 @@
         if (target === null || !dom.panel) return;
         if (localStorage.getItem('bbgl_initialized')) {
             switchView(target === 'auto' ? (backfillOverlayPending() ? 'ledger' : 'settings') : target);
-        } else {
-            switchView('welcome', true);
-            openPrivacyModal();
-        }
+        } else switchView('welcome', true);
     }
 
     function closePanel(e) {
@@ -1850,15 +1858,14 @@
                 const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${v}`),
                     data = await res.json();
                 if (data.error) {
+                    if (applyKeyRejection(data.error.code, v) === 'removed') ai.value = '';
                     bbglError(`Key Verification Failed: ${tornKeyErrorText(data)}`);
                     ub.innerText = ot;
                     return;
                 }
-                userConfig.apiKey = v;
-                saveConfig();
-                // A backfill paused on a rejected key tries again now (even if it's the same key,
-                // re-enabled on Torn's side).
-                runtime.bfKeyBlockedFor = null;
+                // Also lifts a block from a rejected key, so a paused backfill tries again now (even
+                // if it's the same key, re-enabled on Torn's side).
+                setApiKey(v);
                 maybeStartBackfill();
                 ub.style.transition = "all 0.2s";
                 ub.style.color = "#69f0ae";
@@ -1878,8 +1885,7 @@
         const cab = get('clear-api-btn');
         if (cab && ai) cab.onclick = function() {
             this.blur();
-            userConfig.apiKey = '';
-            saveConfig();
+            setApiKey('');
             ai.value = '';
             localStorage.removeItem(KEYS.LAST_SYNC);
             localStorage.removeItem(KEYS.PENDING_SYNC);
@@ -2225,6 +2231,9 @@
             } finally {
                 runtime.isSyncing = false;
             }
+        } else if (e.key === KEYS.CONFIG) {
+            // Another tab registered, cleared or removed the API key.
+            userConfig.apiKey = storedApiKey();
         } else if (e.key === KEYS.LAST_SYNC) _syncChannel.onmessage({
             data: {
                 from: 'storage_event'
@@ -2262,8 +2271,6 @@
             if (_seenVer && compareVersions(_seenVer, WIPE_BELOW_VERSION) < 0) {
                 await factoryReset();
             }
-            // privacyAgreed is set only when the user explicitly clicks AGREE in the privacy modal.
-            // No auto-heal — the init section stays masked until the user actually agrees.
             try {
                 await DBManager.initDB();
                 const _rewardGateSeen = localStorage.getItem(KEYS.REWARD_GATE_VER);

@@ -3886,13 +3886,8 @@ async function exportData() {
     exportStorage.series = log;
     const achievements = computeAchievements(getActiveHistory());
     const cleanCfg = {};
-    ALLOWED_CONFIG_KEYS.forEach(k => {
-        if (userConfig[k] !== undefined) {
-            // Export privacyAgreed as its raw ISO value (NOT reformatted) so the install date
-            // survives an export/import round-trip; reformatting it produced an unparseable
-            // string that corrupted the stored value.
-            cleanCfg[k] = userConfig[k];
-        }
+    EXPORT_CONFIG_KEYS.forEach(k => {
+        if (userConfig[k] !== undefined) cleanCfg[k] = userConfig[k];
     });
     const stickers = exportStorage?.meta?.stickers;
     if (exportStorage.meta) delete exportStorage.meta.stickers;
@@ -4078,12 +4073,9 @@ function importData(f, onDone, opts = {}) {
                     today: rebuilt.today
                 };
                 if (j.config && typeof j.config === 'object') {
-                    ALLOWED_CONFIG_KEYS.forEach(k => {
+                    EXPORT_CONFIG_KEYS.forEach(k => {
                         if (j.config[k] !== undefined) userConfig[k] = j.config[k];
                     });
-                    if (!userConfig.privacyAgreed || isNaN(Date.parse(userConfig.privacyAgreed))) {
-                        userConfig.privacyAgreed = new Date().toISOString();
-                    }
                     saveConfig();
                 }
                 try {
@@ -4122,27 +4114,23 @@ function importDataFromWelcome(f) {
     importData(f, async (success) => {
         if (!success) return;
         refreshInitLock();
-        if (!userConfig.apiKey) {
+        const key = storedApiKey();
+        if (!key) {
             renderPanelContent();
-            const wv = dom.welcomeView;
-            if (wv && wv.classList.contains('active-view')) refreshInitMask(wv);
+            alert("Training Data Imported. Enter your API key and press Initialize Log to continue.");
             return;
         }
         try {
-            const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${userConfig.apiKey}`);
+            const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${key}`);
             const data = await res.json();
             if (data.error) {
+                // Same rule as tornGet (05): codes 2 and 13 delete the key, others keep it.
+                const removed = applyKeyRejection(data.error.code, key) === 'removed';
                 bbglError(`Saved API key is no longer valid: ${tornKeyErrorText(data)}\n\nPlease enter a new key to continue.`);
-                userConfig.apiKey = '';
-                saveConfig();
-                refreshInitLock();
                 renderPanelContent();
                 const wv = dom.welcomeView;
-                if (wv && wv.classList.contains('active-view')) {
-                    refreshInitMask(wv);
-                    const iak = wv.querySelector('#init-api-key');
-                    if (iak) iak.value = '';
-                }
+                const iak = wv && wv.querySelector('#init-api-key');
+                if (iak && removed) iak.value = '';
                 return;
             }
             localStorage.setItem('bbgl_initialized', '1');
@@ -4155,8 +4143,6 @@ function importDataFromWelcome(f) {
         } catch (e) {
             bbglError(MSG_KEY_NETWORK_ERROR);
             renderPanelContent();
-            const wv = dom.welcomeView;
-            if (wv && wv.classList.contains('active-view')) refreshInitMask(wv);
         }
     }, {
         silent: true
@@ -4171,7 +4157,7 @@ async function clearData() {
         handleBackfillMessage({ type: 'bf:stop' });
         // Clear Log behaves like a fresh install but must NOT re-prompt onboarding: keep the
         // API key (KEYS.CONFIG) and the 'bbgl_initialized' flag so the welcome screen stays
-        // skipped. (privacyAgreed lives in CONFIG and is auto-stamped on boot regardless.)
+        // skipped.
         const keep = [KEYS.CONFIG, KEYS.STATE, 'bbgl_initialized'];
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const k = localStorage.key(i);
@@ -4221,7 +4207,7 @@ async function factoryReset() {
     runtime.currentStats = null;
     runtime._achPage = 0;
     viewState.ledgerPage = 0;
-    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, privacyAgreed: '' };
+    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true };
     ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
     saveConfig();
     localStorage.setItem(KEYS.CHANGELOG_NOTIF, '1');

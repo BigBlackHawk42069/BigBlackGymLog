@@ -5,8 +5,11 @@
      *  is intentionally kept unminified so you can see exactly how
      *  your data is handled.
      *
-     *  This script ONLY stores data locally on your browser and ONLY
-     *  communicates with the official Torn API.
+     *  This script ONLY stores data locally on your browser. Your API key
+     *  is only ever sent to the official Torn API, and your data is never
+     *  sent anywhere. Pictures,
+     *  text pages and fonts are downloaded from GitHub, jsDelivr and Google
+     *  Fonts, and nothing about you is sent with them.
      *
      *  Layman explanations of every function are provided below for your peace of mind.
      */
@@ -579,11 +582,55 @@
         };
     }
 
-    // This is the only place anywhere in the script that sends your API key. Every single network
-    // request the script ever makes — whether that's your training logs, your stats, or anything
-    // else — passes through this one function, and it only ever talks to api.torn.com.
+    // If Torn says your key is wrong (code 2) or disabled for inactivity (code 13), the script
+    // deletes it from your browser and stops calling Torn until you register a new one. For a key
+    // that's jailed (10), paused (18) or missing access (16) it keeps the key but stops calling
+    // until your next page load or a new key.
+    const KEY_REMOVE_CODES = [2, 13];
+    const KEY_HOLD_CODES = [10, 16, 18];
+
+    // Returns 'removed', 'hold' or null. Only acts on the key Torn actually rejected, so a key
+    // already replaced in another tab is left alone.
+    function applyKeyRejection(code, key) {
+        if (!key) return null;
+        if (KEY_REMOVE_CODES.includes(code)) {
+            if (storedApiKey() !== key) return null;
+            setApiKey('');
+            return 'removed';
+        }
+        if (KEY_HOLD_CODES.includes(code)) {
+            runtime.keyHold = { key, code };
+            return 'hold';
+        }
+        return null;
+    }
+
+    // Tells the player once per problem (shared across tabs, reset by registering a key). While the
+    // backfill is scanning in this tab its own notice covers it.
+    function notifyKeyProblem(result, code) {
+        const tag = `${result}:${code}`;
+        if (localStorage.getItem(KEYS.KEY_NOTICE) === tag) return;
+        localStorage.setItem(KEYS.KEY_NOTICE, tag);
+        if (runtime.bfScanning) return;
+        const what = result === 'removed'
+            ? 'Your API key has been removed from Big Black Gym Log.'
+            : 'Big Black Gym Log has stopped contacting Torn until your next page load.';
+        bbglError(`Torn rejected your API key: ${TORN_KEY_ERROR_MAP[code] || `error code ${code}.`}\n\n${what} Register a new key in Settings to continue.`);
+    }
+
+    // Every request that carries your API key goes through this one function, and it only ever talks
+    // to api.torn.com. The only other place the key is sent is a one-time check, also to api.torn.com,
+    // when you enter a key (welcome screen or Settings) or import a log on the welcome screen.
     async function tornGet(path, params) {
-        const qs = Object.entries({ ...params, key: userConfig.apiKey })
+        // Read fresh each call: another tab may have replaced or deleted the key.
+        const key = storedApiKey();
+        userConfig.apiKey = key;
+        if (!key) return { ok: false, blocked: true, apiError: { code: 2, error: 'No API key' }, data: { error: { code: 2 } } };
+        if (runtime.keyHold && runtime.keyHold.key === key) {
+            const code = runtime.keyHold.code;
+            return { ok: false, blocked: true, apiError: { code, error: 'Key on hold' }, data: { error: { code } } };
+        }
+        const qs = Object.entries({ ...params, key })
             .filter(([, v]) => v !== undefined && v !== null)
             .map(([k, v]) => `${k}=${v}`)
             .join('&');
@@ -595,7 +642,11 @@
             // Code 5 is Torn saying "too many requests": the history scan slows down so your normal
             // syncing keeps working.
             if (data.error && data.error.code === 5) noteRateLimit(false);
-            if (data.error) return { ok: false, apiError: data.error, data };
+            if (data.error) {
+                const result = applyKeyRejection(data.error.code, key);
+                if (result) notifyKeyProblem(result, data.error.code);
+                return { ok: false, apiError: data.error, data };
+            }
             return { ok: true, data };
         } catch (netErr) {
             return { ok: false, netErr };
@@ -690,7 +741,7 @@
     }
 
     // Fetches your Gym training logs, a short fixed list of item-use logs (Xanax, energy cans,
-    // overdoses, etc.), and your current stats — via tornGet() above, the one place your API key is sent.
+    // overdoses, etc.), and your current stats, via tornGet() above.
     async function universalFetch(mission, options = {}) {
         if (runtime.demoMode) return {
             success: false,
@@ -732,8 +783,8 @@
         } else {
             reqs = [{
                     type: 'battlestats',
-                    // This request also pulls your basic profile info, but the only thing the script
-                    // reads from it is your player name (to show on the Titles page) — nothing else.
+                    // This request also pulls your basic profile info, but the script only reads your
+                    // player name (shown on the Titles page) and player ID from it.
                     params: { selections: 'battlestats,basic', timestamp: ts }
                 },
                 logReq(ITEM_CODES),
@@ -836,6 +887,8 @@
         Perf.end('syncWithFeedback');
     }
 
+    const TRAIN_QUIET_MS = 15000;
+
     function heartbeatTick() {
         if (runtime.hbBusy || Date.now() < (runtime.hbRetryAfter || 0)) return;
         if (document.visibilityState !== 'visible') return;
@@ -855,9 +908,12 @@
         let mission, fire;
         if (panelOpen) {
             mission = 'FULL_SYNC';
-            const pending = localStorage.getItem(KEYS.PENDING_SYNC) === '1';
+            // PENDING_SYNC holds the last Train press time; the full sync waits until training has
+            // been quiet for TRAIN_QUIET_MS.
+            const pressedAt = parseInt(localStorage.getItem(KEYS.PENDING_SYNC)) || 0;
+            if (pressedAt && Date.now() - pressedAt < TRAIN_QUIET_MS) return;
             const sinceLast = lastFull ? Date.now() - lastFull : Infinity;
-            fire = pending || sinceLast >= gate;
+            fire = !!pressedAt || sinceLast >= gate;
         } else {
             mission = 'TRAIN';
             const lastLight = Math.max(lastFull, runtime.lastTrainLightSync || 0);
@@ -954,7 +1010,8 @@
      *  Automatic history scan (Big Black Backfill)
      *  After you click Initialize Log or Refill Log, this pages backwards through your Torn logs,
      *  100 lines per request, using only tornGet() above. It reads the same gym and item logs the
-     *  live sync reads, nothing else. Each page goes into the inbox in your browser; your calendar
+     *  live sync reads, plus your faction join log and the ranked wars of factions you used to be
+     *  in. Each page goes into the inbox in your browser; your calendar
      *  is built from it once at the end. Closing the tab or changing pages just pauses it: the next
      *  page you open carries on from the oldest line already saved.
      * ========================================================================== */

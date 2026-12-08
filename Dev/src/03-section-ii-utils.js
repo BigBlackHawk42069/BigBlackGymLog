@@ -457,12 +457,37 @@
         localStorage.setItem(KEYS.STATE, JSON.stringify(viewState));
     }
 
+    function storedApiKey() {
+        try {
+            return JSON.parse(localStorage.getItem(KEYS.CONFIG) || '{}').apiKey || '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    // The API key is written only by setApiKey; every other save keeps the stored one, so a tab
+    // holding an old copy can't put back a key that another tab replaced or removed.
     function saveConfig() {
         const c = {};
         ALLOWED_CONFIG_KEYS.forEach(k => {
-            if (userConfig[k] !== undefined) c[k] = userConfig[k];
+            if (k !== 'apiKey' && userConfig[k] !== undefined) c[k] = userConfig[k];
         });
+        c.apiKey = userConfig.apiKey = storedApiKey();
         localStorage.setItem(KEYS.CONFIG, JSON.stringify(c));
+    }
+
+    // A new key also clears this page load's hold and the shared rejected-key notice.
+    function setApiKey(v) {
+        let c = {};
+        try { c = JSON.parse(localStorage.getItem(KEYS.CONFIG) || '{}') || {}; } catch (e) { /* start fresh */ }
+        c.apiKey = v;
+        localStorage.setItem(KEYS.CONFIG, JSON.stringify(c));
+        saveConfig();
+        if (v) {
+            runtime.keyHold = null;
+            runtime.bfKeyBlockedFor = null;
+            localStorage.removeItem(KEYS.KEY_NOTICE);
+        }
     }
 
     function getStickerState(id) {

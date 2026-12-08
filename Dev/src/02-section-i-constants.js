@@ -45,7 +45,8 @@
     const KEYS = {
         STATE: 'bbgl_view_state_v1',
         CONFIG: 'bbgl_config_v1',
-        PENDING_SYNC: 'bbgl_pending_full_sync_v1',
+        PENDING_SYNC: 'bbgl_pending_full_sync_v1',   // time of the last Train press still owed a full sync
+        KEY_NOTICE: 'bbgl_key_notice',                // 'removed:2' etc.: the rejected-key popup already shown
         LAST_SYNC: 'bbgl_last_data_sync_v1',
         SESSION_CACHE: 'bbgl_session_cache_v1',
         DEMO: 'bbgl_demo_mode',
@@ -286,12 +287,12 @@
     // makes the overlap harmless.
     const SYNC_FROM_BUFFER = 3 * 3600;
     // Automatic backfill (runBackfill, 05): pages backwards through the log, one call per tick.
-    // Torn caps log reads at 50,000 rows/day per category, shared with live sync and any other
-    // script, so CAP (never exceeded: a call returns at most PAGE rows) leaves ~6k for them; the
+    // Torn caps log reads at 50,000 rows/day across all log types, shared with live sync and any
+    // other script, so CAP (never exceeded: a call returns at most PAGE rows) leaves ~10k for them; the
     // cooldown is anchored at the cap-hit so every counted row has aged out of Torn's rolling 24h.
     // THROTTLE_MS (~50 calls/min) leaves half of Torn's 100/min for everything else.
     const BACKFILL = {
-        CAP: 44000,
+        CAP: 40000,
         PAGE: 100,
         COOLDOWN_MS: Math.round(24.1 * 3600 * 1000),  // 24h6m; armed at cap-hit, covers Torn's rolling 24h
         THROTTLE_MS: 1200,
@@ -363,6 +364,7 @@
         bfFailSince: 0,          // first failed page in the current failure streak, this page load
         bfFailCount: 0,
         bfKeyBlockedFor: null,   // API key rejected on this page load; no more tries until it changes
+        keyHold: null,           // { key, code }: key jailed/paused/under-permissioned; no calls until a page load or new key
         bfInboxCount: 0,         // lines collected so far, for the overlay's counter
         apiCallTotal: 0,
         resizeObserver: null,
@@ -482,7 +484,6 @@
         bestGymSpecialist: true,
         bestGymUnpurchased: true,
         drugTracker: 'xanax', // ledger primary-drug counter: 'xanax' (2290) or 'lsd' (2230)
-        privacyAgreed: '',
         // Stat title. Two independent things, so the Earned/Custom switch can flip between them
         // without either destroying the other:
         //   titleMode    - 'earned' (highest earned title) or 'custom' (your saved pick)
@@ -506,6 +507,8 @@
     // bring back its settings row and wiring.
     const FIXED_CONFIG_KEYS = new Set(['animations', 'ratesEnabled', 'drugTracker']);
     const ALLOWED_CONFIG_KEYS = Object.keys(userConfig).filter(k => !FIXED_CONFIG_KEYS.has(k));
+    // What an export carries and an import applies. The API key never goes into a log file.
+    const EXPORT_CONFIG_KEYS = ALLOWED_CONFIG_KEYS.filter(k => k !== 'apiKey');
     const r2 = (v) => Math.round(v * 100) / 100;
     const ZERO_BREAKDOWN = Object.freeze({
         str: 0,

@@ -117,7 +117,8 @@
     const KEYS = {
         STATE: 'bbgl_view_state_v1',
         CONFIG: 'bbgl_config_v1',
-        PENDING_SYNC: 'bbgl_pending_full_sync_v1',
+        PENDING_SYNC: 'bbgl_pending_full_sync_v1',   // time of the last Train press still owed a full sync
+        KEY_NOTICE: 'bbgl_key_notice',                // 'removed:2' etc.: the rejected-key popup already shown
         LAST_SYNC: 'bbgl_last_data_sync_v1',
         SESSION_CACHE: 'bbgl_session_cache_v1',
         DEMO: 'bbgl_demo_mode',
@@ -358,12 +359,12 @@
     // makes the overlap harmless.
     const SYNC_FROM_BUFFER = 3 * 3600;
     // Automatic backfill (runBackfill, 05): pages backwards through the log, one call per tick.
-    // Torn caps log reads at 50,000 rows/day per category, shared with live sync and any other
-    // script, so CAP (never exceeded: a call returns at most PAGE rows) leaves ~6k for them; the
+    // Torn caps log reads at 50,000 rows/day across all log types, shared with live sync and any
+    // other script, so CAP (never exceeded: a call returns at most PAGE rows) leaves ~10k for them; the
     // cooldown is anchored at the cap-hit so every counted row has aged out of Torn's rolling 24h.
     // THROTTLE_MS (~50 calls/min) leaves half of Torn's 100/min for everything else.
     const BACKFILL = {
-        CAP: 44000,
+        CAP: 40000,
         PAGE: 100,
         COOLDOWN_MS: Math.round(24.1 * 3600 * 1000),  // 24h6m; armed at cap-hit, covers Torn's rolling 24h
         THROTTLE_MS: 1200,
@@ -435,6 +436,7 @@
         bfFailSince: 0,          // first failed page in the current failure streak, this page load
         bfFailCount: 0,
         bfKeyBlockedFor: null,   // API key rejected on this page load; no more tries until it changes
+        keyHold: null,           // { key, code }: key jailed/paused/under-permissioned; no calls until a page load or new key
         bfInboxCount: 0,         // lines collected so far, for the overlay's counter
         apiCallTotal: 0,
         resizeObserver: null,
@@ -554,7 +556,6 @@
         bestGymSpecialist: true,
         bestGymUnpurchased: true,
         drugTracker: 'xanax', // ledger primary-drug counter: 'xanax' (2290) or 'lsd' (2230)
-        privacyAgreed: '',
         // Stat title. Two independent things, so the Earned/Custom switch can flip between them
         // without either destroying the other:
         //   titleMode    - 'earned' (highest earned title) or 'custom' (your saved pick)
@@ -578,6 +579,8 @@
     // bring back its settings row and wiring.
     const FIXED_CONFIG_KEYS = new Set(['animations', 'ratesEnabled', 'drugTracker']);
     const ALLOWED_CONFIG_KEYS = Object.keys(userConfig).filter(k => !FIXED_CONFIG_KEYS.has(k));
+    // What an export carries and an import applies. The API key never goes into a log file.
+    const EXPORT_CONFIG_KEYS = ALLOWED_CONFIG_KEYS.filter(k => k !== 'apiKey');
     const r2 = (v) => Math.round(v * 100) / 100;
     const ZERO_BREAKDOWN = Object.freeze({
         str: 0,
@@ -1107,12 +1110,37 @@
         localStorage.setItem(KEYS.STATE, JSON.stringify(viewState));
     }
 
+    function storedApiKey() {
+        try {
+            return JSON.parse(localStorage.getItem(KEYS.CONFIG) || '{}').apiKey || '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    // The API key is written only by setApiKey; every other save keeps the stored one, so a tab
+    // holding an old copy can't put back a key that another tab replaced or removed.
     function saveConfig() {
         const c = {};
         ALLOWED_CONFIG_KEYS.forEach(k => {
-            if (userConfig[k] !== undefined) c[k] = userConfig[k];
+            if (k !== 'apiKey' && userConfig[k] !== undefined) c[k] = userConfig[k];
         });
+        c.apiKey = userConfig.apiKey = storedApiKey();
         localStorage.setItem(KEYS.CONFIG, JSON.stringify(c));
+    }
+
+    // A new key also clears this page load's hold and the shared rejected-key notice.
+    function setApiKey(v) {
+        let c = {};
+        try { c = JSON.parse(localStorage.getItem(KEYS.CONFIG) || '{}') || {}; } catch (e) { /* start fresh */ }
+        c.apiKey = v;
+        localStorage.setItem(KEYS.CONFIG, JSON.stringify(c));
+        saveConfig();
+        if (v) {
+            runtime.keyHold = null;
+            runtime.bfKeyBlockedFor = null;
+            localStorage.removeItem(KEYS.KEY_NOTICE);
+        }
     }
 
     function getStickerState(id) {
@@ -14571,20 +14599,6 @@ ${diamondCSS()}
                         margin: 0;
                     }
 
-                    .bbgl-ack-check {
-                        display: inline-flex;
-                        width: 14px;
-                        height: 14px;
-                        color: #69f0ae;
-                        flex: 0 0 auto;
-                        margin-top: 2px;
-                    }
-
-                    .bbgl-ack-check svg {
-                        width: 100%;
-                        height: 100%;
-                    }
-
                     /* ─── Reward popups ─────────────────────────────────────
                        Two surfaces fed by one queue (RewardsController, 07-section-vi-ui.js): small
                        unlocks pop as a little card off the crown and the rare run-defining moments
@@ -14798,39 +14812,6 @@ ${diamondCSS()}
 
                     .bbgl-modal-scrollbox p:last-child {
                         margin-bottom: 0;
-                    }
-
-                    .bbgl-ack-row {
-                        display: flex;
-                        gap: 8px;
-                        align-items: center;
-                        padding: 4px 0;
-                        color: #ccc;
-                    }
-
-                    .bbgl-ack-row input[type="checkbox"] {
-                        flex: 0 0 auto;
-                        cursor: pointer;
-                    }
-
-                    .bbgl-ack-row label {
-                        cursor: pointer;
-                        flex: 1;
-                    }
-
-                    .bbgl-btn.bbgl-btn-disabled {
-                        filter: grayscale(1);
-                        opacity: .5;
-                        pointer-events: none;
-                    }
-
-                    .bbgl-agree-wrap {
-                        flex: 1;
-                        display: block;
-                    }
-
-                    .bbgl-agree-wrap .bbgl-btn {
-                        width: 100%;
                     }
 
                     @keyframes bbgl-crt-out {
@@ -19094,8 +19075,11 @@ ${TITLE_PLAQUE_CSS}
      *  is intentionally kept unminified so you can see exactly how
      *  your data is handled.
      *
-     *  This script ONLY stores data locally on your browser and ONLY
-     *  communicates with the official Torn API.
+     *  This script ONLY stores data locally on your browser. Your API key
+     *  is only ever sent to the official Torn API, and your data is never
+     *  sent anywhere. Pictures,
+     *  text pages and fonts are downloaded from GitHub, jsDelivr and Google
+     *  Fonts, and nothing about you is sent with them.
      *
      *  Layman explanations of every function are provided below for your peace of mind.
      */
@@ -19668,11 +19652,55 @@ ${TITLE_PLAQUE_CSS}
         };
     }
 
-    // This is the only place anywhere in the script that sends your API key. Every single network
-    // request the script ever makes — whether that's your training logs, your stats, or anything
-    // else — passes through this one function, and it only ever talks to api.torn.com.
+    // If Torn says your key is wrong (code 2) or disabled for inactivity (code 13), the script
+    // deletes it from your browser and stops calling Torn until you register a new one. For a key
+    // that's jailed (10), paused (18) or missing access (16) it keeps the key but stops calling
+    // until your next page load or a new key.
+    const KEY_REMOVE_CODES = [2, 13];
+    const KEY_HOLD_CODES = [10, 16, 18];
+
+    // Returns 'removed', 'hold' or null. Only acts on the key Torn actually rejected, so a key
+    // already replaced in another tab is left alone.
+    function applyKeyRejection(code, key) {
+        if (!key) return null;
+        if (KEY_REMOVE_CODES.includes(code)) {
+            if (storedApiKey() !== key) return null;
+            setApiKey('');
+            return 'removed';
+        }
+        if (KEY_HOLD_CODES.includes(code)) {
+            runtime.keyHold = { key, code };
+            return 'hold';
+        }
+        return null;
+    }
+
+    // Tells the player once per problem (shared across tabs, reset by registering a key). While the
+    // backfill is scanning in this tab its own notice covers it.
+    function notifyKeyProblem(result, code) {
+        const tag = `${result}:${code}`;
+        if (localStorage.getItem(KEYS.KEY_NOTICE) === tag) return;
+        localStorage.setItem(KEYS.KEY_NOTICE, tag);
+        if (runtime.bfScanning) return;
+        const what = result === 'removed'
+            ? 'Your API key has been removed from Big Black Gym Log.'
+            : 'Big Black Gym Log has stopped contacting Torn until your next page load.';
+        bbglError(`Torn rejected your API key: ${TORN_KEY_ERROR_MAP[code] || `error code ${code}.`}\n\n${what} Register a new key in Settings to continue.`);
+    }
+
+    // Every request that carries your API key goes through this one function, and it only ever talks
+    // to api.torn.com. The only other place the key is sent is a one-time check, also to api.torn.com,
+    // when you enter a key (welcome screen or Settings) or import a log on the welcome screen.
     async function tornGet(path, params) {
-        const qs = Object.entries({ ...params, key: userConfig.apiKey })
+        // Read fresh each call: another tab may have replaced or deleted the key.
+        const key = storedApiKey();
+        userConfig.apiKey = key;
+        if (!key) return { ok: false, blocked: true, apiError: { code: 2, error: 'No API key' }, data: { error: { code: 2 } } };
+        if (runtime.keyHold && runtime.keyHold.key === key) {
+            const code = runtime.keyHold.code;
+            return { ok: false, blocked: true, apiError: { code, error: 'Key on hold' }, data: { error: { code } } };
+        }
+        const qs = Object.entries({ ...params, key })
             .filter(([, v]) => v !== undefined && v !== null)
             .map(([k, v]) => `${k}=${v}`)
             .join('&');
@@ -19684,7 +19712,11 @@ ${TITLE_PLAQUE_CSS}
             // Code 5 is Torn saying "too many requests": the history scan slows down so your normal
             // syncing keeps working.
             if (data.error && data.error.code === 5) noteRateLimit(false);
-            if (data.error) return { ok: false, apiError: data.error, data };
+            if (data.error) {
+                const result = applyKeyRejection(data.error.code, key);
+                if (result) notifyKeyProblem(result, data.error.code);
+                return { ok: false, apiError: data.error, data };
+            }
             return { ok: true, data };
         } catch (netErr) {
             return { ok: false, netErr };
@@ -19779,7 +19811,7 @@ ${TITLE_PLAQUE_CSS}
     }
 
     // Fetches your Gym training logs, a short fixed list of item-use logs (Xanax, energy cans,
-    // overdoses, etc.), and your current stats — via tornGet() above, the one place your API key is sent.
+    // overdoses, etc.), and your current stats, via tornGet() above.
     async function universalFetch(mission, options = {}) {
         if (runtime.demoMode) return {
             success: false,
@@ -19821,8 +19853,8 @@ ${TITLE_PLAQUE_CSS}
         } else {
             reqs = [{
                     type: 'battlestats',
-                    // This request also pulls your basic profile info, but the only thing the script
-                    // reads from it is your player name (to show on the Titles page) — nothing else.
+                    // This request also pulls your basic profile info, but the script only reads your
+                    // player name (shown on the Titles page) and player ID from it.
                     params: { selections: 'battlestats,basic', timestamp: ts }
                 },
                 logReq(ITEM_CODES),
@@ -19925,6 +19957,8 @@ ${TITLE_PLAQUE_CSS}
         Perf.end('syncWithFeedback');
     }
 
+    const TRAIN_QUIET_MS = 15000;
+
     function heartbeatTick() {
         if (runtime.hbBusy || Date.now() < (runtime.hbRetryAfter || 0)) return;
         if (document.visibilityState !== 'visible') return;
@@ -19944,9 +19978,12 @@ ${TITLE_PLAQUE_CSS}
         let mission, fire;
         if (panelOpen) {
             mission = 'FULL_SYNC';
-            const pending = localStorage.getItem(KEYS.PENDING_SYNC) === '1';
+            // PENDING_SYNC holds the last Train press time; the full sync waits until training has
+            // been quiet for TRAIN_QUIET_MS.
+            const pressedAt = parseInt(localStorage.getItem(KEYS.PENDING_SYNC)) || 0;
+            if (pressedAt && Date.now() - pressedAt < TRAIN_QUIET_MS) return;
             const sinceLast = lastFull ? Date.now() - lastFull : Infinity;
-            fire = pending || sinceLast >= gate;
+            fire = !!pressedAt || sinceLast >= gate;
         } else {
             mission = 'TRAIN';
             const lastLight = Math.max(lastFull, runtime.lastTrainLightSync || 0);
@@ -20043,7 +20080,8 @@ ${TITLE_PLAQUE_CSS}
      *  Automatic history scan (Big Black Backfill)
      *  After you click Initialize Log or Refill Log, this pages backwards through your Torn logs,
      *  100 lines per request, using only tornGet() above. It reads the same gym and item logs the
-     *  live sync reads, nothing else. Each page goes into the inbox in your browser; your calendar
+     *  live sync reads, plus your faction join log and the ranked wars of factions you used to be
+     *  in. Each page goes into the inbox in your browser; your calendar
      *  is built from it once at the end. Closing the tab or changing pages just pauses it: the next
      *  page you open carries on from the oldest line already saved.
      * ========================================================================== */
@@ -24638,13 +24676,8 @@ async function exportData() {
     exportStorage.series = log;
     const achievements = computeAchievements(getActiveHistory());
     const cleanCfg = {};
-    ALLOWED_CONFIG_KEYS.forEach(k => {
-        if (userConfig[k] !== undefined) {
-            // Export privacyAgreed as its raw ISO value (NOT reformatted) so the install date
-            // survives an export/import round-trip; reformatting it produced an unparseable
-            // string that corrupted the stored value.
-            cleanCfg[k] = userConfig[k];
-        }
+    EXPORT_CONFIG_KEYS.forEach(k => {
+        if (userConfig[k] !== undefined) cleanCfg[k] = userConfig[k];
     });
     const stickers = exportStorage?.meta?.stickers;
     if (exportStorage.meta) delete exportStorage.meta.stickers;
@@ -24830,12 +24863,9 @@ function importData(f, onDone, opts = {}) {
                     today: rebuilt.today
                 };
                 if (j.config && typeof j.config === 'object') {
-                    ALLOWED_CONFIG_KEYS.forEach(k => {
+                    EXPORT_CONFIG_KEYS.forEach(k => {
                         if (j.config[k] !== undefined) userConfig[k] = j.config[k];
                     });
-                    if (!userConfig.privacyAgreed || isNaN(Date.parse(userConfig.privacyAgreed))) {
-                        userConfig.privacyAgreed = new Date().toISOString();
-                    }
                     saveConfig();
                 }
                 try {
@@ -24874,27 +24904,23 @@ function importDataFromWelcome(f) {
     importData(f, async (success) => {
         if (!success) return;
         refreshInitLock();
-        if (!userConfig.apiKey) {
+        const key = storedApiKey();
+        if (!key) {
             renderPanelContent();
-            const wv = dom.welcomeView;
-            if (wv && wv.classList.contains('active-view')) refreshInitMask(wv);
+            alert("Training Data Imported. Enter your API key and press Initialize Log to continue.");
             return;
         }
         try {
-            const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${userConfig.apiKey}`);
+            const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${key}`);
             const data = await res.json();
             if (data.error) {
+                // Same rule as tornGet (05): codes 2 and 13 delete the key, others keep it.
+                const removed = applyKeyRejection(data.error.code, key) === 'removed';
                 bbglError(`Saved API key is no longer valid: ${tornKeyErrorText(data)}\n\nPlease enter a new key to continue.`);
-                userConfig.apiKey = '';
-                saveConfig();
-                refreshInitLock();
                 renderPanelContent();
                 const wv = dom.welcomeView;
-                if (wv && wv.classList.contains('active-view')) {
-                    refreshInitMask(wv);
-                    const iak = wv.querySelector('#init-api-key');
-                    if (iak) iak.value = '';
-                }
+                const iak = wv && wv.querySelector('#init-api-key');
+                if (iak && removed) iak.value = '';
                 return;
             }
             localStorage.setItem('bbgl_initialized', '1');
@@ -24907,8 +24933,6 @@ function importDataFromWelcome(f) {
         } catch (e) {
             bbglError(MSG_KEY_NETWORK_ERROR);
             renderPanelContent();
-            const wv = dom.welcomeView;
-            if (wv && wv.classList.contains('active-view')) refreshInitMask(wv);
         }
     }, {
         silent: true
@@ -24923,7 +24947,7 @@ async function clearData() {
         handleBackfillMessage({ type: 'bf:stop' });
         // Clear Log behaves like a fresh install but must NOT re-prompt onboarding: keep the
         // API key (KEYS.CONFIG) and the 'bbgl_initialized' flag so the welcome screen stays
-        // skipped. (privacyAgreed lives in CONFIG and is auto-stamped on boot regardless.)
+        // skipped.
         const keep = [KEYS.CONFIG, KEYS.STATE, 'bbgl_initialized'];
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const k = localStorage.key(i);
@@ -24973,7 +24997,7 @@ async function factoryReset() {
     runtime.currentStats = null;
     runtime._achPage = 0;
     viewState.ledgerPage = 0;
-    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true, privacyAgreed: '' };
+    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true };
     ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
     saveConfig();
     localStorage.setItem(KEYS.CHANGELOG_NOTIF, '1');
@@ -29693,7 +29717,6 @@ const BestGymController = {
         BEST_GYM_SPEC: "<b>Allow switching to specialist gyms</b><br><i>When off, auto-switch only considers standard gyms.</i>",
         BEST_GYM_UNPURCHASED: "<b>Allow switching to unpurchased memberships</b><br><i>When off, auto-switch only considers memberships you've already purchased.</i>",
         PASTE_CLIPBOARD: "Paste from Clipboard",
-        AGREE_GATE: "Check the box to confirm you've read the disclosure",
         LOCKED: "Locked",
         LEDGER_VIEW: "Ledger",
         GRAPH_VIEW: "Graph",
@@ -29793,20 +29816,10 @@ const BestGymController = {
     const DOC_LOADING_HTML = `<div style="padding:20px; text-align:center; color:#888;">Loading...</div>`;
     const DOC_ERROR_HTML   = `<div style="padding:20px; text-align:center; color:#888;">Could not load document. Check your connection.</div>`;
 
-    const PRIVACY_TEXT = {
-        AGREE_LABEL: "I have read and agree to this disclosure."
-    };
-
-    function buildPrivacyModalHTML(reviewMode) {
-        // Agreement mode: checkbox + DEMO / AGREE footer.
-        // Review mode (already agreed): scrollable disclosure + green pre-checked row + X to close. No buttons.
+    function buildPrivacyModalHTML() {
         const scrollbox = `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div id="bbgl-privacy-disc">${DOC_LOADING_HTML}</div></div>`;
-        const ctrl = reviewMode ? `<span class="bbgl-ack-check bbgl-ack-agreed">${ICONS.CHECK}</span>` : `<input type="checkbox" id="bbgl-privacy-ack">`;
-        const label = reviewMode ? `<span class="bbgl-ack-agreed-label">${PRIVACY_TEXT.AGREE_LABEL}</span>` : `<label for="bbgl-privacy-ack">${PRIVACY_TEXT.AGREE_LABEL}</label>`;
-        const ackRow = `<div class="bbgl-ack-row" style="margin:0 10px 8px 10px;">${ctrl}${label}</div>`;
-        const footer = reviewMode ? '' : `<div style="display:flex; margin:0 10px 4px 10px;">${buildButton('bbgl-privacy-demo-btn', 'DEMO', 'purple', 'flex:2; border-radius:4px 0 0 4px; margin:0;')}<span class="bbgl-agree-wrap" style="flex:1; display:flex;" data-tooltip="${TOOLTIPS.AGREE_GATE}">${buildButton('bbgl-privacy-agree-btn', 'AGREE', 'green', 'flex:1; border-radius:0 4px 4px 0; margin:0;')}</span></div>`;
-        const discSection = buildSection('Big Black Dicslosure', `${scrollbox}${ackRow}`, 'margin-bottom:8px;');
-        return `<div class="bbgl-modal-overlay" id="bbgl-privacy-modal"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-privacy-close" title="Close">${ICONS.CLOSE}</div>${discSection}${footer}</div></div>`;
+        const discSection = buildSection('Big Black Dicslosure', scrollbox, 'margin-bottom:8px;');
+        return `<div class="bbgl-modal-overlay" id="bbgl-privacy-modal"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-privacy-close" title="Close">${ICONS.CLOSE}</div>${discSection}</div></div>`;
     }
 
     function closePrivacyModal() {
@@ -30192,50 +30205,13 @@ const BestGymController = {
 
     async function openPrivacyModal() {
         closePrivacyModal();
-        const reviewMode = !!userConfig.privacyAgreed,
-            host = document.body;
-        host.insertAdjacentHTML('beforeend', buildPrivacyModalHTML(reviewMode));
+        document.body.insertAdjacentHTML('beforeend', buildPrivacyModalHTML());
         const modal = document.getElementById('bbgl-privacy-modal');
         if (!modal) return;
         modal.querySelector('#bbgl-privacy-close').onclick = () => closePrivacyModal();
         modal.onclick = (e) => {
             if (e.target === modal) closePrivacyModal();
         };
-        if (!reviewMode) {
-            const agreeBtn = modal.querySelector('#bbgl-privacy-agree-btn'),
-                agreeWrap = modal.querySelector('.bbgl-agree-wrap'),
-                ackBox = modal.querySelector('#bbgl-privacy-ack');
-            agreeBtn.classList.add('bbgl-btn-disabled');
-            const refreshAgreeState = () => {
-                if (ackBox.checked) {
-                    agreeBtn.classList.remove('bbgl-btn-disabled');
-                    if (agreeWrap) agreeWrap.removeAttribute('data-tooltip');
-                } else {
-                    agreeBtn.classList.add('bbgl-btn-disabled');
-                    if (agreeWrap) agreeWrap.setAttribute('data-tooltip', TOOLTIPS.AGREE_GATE);
-                }
-            };
-            ackBox.onchange = refreshAgreeState;
-            refreshAgreeState();
-            modal.querySelector('#bbgl-privacy-demo-btn').onclick = function() {
-                this.blur();
-                enterDemo('privacy');
-                closePrivacyModal();
-            };
-            agreeBtn.onclick = function() {
-                if (agreeBtn.classList.contains('bbgl-btn-disabled')) return;
-                this.blur();
-                userConfig.privacyAgreed = new Date().toISOString();
-                saveConfig();
-                if (!runtime.wasVersionWiped) {
-                    localStorage.setItem(KEYS.CHANGELOG_VER, SCRIPT_VERSION);
-                }
-                closePrivacyModal();
-                refreshInitLock();
-                const wv = dom.welcomeView;
-                if (wv && wv.classList.contains('active-view')) refreshInitMask(wv);
-            };
-        }
         const disc = modal.querySelector('#bbgl-privacy-disc');
         // In-modal doc swap: any element in a loaded doc carrying data-bbgl-doc="<name>" (e.g. a
         // "technical details" link in privacy.html pointing to "privacy-tech", and a "back" link in
@@ -30270,16 +30246,6 @@ const BestGymController = {
         }
     }
 
-    function refreshInitMask(wv) {
-        const root = wv || dom.welcomeView;
-        if (!root) return;
-        const body = root.querySelector('#init-section-masked-body');
-        if (!body) return;
-        if (userConfig.privacyAgreed) body.classList.remove('bbgl-mask-active');
-        else body.classList.add('bbgl-mask-active');
-        refreshInitLock();
-    }
-
     function refreshInitLock() {
         if (!dom.panel) return;
         const isInit = !!localStorage.getItem('bbgl_initialized');
@@ -30298,7 +30264,7 @@ const BestGymController = {
     }
 
     function enterDemo(source) {
-        if (source === 'settings' || source === 'privacy') {
+        if (source === 'settings' || source === 'welcome') {
             runtime.realReturnView = runtime.returnView;
         }
         localStorage.setItem(KEYS.DEMO, '1');
@@ -30338,8 +30304,9 @@ const BestGymController = {
         const inputHTML = buildApiEntryField('init', 'margin:8px 10px;');
         const createBtn = buildButton('init-create-api-btn', 'CREATE API KEY', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
         const rows = buildRow('Log Timezone', generateDayStartSelect('init-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="init-week-start" class="bbgl-native-select"><option value="sun">Sun &ndash; Sat</option><option value="mon">Mon &ndash; Sun</option></select>`, TOOLTIPS.WEEK_START);
-        const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'margin:8px 10px; width: calc(100% - 20px); display:block;');
-        const body = `<div id="init-section-masked-body" class="bbgl-mask-host" data-mask-text="Please agree to the privacy disclosure first.">${inputHTML}${createBtn}${rows}${startBtn}</div>`;
+        const demoBtn = buildButton('init-demo-btn', 'DEMO', 'purple', 'flex:1; margin:0;');
+        const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'flex:2; margin:0;');
+        const body = `${inputHTML}${createBtn}${rows}<div style="display:flex; gap:6px; margin:8px 10px;">${demoBtn}${startBtn}</div>`;
         return buildSection('Initialization Settings', body, 'margin-bottom:5px;');
     }
 
@@ -32940,8 +32907,9 @@ const BestGymController = {
             // different stats in the same window is still just one call once the debounce settles.
             // The flag survives past this click (localStorage, not sessionStorage) so the next
             // panel/gym-log open — even after closing the browser entirely — knows a full reconcile
-            // (items/battlestats/OD/SE) is still owed, however long that ends up being.
-            localStorage.setItem(KEYS.PENDING_SYNC, '1');
+            // (items/battlestats/OD/SE) is still owed, however long that ends up being. Holds the
+            // press time: heartbeatTick waits until 15s after the last press.
+            localStorage.setItem(KEYS.PENDING_SYNC, String(Date.now()));
             if (runtime.trainDebouncer) clearTimeout(runtime.trainDebouncer);
             runtime.trainDebouncer = setTimeout(() => {
                 runtime.trainDebouncer = null;
@@ -33760,22 +33728,27 @@ const BestGymController = {
                             const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${v}`),
                                 data = await res.json();
                             if (data.error) {
+                                if (applyKeyRejection(data.error.code, v) === 'removed') iak.value = '';
                                 bbglError(`Key Verification Failed: ${tornKeyErrorText(data)}`);
                                 isb.style.color = '';
                                 isb.innerText = 'INITIALIZE LOG';
                                 isb.disabled = false;
                                 return;
                             }
-                            userConfig.apiKey = v;
-                            saveConfig();
+                            setApiKey(v);
+                            if (!runtime.wasVersionWiped) localStorage.setItem(KEYS.CHANGELOG_VER, SCRIPT_VERSION);
                             localStorage.setItem('bbgl_initialized', '1');
                             refreshInitLock();
                             calendarState.selectedData = null;
                             calendarState.selectedLabel = Formatter.dateLogical();
                             viewState.activeViewLabel = null;
-                            // Straight into the log with the backfill overlay; the first sync
-                            // stamps the reward start date.
-                            startLog({ newRewardDate: true });
+                            // An imported log is already built, so it only needs a sync; starting
+                            // over would rescan it. Otherwise straight into the log with the
+                            // backfill overlay, and the first sync stamps the reward start date.
+                            if ((await DBManager.getBackfillState())?.status === 'complete') {
+                                switchView('ledger');
+                                syncWithFeedback('FULL_SYNC');
+                            } else startLog({ newRewardDate: true });
                         } catch (e) {
                             bbglError(MSG_KEY_NETWORK_ERROR);
                             isb.style.color = '';
@@ -33798,7 +33771,12 @@ const BestGymController = {
                         const f = e.target.files[0];
                         if (f) importDataFromWelcome(f);
                     };
-                    refreshInitMask(wv);
+                    const idb = wv.querySelector('#init-demo-btn');
+                    if (idb) idb.onclick = function() {
+                        this.blur();
+                        enterDemo('welcome');
+                    };
+                    refreshInitLock();
                 }
                 tp.style.display = 'none';
                 bp.style.display = 'none';
@@ -33927,7 +33905,7 @@ const BestGymController = {
     }
 
     // Leaves Demo. target: the view to land on; 'auto' = the log while the backfill overlay is
-    // still pending, else Settings (welcome + privacy if not initialized); null = leave the view
+    // still pending, else Settings (the welcome screen if not initialized); null = leave the view
     // alone (the panel is closing or the script is off screen).
     function exitDemo(target = 'auto') {
         if (!runtime.demoMode) return;
@@ -33966,10 +33944,7 @@ const BestGymController = {
         if (target === null || !dom.panel) return;
         if (localStorage.getItem('bbgl_initialized')) {
             switchView(target === 'auto' ? (backfillOverlayPending() ? 'ledger' : 'settings') : target);
-        } else {
-            switchView('welcome', true);
-            openPrivacyModal();
-        }
+        } else switchView('welcome', true);
     }
 
     function closePanel(e) {
@@ -34770,15 +34745,14 @@ const BestGymController = {
                 const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${v}`),
                     data = await res.json();
                 if (data.error) {
+                    if (applyKeyRejection(data.error.code, v) === 'removed') ai.value = '';
                     bbglError(`Key Verification Failed: ${tornKeyErrorText(data)}`);
                     ub.innerText = ot;
                     return;
                 }
-                userConfig.apiKey = v;
-                saveConfig();
-                // A backfill paused on a rejected key tries again now (even if it's the same key,
-                // re-enabled on Torn's side).
-                runtime.bfKeyBlockedFor = null;
+                // Also lifts a block from a rejected key, so a paused backfill tries again now (even
+                // if it's the same key, re-enabled on Torn's side).
+                setApiKey(v);
                 maybeStartBackfill();
                 ub.style.transition = "all 0.2s";
                 ub.style.color = "#69f0ae";
@@ -34798,8 +34772,7 @@ const BestGymController = {
         const cab = get('clear-api-btn');
         if (cab && ai) cab.onclick = function() {
             this.blur();
-            userConfig.apiKey = '';
-            saveConfig();
+            setApiKey('');
             ai.value = '';
             localStorage.removeItem(KEYS.LAST_SYNC);
             localStorage.removeItem(KEYS.PENDING_SYNC);
@@ -35145,6 +35118,9 @@ const BestGymController = {
             } finally {
                 runtime.isSyncing = false;
             }
+        } else if (e.key === KEYS.CONFIG) {
+            // Another tab registered, cleared or removed the API key.
+            userConfig.apiKey = storedApiKey();
         } else if (e.key === KEYS.LAST_SYNC) _syncChannel.onmessage({
             data: {
                 from: 'storage_event'
@@ -35182,8 +35158,6 @@ const BestGymController = {
             if (_seenVer && compareVersions(_seenVer, WIPE_BELOW_VERSION) < 0) {
                 await factoryReset();
             }
-            // privacyAgreed is set only when the user explicitly clicks AGREE in the privacy modal.
-            // No auto-heal — the init section stays masked until the user actually agrees.
             try {
                 await DBManager.initDB();
                 const _rewardGateSeen = localStorage.getItem(KEYS.REWARD_GATE_VER);

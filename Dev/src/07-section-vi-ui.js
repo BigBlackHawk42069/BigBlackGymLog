@@ -4595,7 +4595,6 @@
         BEST_GYM_SPEC: "<b>Allow switching to specialist gyms</b><br><i>When off, auto-switch only considers standard gyms.</i>",
         BEST_GYM_UNPURCHASED: "<b>Allow switching to unpurchased memberships</b><br><i>When off, auto-switch only considers memberships you've already purchased.</i>",
         PASTE_CLIPBOARD: "Paste from Clipboard",
-        AGREE_GATE: "Check the box to confirm you've read the disclosure",
         LOCKED: "Locked",
         LEDGER_VIEW: "Ledger",
         GRAPH_VIEW: "Graph",
@@ -4695,20 +4694,10 @@
     const DOC_LOADING_HTML = `<div style="padding:20px; text-align:center; color:#888;">Loading...</div>`;
     const DOC_ERROR_HTML   = `<div style="padding:20px; text-align:center; color:#888;">Could not load document. Check your connection.</div>`;
 
-    const PRIVACY_TEXT = {
-        AGREE_LABEL: "I have read and agree to this disclosure."
-    };
-
-    function buildPrivacyModalHTML(reviewMode) {
-        // Agreement mode: checkbox + DEMO / AGREE footer.
-        // Review mode (already agreed): scrollable disclosure + green pre-checked row + X to close. No buttons.
+    function buildPrivacyModalHTML() {
         const scrollbox = `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div id="bbgl-privacy-disc">${DOC_LOADING_HTML}</div></div>`;
-        const ctrl = reviewMode ? `<span class="bbgl-ack-check bbgl-ack-agreed">${ICONS.CHECK}</span>` : `<input type="checkbox" id="bbgl-privacy-ack">`;
-        const label = reviewMode ? `<span class="bbgl-ack-agreed-label">${PRIVACY_TEXT.AGREE_LABEL}</span>` : `<label for="bbgl-privacy-ack">${PRIVACY_TEXT.AGREE_LABEL}</label>`;
-        const ackRow = `<div class="bbgl-ack-row" style="margin:0 10px 8px 10px;">${ctrl}${label}</div>`;
-        const footer = reviewMode ? '' : `<div style="display:flex; margin:0 10px 4px 10px;">${buildButton('bbgl-privacy-demo-btn', 'DEMO', 'purple', 'flex:2; border-radius:4px 0 0 4px; margin:0;')}<span class="bbgl-agree-wrap" style="flex:1; display:flex;" data-tooltip="${TOOLTIPS.AGREE_GATE}">${buildButton('bbgl-privacy-agree-btn', 'AGREE', 'green', 'flex:1; border-radius:0 4px 4px 0; margin:0;')}</span></div>`;
-        const discSection = buildSection('Big Black Dicslosure', `${scrollbox}${ackRow}`, 'margin-bottom:8px;');
-        return `<div class="bbgl-modal-overlay" id="bbgl-privacy-modal"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-privacy-close" title="Close">${ICONS.CLOSE}</div>${discSection}${footer}</div></div>`;
+        const discSection = buildSection('Big Black Dicslosure', scrollbox, 'margin-bottom:8px;');
+        return `<div class="bbgl-modal-overlay" id="bbgl-privacy-modal"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-privacy-close" title="Close">${ICONS.CLOSE}</div>${discSection}</div></div>`;
     }
 
     function closePrivacyModal() {
@@ -5094,50 +5083,13 @@
 
     async function openPrivacyModal() {
         closePrivacyModal();
-        const reviewMode = !!userConfig.privacyAgreed,
-            host = document.body;
-        host.insertAdjacentHTML('beforeend', buildPrivacyModalHTML(reviewMode));
+        document.body.insertAdjacentHTML('beforeend', buildPrivacyModalHTML());
         const modal = document.getElementById('bbgl-privacy-modal');
         if (!modal) return;
         modal.querySelector('#bbgl-privacy-close').onclick = () => closePrivacyModal();
         modal.onclick = (e) => {
             if (e.target === modal) closePrivacyModal();
         };
-        if (!reviewMode) {
-            const agreeBtn = modal.querySelector('#bbgl-privacy-agree-btn'),
-                agreeWrap = modal.querySelector('.bbgl-agree-wrap'),
-                ackBox = modal.querySelector('#bbgl-privacy-ack');
-            agreeBtn.classList.add('bbgl-btn-disabled');
-            const refreshAgreeState = () => {
-                if (ackBox.checked) {
-                    agreeBtn.classList.remove('bbgl-btn-disabled');
-                    if (agreeWrap) agreeWrap.removeAttribute('data-tooltip');
-                } else {
-                    agreeBtn.classList.add('bbgl-btn-disabled');
-                    if (agreeWrap) agreeWrap.setAttribute('data-tooltip', TOOLTIPS.AGREE_GATE);
-                }
-            };
-            ackBox.onchange = refreshAgreeState;
-            refreshAgreeState();
-            modal.querySelector('#bbgl-privacy-demo-btn').onclick = function() {
-                this.blur();
-                enterDemo('privacy');
-                closePrivacyModal();
-            };
-            agreeBtn.onclick = function() {
-                if (agreeBtn.classList.contains('bbgl-btn-disabled')) return;
-                this.blur();
-                userConfig.privacyAgreed = new Date().toISOString();
-                saveConfig();
-                if (!runtime.wasVersionWiped) {
-                    localStorage.setItem(KEYS.CHANGELOG_VER, SCRIPT_VERSION);
-                }
-                closePrivacyModal();
-                refreshInitLock();
-                const wv = dom.welcomeView;
-                if (wv && wv.classList.contains('active-view')) refreshInitMask(wv);
-            };
-        }
         const disc = modal.querySelector('#bbgl-privacy-disc');
         // In-modal doc swap: any element in a loaded doc carrying data-bbgl-doc="<name>" (e.g. a
         // "technical details" link in privacy.html pointing to "privacy-tech", and a "back" link in
@@ -5172,16 +5124,6 @@
         }
     }
 
-    function refreshInitMask(wv) {
-        const root = wv || dom.welcomeView;
-        if (!root) return;
-        const body = root.querySelector('#init-section-masked-body');
-        if (!body) return;
-        if (userConfig.privacyAgreed) body.classList.remove('bbgl-mask-active');
-        else body.classList.add('bbgl-mask-active');
-        refreshInitLock();
-    }
-
     function refreshInitLock() {
         if (!dom.panel) return;
         const isInit = !!localStorage.getItem('bbgl_initialized');
@@ -5200,7 +5142,7 @@
     }
 
     function enterDemo(source) {
-        if (source === 'settings' || source === 'privacy') {
+        if (source === 'settings' || source === 'welcome') {
             runtime.realReturnView = runtime.returnView;
         }
         localStorage.setItem(KEYS.DEMO, '1');
@@ -5240,8 +5182,9 @@
         const inputHTML = buildApiEntryField('init', 'margin:8px 10px;');
         const createBtn = buildButton('init-create-api-btn', 'CREATE API KEY', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
         const rows = buildRow('Log Timezone', generateDayStartSelect('init-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="init-week-start" class="bbgl-native-select"><option value="sun">Sun &ndash; Sat</option><option value="mon">Mon &ndash; Sun</option></select>`, TOOLTIPS.WEEK_START);
-        const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'margin:8px 10px; width: calc(100% - 20px); display:block;');
-        const body = `<div id="init-section-masked-body" class="bbgl-mask-host" data-mask-text="Please agree to the privacy disclosure first.">${inputHTML}${createBtn}${rows}${startBtn}</div>`;
+        const demoBtn = buildButton('init-demo-btn', 'DEMO', 'purple', 'flex:1; margin:0;');
+        const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'flex:2; margin:0;');
+        const body = `${inputHTML}${createBtn}${rows}<div style="display:flex; gap:6px; margin:8px 10px;">${demoBtn}${startBtn}</div>`;
         return buildSection('Initialization Settings', body, 'margin-bottom:5px;');
     }
 
