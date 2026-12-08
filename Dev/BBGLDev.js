@@ -128,7 +128,8 @@
         CHANGELOG_NOTIF: 'bbgl_changelog_notif',
         WARS_SYNC: 'bbgl_wars_last_sync_v1',
         WARS_DATA: 'bbgl_wars_data_v1',
-        FACTION_HISTORY: 'bbgl_faction_history_v1'
+        FACTION_HISTORY: 'bbgl_faction_history_v1',
+        MESSAGES: 'bbgl_messages_v1'
     };
     // Testing-phase reset lever: anyone whose last-seen script version (KEYS.CHANGELOG_VER)
     // is below this gets a factoryReset() on next boot (see init() in 10-section-ix-init.js).
@@ -171,6 +172,20 @@
     // for up to 12h after a release, and each doc is fetched at most once per page session.
     // The dev build points this at DevBranch through runtime._devDocsBase.
     const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/main/UserDocs/';
+    // Messages from the Dev: UserDocs/messages/messages.json lists the messages, each in its own
+    // .html file beside it. Checked at 00:00 and 12:00 TCT; a new install waits for the first of
+    // those at least FIRST_WAIT_MS after it first ran. SCHEMA is the manifest version this build
+    // reads; entries it can't interpret are hidden, never shown.
+    const MESSAGES = {
+        DIR: 'messages/',
+        MANIFEST: 'messages.json',
+        SCHEMA: 1,
+        SLOT_MS: 12 * 3600000,
+        FIRST_WAIT_MS: 12 * 3600000,
+        // Open tabs spread their check over this window after a slot, so they don't all fetch at once.
+        JITTER_MS: 5 * 60000,
+        RETRY_MS: 3600000
+    };
     const CONSTANTS = {
         MONTHS: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
         MONTHS_SHORT: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -402,7 +417,7 @@
     // value: it's the first entry of the real page range, [STICKER_SPONSOR_PAGE, pageCount-1] — see
     // stickerPageTitle()/gotoStickerPage() in 09-section-viii-stickers.js.
     const STICKER_SPONSOR_PAGE = -1;
-    const STICKER_SPONSOR_TITLE = "Sponsorship";
+    const STICKER_SPONSOR_TITLE = "Fully Bricked Sponsors";
     let runtime = {
         isClosing: false,
         isViewAnimating: false,
@@ -475,7 +490,11 @@
         _devBookOverride: null,
         _devDocsBase: null,
         _devNewNoteDate: null,
-        _devPostItStackDate: null
+        _devPostItStackDate: null,
+        // Messages: the cached manifest is in localStorage (KEYS.MESSAGES); these are the dev
+        // widget's targeting overrides (script version, first-run time in ms).
+        _devMsgVersion: null,
+        _devMsgFirstSeen: null
     };
     const _TAB_ID = Math.random().toString(36).slice(2);
     let _historyCache = null;
@@ -2134,7 +2153,13 @@
     };
     Object.assign(SHINE, {
         goldcard: { gold: true, frames: 29, exp: 30, gain: 1.7, flat: .45, band: .2, white: .35, rim: .5, glints: 6, sep: .12, size: .045, peak: 3 },
-        goldtext: { gold: true, frames: 25, oversample: 1, exp: 24, gain: 1.8, flat: .5, band: .26, white: .45, rim: .4, glints: 3, sep: .25, size: .09, peak: 1 }
+        goldtext: { gold: true, glow: true, frames: 25, oversample: 1, exp: 24, gain: 1.8, flat: .5, band: .26, white: .45, rim: .4, glints: 3, sep: .25, size: .09, peak: 1 },
+        // The sticker book's gold arrow (sponsorArrowHTML(), 09): goldtext's light made bolder, so the pass
+        // lights the whole arrow. A wider band, flat faces lit nearly as much as the bevels, a broader and
+        // whiter highlight, bigger glints. Its glow is
+        // baked with the frames (halo, shineBloom()), so it comes only from where the light is. flare: a star
+        // on the arrow's point after each pass and glitter along its edge during it (flareCSS()).
+        goldarrow: { gold: true, flare: { star: 1.2, tipIn: .1, starDelay: .1, glitter: 9, glitterSize: .3, edge: .05, every: .55, tail: .8 }, halo: { pad: .75, blur: [[.06, .8], [.22, 1.8]], gain: 11, color: [255, 216, 120] }, frames: 25, oversample: 1, exp: 14, gain: 2.6, flat: .75, band: .36, white: 1.1, rim: .8, glints: 3, sep: .3, size: .17, peak: 1 }
     });
 
     // Fully Bricked. Nothing is crossfaded: each lamp's light is one baked image of the whole emblem fully
@@ -2398,16 +2423,55 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
 /* The bar name's box lands on fractional pixels, so its snapshots are always resampled a little. Kept
    composited for good, the layers keep one resampling quality instead of Chrome switching between rough
    and smooth as each starts and stops animating. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine:is([data-shine^="text:"], [data-shine^="goldtext:"]) > i {
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine:is([data-shine^="text:"], [data-shine^="goldtext:"], [data-shine^="goldarrow:"]) > i {
     will-change: opacity;
 }
 
-#bbgl-panel.bbgl-no-animations .bbgl-shine {
+/* A kind's baked glow (shineBloom()): padded past the art (inset set per key at bake), behind it, its
+   layers added together (plus-lighter) so the crossfade between two never dips or doubles. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-bloom {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .4s ease-out;
+    isolation: isolate;
+}
+
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-bloom > i {
+    position: absolute;
+    inset: 0;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    opacity: 0;
+    mix-blend-mode: plus-lighter;
+    will-change: opacity;
+}
+
+/* A kind's flare (flareCSS()): star sprites over the art, placed and timed per key at bake. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-flare {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .4s ease-out;
+}
+
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-flare > b {
+    position: absolute;
+    aspect-ratio: 1;
+    background: var(--flare-star) center / 100% 100% no-repeat;
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+#bbgl-panel.bbgl-no-animations :is(.bbgl-shine, .bbgl-shine-bloom, .bbgl-shine-flare) {
     display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine {
+    :is(#bbgl-panel, .bbgl-level-title-tooltip) :is(.bbgl-shine, .bbgl-shine-bloom, .bbgl-shine-flare) {
         display: none;
     }
 }
@@ -2653,10 +2717,13 @@ ${diamondCSS()}
     // px) }. Rules per key are kept apart so a rebake replaces its own.
     const shineState = new Map(), shineRules = new Map();
     let shineResize = null;
-    function shineHTML(kind, name) {
+    // src: art other than the rank images (the sticker book's gold arrow), by URL.
+    function shineHTML(kind, name, src = plaqueArtSrc(name)) {
         const key = `${kind}:${name}`;
-        ensureShine(key, kind, name);
-        return `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${plaqueArtSrc(name)}')">${'<i></i>'.repeat(SHINE[kind].frames)}</span>`;
+        ensureShine(key, kind, name, src);
+        const n = SHINE[kind].frames, bloom = SHINE[kind].halo ? `<span class="bbgl-shine-bloom" data-bloom="${key}">${'<i></i>'.repeat(n)}</span>` : '';
+        const F = SHINE[kind].flare, flare = F ? `<span class="bbgl-shine-flare" data-flare="${key}" style="--flare-star:url('${FLARE_STAR}')">${'<b></b>'.repeat(1 + F.glitter)}</span>` : '';
+        return bloom + `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${src}')">${'<i></i>'.repeat(n)}</span>` + flare;
     }
     const shineBox = key => [...document.querySelectorAll(`.bbgl-shine[data-shine="${key}"]`)]
         .map(el => ({ el, r: el.getBoundingClientRect() })).find(b => b.r.width > 0 && b.r.height > 0);
@@ -2678,7 +2745,7 @@ ${diamondCSS()}
         if (Math.abs(b.r.width * (window.devicePixelRatio || 1) - st.deviceW) > 1) bakeShine(key);
         else watchShine(key);
     }
-    function ensureShine(key, kind, name) {
+    function ensureShine(key, kind, name, src = plaqueArtSrc(name)) {
         if (shineState.has(key)) {
             // A re-render made new nodes: watch them once they're laid out.
             requestAnimationFrame(() => recheckShine(key));
@@ -2686,7 +2753,7 @@ ${diamondCSS()}
         }
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.src = plaqueArtSrc(name);
+        img.src = src;
         shineState.set(key, { kind, name, img, busy: true, deviceW: 0 });
         img.decode().then(() => bakeShine(key), () => shineState.delete(key));
     }
@@ -2711,6 +2778,170 @@ ${diamondCSS()}
             fr.onerror = () => res(null);
             fr.readAsDataURL(b);
         })));
+    }
+    // A kind's halo: the glow each snapshot's light throws past the art, one padded image per snapshot,
+    // crossfaded on its own keyframes (bbgl-shine-{kind}-bN). The light a snapshot adds is its brightness
+    // over the darkest any snapshot has at that pixel, cut to the art's alpha, spread onto a canvas padded by
+    // `pad` of the width on every side by `blur`: [size (share of the width), weight] pairs, each three box
+    // blurs (close to a Gaussian), summed, so a tight core sits inside a wide spread;
+    // and drawn in `color`, its alpha 1 - e^(-gain * light) so the core saturates and the spread stays soft.
+    function shineBloom(frames, img, w, h, o) {
+        const B = o.halo, pad = Math.round(B.pad * w), W = w + 2 * pad, H = h + 2 * pad, n = w * h;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(img, 0, 0, w, h);
+        const alpha = cx.getImageData(0, 0, w, h).data;
+        const lum = frames.map(f => {
+            const d = f.data, L = new Float32Array(n);
+            for (let i = 0; i < n; i++) L[i] = (.3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2]) / 255;
+            return L;
+        });
+        const base = new Float32Array(n).fill(Infinity);
+        lum.forEach(L => { for (let i = 0; i < n; i++) if (L[i] < base[i]) base[i] = L[i]; });
+        const tmp = new Float32Array(W * H);
+        const pass = (src, dst, len, lines, step, lineStep, r) => {
+            const k = 1 / (2 * r + 1);
+            for (let l = 0; l < lines; l++) {
+                const o0 = l * lineStep;
+                let sum = 0;
+                for (let x = 0; x <= r && x < len; x++) sum += src[o0 + x * step];
+                for (let x = 0; x < len; x++) {
+                    dst[o0 + x * step] = sum * k;
+                    if (x + r + 1 < len) sum += src[o0 + (x + r + 1) * step];
+                    if (x - r >= 0) sum -= src[o0 + (x - r) * step];
+                }
+            }
+        };
+        const src = new Float32Array(W * H), one = new Float32Array(W * H);
+        return lum.map(L => {
+            const g = new Float32Array(W * H);
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const i = y * w + x;
+                src[(y + pad) * W + x + pad] = Math.max(0, L[i] - base[i]) * alpha[i * 4 + 3] / 255;
+            }
+            for (const [size, weight] of B.blur) {
+                const r = Math.max(1, Math.round(size * w / Math.sqrt(3)));
+                one.set(src);
+                for (let it = 0; it < 3; it++) {
+                    pass(one, tmp, W, H, 1, W, r);
+                    pass(tmp, one, H, W, W, 1, r);
+                }
+                for (let i = 0; i < W * H; i++) g[i] += one[i] * weight;
+            }
+            const out = new ImageData(W, H), d = out.data, [cr, cg, cb] = B.color;
+            for (let i = 0; i < W * H; i++) {
+                d[i * 4] = cr;
+                d[i * 4 + 1] = cg;
+                d[i * 4 + 2] = cb;
+                d[i * 4 + 3] = Math.round((1 - Math.exp(-g[i] * B.gain)) * 255);
+            }
+            return out;
+        });
+    }
+    // A kind's flare: a star (FLARE_STAR) that bursts on the art's point (its leftmost tip, `tipIn` of the
+    // width inside it, `star` widths across) and `glitter` small twinkles on the bevel (within `edge` of the
+    // width of the silhouette, spread along the sweep). Both follow the passes of the sweep (sampled from
+    // goldSweepPath(), the same band centre goldFrames() uses): the glitter while the band crosses the art and
+    // a little after, the star `starDelay` s after each pass has left it. Opacity and transform only, on keyframes made per key at bake time.
+    const FLARE_STAR = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><radialGradient id="g"><stop offset="0" stop-color="#fffdf2"/><stop offset=".25" stop-color="#fff1c2" stop-opacity=".75"/><stop offset="1" stop-color="#ffd970" stop-opacity="0"/></radialGradient><linearGradient id="v" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#fff6d6" stop-opacity="0"/><stop offset=".5" stop-color="#fffef8"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient><linearGradient id="h" href="#v" x1="-1" y1="0" x2="1" y2="0"/></defs><circle r="22" fill="url(#g)"/><path d="M0-50L3.2 0 0 50-3.2 0Z" fill="url(#v)"/><path d="M-50 0L0-3.2 50 0 0 3.2Z" fill="url(#h)"/><path d="M-20-20L1.6-1.6 20 20-1.6 1.6ZM20-20L1.6 1.6-20 20-1.6-1.6Z" fill="#fff8e0" opacity=".55"/><circle r="4" fill="#fff"/></svg>`);
+    let flareSerial = 0;
+    function flareCSS(key, kind, img, ar, scope) {
+        const o = SHINE[kind], F = o.flare, w = 120, h = Math.max(2, Math.round(w * ar)), f = v => +v.toFixed(3);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(img, 0, 0, w, h);
+        const a = cx.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3] > 128;
+        const [axx, axy] = GOLD_SHINE.axis, corner = (x, y) => x * axx + y * ar * axy;
+        const cs = [corner(0, 0), corner(1, 0), corner(0, 1), corner(1, 1)], d0 = Math.min(...cs), d1 = Math.max(...cs);
+        const along = (x, y) => (corner(x, y) - d0) / (d1 - d0);
+        // Tip: the leftmost column with art, its rows' middle.
+        let tx = -1, ty = 0;
+        for (let x = 0; x < w && tx < 0; x++) {
+            const ys = [];
+            for (let y = 0; y < h; y++) if (on(x, y)) ys.push(y);
+            if (ys.length) { tx = x; ty = (ys[0] + ys[ys.length - 1]) / 2; }
+        }
+        const tip = [(tx + F.tipIn * w) / w, ty / h];
+        // Glitter: bevel pixels, sorted along the sweep, picked evenly with a fixed jitter, kept off the tip.
+        const e = Math.max(1, Math.round(F.edge * w)), edge = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            if (!on(x, y)) continue;
+            if (!on(x - e, y) || !on(x + e, y) || !on(x, y - e) || !on(x, y + e)) edge.push([(x + .5) / w, (y + .5) / h]);
+        }
+        edge.sort((p, q) => along(...p) - along(...q));
+        const pts = [];
+        for (let i = 0; i < F.glitter && edge.length; i++) {
+            const jit = ((i * .618034) % 1 - .5) * .6;
+            let k = Math.round((i + .5 + jit) / F.glitter * (edge.length - 1)), tries = 0;
+            while (tries++ < edge.length && Math.hypot(edge[k][0] - tip[0], (edge[k][1] - tip[1]) * ar) < .25) k = (k + 7) % edge.length;
+            pts.push(edge[k]);
+        }
+        // The passes: the stretches of the cycle while the band centre moves over the art (its along range,
+        // widened by half a band), as shares of the cycle.
+        const dur = GOLD_SHINE.dur, N = Math.round(dur * 120), sec = v => v / dur;
+        const mOut = o.band * 1.25, mBack = o.band * GOLD_SHINE.back.band * GOLD_SHINE.back.margin;
+        const centre = t => { const p = goldSweepPath(t), m = p <= 1 ? mOut : mBack, pos = p <= 1 ? p : 2 - p; return -m + (1 + 2 * m) * pos; };
+        let a0 = Infinity, a1 = -Infinity;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) { const u = along((x + .5) / w, (y + .5) / h); a0 = Math.min(a0, u); a1 = Math.max(a1, u); }
+        const lo = a0 - o.band / 2, hi = a1 + o.band / 2, passes = [];
+        let cur = null, prev = centre(0);
+        for (let j = 1; j <= N; j++) {
+            const t = j / N, c = centre(t), live = c !== prev && c >= lo && c <= hi;
+            if (live && !cur) passes.push(cur = { t0: t, t1: t, cs: [] });
+            if (live) { cur.t1 = t; cur.cs.push([t, c]); } else cur = null;
+            prev = c;
+        }
+        // When a pass's band centre reaches u (its first crossing, else the pass's start).
+        const reach = (pass, u) => {
+            for (let k = 1; k < pass.cs.length; k++) if ((pass.cs[k - 1][1] - u) * (pass.cs[k][1] - u) <= 0) return pass.cs[k][0];
+            return pass.t0;
+        };
+        const id = ++flareSerial, sel = `[data-flare="${key}"] > b`, pct = v => f(Math.min(100, Math.max(0, v * 100)));
+        // stops: [time (share of cycle), opacity, scale, rotation deg]. Pulses are laid end to end; one that
+        // would start before the last has finished is dropped.
+        const frames = (name, pulses, rest) => {
+            const stops = [[0, 0, ...rest]];
+            for (const p of pulses) {
+                if (p[0][0] < stops[stops.length - 1][0] || p[p.length - 1][0] > 1) continue;
+                stops.push(...p);
+            }
+            stops.push([1, 0, ...stops[stops.length - 1].slice(2)]);
+            return `@keyframes ${name} {\n` + stops.map(([t, op, sc, rot]) =>
+                `${pct(t)}% { opacity: ${f(op)}; transform: translate(-50%, -50%) scale(${f(sc)}) rotate(${rot}deg); }`).join('\n') + '\n}\n';
+        };
+        const run = name => `animation: ${name} ${dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite;`;
+        let css = '';
+        // The star bursts once each pass has left the art.
+        const star = passes.map(({ t1 }) => {
+            const t = t1 + sec(F.starDelay);
+            return [[t, 0, .2, 0], [t + sec(.16), 1, 1.15, 20], [t + sec(.5), .55, .8, 38], [t + sec(.95), 0, .45, 55]];
+        });
+        css += `${sel}:nth-child(1) { left: ${f(tip[0] * 100)}%; top: ${f(tip[1] * 100)}%; width: ${f(F.star * 100)}%; ${run(`bbgl-fl-${id}-0`)} }\n` +
+            frames(`bbgl-fl-${id}-0`, star, [.2, 0]);
+        // Glitter: each spot twinkles over and over from when the band reaches it until `tail` s after the pass
+        // has left, every `every` s (jittered per twinkle), fading over the tail.
+        pts.forEach(([x, y], i) => {
+            const size = F.glitterSize * (.65 + .7 * ((i * .381966) % 1)), u = along(x, y), pulses = [];
+            let n = 0;
+            for (const pass of passes) {
+                const end = pass.t1 + sec(F.tail);
+                let t = reach(pass, u) + sec(((i * .754877) % 1) * .15);
+                while (t + sec(.4) < end) {
+                    const r = ((n * .618034 + i * .414214) % 1), rot = Math.round(r * 90);
+                    const fade = t > pass.t1 ? 1 - (t - pass.t1) / sec(F.tail) : 1, a = (.6 + .4 * r) * Math.max(.25, fade);
+                    pulses.push([[t, 0, .1, rot], [t + sec(.1), a, .7 + .4 * r, rot + 15], [t + sec(.4), 0, .3, rot + 30]]);
+                    t += sec(F.every * (.75 + .5 * r));
+                    n++;
+                }
+            }
+            css += `${sel}:nth-child(${i + 2}) { left: ${f(x * 100)}%; top: ${f(y * 100)}%; width: ${f(size * 100)}%; ${run(`bbgl-fl-${id}-${i + 1}`)} }\n` +
+                frames(`bbgl-fl-${id}-${i + 1}`, pulses, [.1, 0]);
+        });
+        return css + `@media (prefers-reduced-motion: no-preference) { ${scope} .bbgl-shine-flare[data-flare="${key}"] { opacity: 1; } }\n`;
     }
     function bakeShine(key) {
         const st = shineState.get(key), { kind, img } = st;
@@ -2752,14 +2983,19 @@ ${diamondCSS()}
                 while (!(r = frames.next()).done) {
                     if (performance.now() > end) { later(); return; }
                 }
-                const c = document.createElement('canvas');
-                c.width = w;
-                c.height = h;
-                const ctx = c.getContext('2d');
-                Promise.all(r.value.map(data => {
-                    ctx.putImageData(data, 0, 0);
-                    return new Promise(res => c.toBlob(res, 'image/png'));
-                })).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : blobs.map(() => null)).then(urls => {
+                const encode = list => {
+                    const c = document.createElement('canvas');
+                    c.width = list[0].width;
+                    c.height = list[0].height;
+                    const ctx = c.getContext('2d');
+                    return list.map(data => {
+                        ctx.putImageData(data, 0, 0);
+                        return new Promise(res => c.toBlob(res, 'image/png'));
+                    });
+                };
+                const all = SHINE[kind].halo ? r.value.concat(shineBloom(r.value, img, w, h, SHINE[kind])) : r.value;
+                const lists = SHINE[kind].halo ? [r.value, all.slice(r.value.length)] : [r.value];
+                Promise.all(lists.flatMap(encode)).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : blobs.map(() => null)).then(urls => {
                     if (urls.every(Boolean)) {
                         const old = st.urls;
                         st.deviceW = device;
@@ -2774,6 +3010,7 @@ ${diamondCSS()}
             };
             next();
         };
+        const K = SHINE[kind].frames;
         const publish = urls => {
             let style = document.getElementById('bbgl-rank-shine');
             if (!style) {
@@ -2784,10 +3021,13 @@ ${diamondCSS()}
             // Scoped like the base rules (an ID in the selector), or they'd lose to them.
             const scope = ':is(#bbgl-panel:not(.bbgl-no-animations), .bbgl-level-title-tooltip)';
             shineRules.set(key, `@media (prefers-reduced-motion: no-preference) {\n` +
-                `${scope} .bbgl-shine[data-shine="${key}"] { opacity: 1; }\n` +
+                `${scope} :is(.bbgl-shine[data-shine="${key}"], .bbgl-shine-bloom[data-bloom="${key}"]) { opacity: 1; }\n` +
                 `${scope} [data-shine-host="${key}"] :is(.bbgl-rank-emblem, .bbgl-rank-name-img) { visibility: hidden; }\n}\n` +
-                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n' +
-                (kind === 'goldtext' ? goldGlowCSS(key, st.ar, scope) : ''));
+                urls.map((u, i) => i < K ? `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`
+                    : `.bbgl-shine-bloom[data-bloom="${key}"] > i:nth-child(${i - K + 1}) { background-image: url("${u}"); }`).join('\n') + '\n' +
+                (SHINE[kind].flare ? flareCSS(key, kind, img, st.ar, scope) : '') +
+                (SHINE[kind].halo ? `.bbgl-shine-bloom[data-bloom="${key}"] { inset: ${+(-SHINE[kind].halo.pad / st.ar * 100).toFixed(3)}% ${+(-SHINE[kind].halo.pad * 100).toFixed(3)}%; }\n` : '') +
+                (SHINE[kind].glow ? goldGlowCSS(key, st.ar, scope, kind) : ''));
             style.textContent = [...shineRules.values()].join('');
         };
         sized();
@@ -2799,8 +3039,8 @@ ${diamondCSS()}
     // amount, so it stays on the letters. Its path depends on the box's proportions, so its keyframes are made
     // per key at bake time (ar = height / width). GOLD_GLOW is with the other constants, before RANK_EMBLEM_CSS.
     let goldGlowSerial = 0;
-    function goldGlowCSS(key, ar, scope) {
-        const o = SHINE.goldtext, G = GOLD_GLOW, [ux, uy] = GOLD_SHINE.axis, f = v => +v.toFixed(3);
+    function goldGlowCSS(key, ar, scope, kind) {
+        const o = SHINE[kind], G = GOLD_GLOW, [ux, uy] = GOLD_SHINE.axis, f = v => +v.toFixed(3);
         const id = ++goldGlowSerial, span = Math.abs(ux) + Math.abs(uy) * ar, sigma = o.band * span, L = 3 * (Math.abs(ux) + Math.abs(uy));
         const angle = f(Math.atan2(ux, -uy) * 180 / Math.PI), at = d => f(50 + d / L * 100);
         const mask = `linear-gradient(${angle}deg, transparent ${at(-G.fade * sigma)}%, #000 ${at(-G.core * sigma)}%, #000 ${at(G.core * sigma)}%, transparent ${at(G.fade * sigma)}%)`;
@@ -2817,8 +3057,8 @@ ${diamondCSS()}
             frames(`bbgl-gg-${id}-w`, d => `translate(${f(d * ux / 3 * 100)}%, ${f(d * uy / 3 * 100)}%)`) +
             frames(`bbgl-gg-${id}-i`, d => `translate(${f(-d * ux * 100)}%, ${f(-d * uy / ar * 100)}%)`);
     }
-    function goldGlowHTML(name) {
-        return `<span class="bbgl-gold-glow" data-gold-glow="goldtext:${name}" aria-hidden="true"><span class="bbgl-gg-band"><span class="bbgl-gg-in"><s><u></u></s></span></span></span>`;
+    function goldGlowHTML(name, kind = 'goldtext') {
+        return `<span class="bbgl-gold-glow" data-gold-glow="${kind}:${name}" aria-hidden="true"><span class="bbgl-gg-band"><span class="bbgl-gg-in"><s><u></u></s></span></span></span>`;
     }
     // The filter, pixel by pixel (Filter Effects feSpecularLighting / feComposite), for each light position:
     // relief = the art's luminance; surface = relief blurred; normals from a Sobel of the surface times
@@ -5804,6 +6044,18 @@ ${diamondCSS()}
                 css += `}
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="${kind}:"] > i:nth-child(${i + 1}) { animation: bbgl-shine-${kind}-${i} ${dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }
 `;
+                if (!o.halo) continue;
+                // Glow layers are transparent and added together, so they cross over evenly instead.
+                const bv = s.map(v => +Math.max(0, 1 - Math.abs(v - i)).toFixed(4));
+                css += `@keyframes bbgl-shine-${kind}-b${i} {
+`;
+                bv.forEach((v, j) => {
+                    if (j === 0 || j === N || v !== bv[j - 1] || v !== bv[j + 1]) css += `${+(j / N * 100).toFixed(4)}% { opacity: ${v}; }
+`;
+                });
+                css += `}
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-bloom[data-bloom^="${kind}:"] > i:nth-child(${i + 1}) { animation: bbgl-shine-${kind}-b${i} ${dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }
+`;
             }
         }
         return css;
@@ -6529,10 +6781,26 @@ ${diamondCSS()}
 
                     .bbgl-native-links {
                         display: flex;
-                        gap: 15px;
+                        align-items: center;
+                        gap: 10px;
                         font-size: 18px;
                         color: #999;
                         font-weight: 700;
+                    }
+
+                    /* Torn's header divider: a dark line with a faint light edge. */
+                    .bbgl-native-sep {
+                        align-self: stretch;
+                        width: 0;
+                        margin: 2px 0;
+                        border-left: 1px solid rgba(0, 0, 0, .45);
+                        border-right: 1px solid rgba(255, 255, 255, .07);
+                    }
+
+                    .bbgl-native-mail {
+                        position: relative;
+                        font-weight: 400;
+                        line-height: 1;
                     }
 
                     .bbgl-native-link {
@@ -6553,8 +6821,19 @@ ${diamondCSS()}
                         fill: currentColor;
                     }
 
+                    /* Title and icons shrink with the page like Torn's own headers: 16px title at
+                       mobile width up to 22px at full width. */
                     body.bbgl-page-mode-active #bbgl-page-container .bbgl-native-title {
-                        font-size: clamp(21px, calc(21px + 1px * (100cqw - 280px) / 440px), 22px) !important;
+                        font-size: clamp(16px, calc(16px + 6px * (100cqw - 300px) / 370px), 22px) !important;
+                    }
+
+                    body.bbgl-page-mode-active #bbgl-page-container .bbgl-native-mail {
+                        font-size: clamp(19px, calc(19px + 4px * (100cqw - 300px) / 370px), 23px);
+                    }
+
+                    body.bbgl-page-mode-active #bbgl-page-container #bbgl-page-settings svg {
+                        width: clamp(18px, calc(18px + 3px * (100cqw - 300px) / 370px), 21px);
+                        height: clamp(18px, calc(18px + 3px * (100cqw - 300px) / 370px), 21px);
                     }
 
                     body.bbgl-page-mode-active #bbgl-page-container #bbgl-page-demo-exit .bbgl-demo-x-label {
@@ -7151,6 +7430,32 @@ ${diamondCSS()}
 
                     .bbgl-custom-icon:hover {
                         color: #fff;
+                    }
+
+                    #bbgl-msg-btn {
+                        position: relative;
+                        font-size: 21px;
+                        font-weight: 400;
+                        margin-right: 0;
+                    }
+
+                    /* Unread dot, the sidebar notification's purple. */
+                    .bbgl-msg-unread::after {
+                        content: '';
+                        position: absolute;
+                        top: 2px;
+                        right: -1px;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 100%;
+                        background: linear-gradient(180deg, #d896e0, #ab47bc);
+                        box-shadow: 0 1px 0 0 rgba(0, 0, 0, .35);
+                        pointer-events: none;
+                    }
+
+                    .bbgl-native-mail.bbgl-msg-unread::after {
+                        top: -1px;
+                        right: -4px;
                     }
 
                     #bbgl-close-btn {
@@ -13835,8 +14140,162 @@ ${diamondCSS()}
                     }
 
                     .bbgl-init-locked #bbgl-settings-btn,
-                    .bbgl-init-locked #bbgl-page-settings {
+                    .bbgl-init-locked #bbgl-page-settings,
+                    .bbgl-init-locked .bbgl-native-sep {
                         display: none !important;
+                    }
+
+                    /* Messages window and retire screen: anchored like the backfill overlay, above it. */
+                    #bbgl-msg-overlay,
+                    #bbgl-retire-overlay {
+                        position: absolute;
+                        inset: 0;
+                        display: flex;
+                        box-sizing: border-box;
+                        font-family: Arial, sans-serif;
+                        border-radius: 0 0 5px 5px;
+                    }
+
+                    #bbgl-msg-overlay {
+                        z-index: 70;
+                        align-items: stretch;
+                        justify-content: center;
+                        padding: 10px;
+                        background: rgba(10, 10, 12, .82);
+                    }
+
+                    .bbgl-msg-window {
+                        position: relative;
+                        display: flex;
+                        flex-direction: column;
+                        width: 100%;
+                        max-width: 640px;
+                        min-height: 0;
+                        background: #222;
+                        border: 1px solid #444;
+                        border-radius: 5px;
+                        box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+                        color: #ccc;
+                    }
+
+                    /* Page mode: the panel can be far taller than the screen, so the window holds
+                       under the sticky page header instead. */
+                    .bbgl-mode-page #bbgl-msg-overlay {
+                        align-items: flex-start;
+                    }
+
+                    .bbgl-mode-page .bbgl-msg-window {
+                        position: sticky;
+                        top: calc(var(--bbgl-page-head-top, 0px) + var(--bbgl-page-head-h, 0px) + 10px);
+                        max-height: calc(100vh - var(--bbgl-page-head-top, 0px) - var(--bbgl-page-head-h, 0px) - 30px);
+                    }
+
+                    .bbgl-msg-head {
+                        flex: 0 0 auto;
+                        padding: 10px 40px 9px 14px;
+                        font-family: "Fjalla One", Arial, sans-serif;
+                        font-size: 16px;
+                        letter-spacing: .3px;
+                        color: #eee;
+                        border-bottom: 1px solid #3a3a3a;
+                    }
+
+                    .bbgl-msg-list {
+                        flex: 1 1 auto;
+                        min-height: 0;
+                        overflow-y: auto;
+                        padding: 4px 14px 10px;
+                    }
+
+                    .bbgl-msg-item {
+                        padding: 10px 0;
+                    }
+
+                    .bbgl-msg-item + .bbgl-msg-item {
+                        border-top: 1px solid #333;
+                    }
+
+                    .bbgl-msg-meta {
+                        display: flex;
+                        align-items: baseline;
+                        justify-content: space-between;
+                        gap: 10px;
+                        margin-bottom: 6px;
+                    }
+
+                    .bbgl-msg-title {
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #d896e0;
+                    }
+
+                    .bbgl-msg-date {
+                        flex: 0 0 auto;
+                        font-size: 11px;
+                        color: #777;
+                    }
+
+                    .bbgl-msg-body {
+                        font-size: 12px;
+                        line-height: 1.6;
+                        overflow-wrap: anywhere;
+                    }
+
+                    .bbgl-msg-body p {
+                        margin: 0 0 8px;
+                    }
+
+                    .bbgl-msg-body a {
+                        color: #69f0ae;
+                    }
+
+                    .bbgl-msg-body img {
+                        max-width: 100%;
+                        height: auto;
+                    }
+
+                    .bbgl-expanded .bbgl-msg-head,
+                    .bbgl-mode-page .bbgl-msg-head { font-size: 18px; }
+                    .bbgl-expanded .bbgl-msg-title,
+                    .bbgl-mode-page .bbgl-msg-title { font-size: 14px; }
+                    .bbgl-expanded .bbgl-msg-body,
+                    .bbgl-mode-page .bbgl-msg-body { font-size: 13px; }
+
+                    #bbgl-retire-overlay {
+                        z-index: 65;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 12px;
+                        padding: 26px 24px;
+                        text-align: center;
+                        background: rgba(10, 10, 12, .94);
+                        color: #ddd;
+                    }
+
+                    .bbgl-retire-title {
+                        font-family: "Fjalla One", Arial, sans-serif;
+                        font-size: 20px;
+                        color: #fff;
+                    }
+
+                    .bbgl-retire-text {
+                        max-width: 340px;
+                        font-size: 12px;
+                        line-height: 1.6;
+                    }
+
+                    .bbgl-retire-btn {
+                        padding: 6px 18px;
+                        border: 1px solid #ab47bc;
+                        border-radius: 4px;
+                        color: #d896e0 !important;
+                        font-weight: 700;
+                        text-decoration: none;
+                    }
+
+                    .bbgl-retire-btn:hover {
+                        background: rgba(171, 71, 188, .18);
                     }
 
                     /* Backfill overlay. Anchored to #bbgl-content-wrapper (position:relative), so it covers
@@ -14751,59 +15210,46 @@ ${diamondCSS()}
                         line-height: 1.2;
                     }
 
-                    @keyframes bbgl-sticker-gold-shimmer {
-                        0% {
-                            background-position: 100% 50%;
-                        }
-
-                        50% {
-                            background-position: 45% 50%;
-                        }
-
-                        100% {
-                            background-position: 0% 50%;
-                        }
+                    /* The prev arrow when the step back lands on the sponsorship page (.is-sponsor,
+                       set in renderStickers()): the embossed gold chevron (sponsorArrowHTML()) in
+                       place of the glyph, lit like R5 gold's bar name but bolder (SHINE.goldarrow,
+                       .bbgl-shine and its baked glow .bbgl-shine-bloom, 04-section-iii-plaque.js). Sized in em so it follows each mode's arrow
+                       font-size; wider than the gutter, so it grows inward from the panel edge. */
+                    #sticker-prev-btn .snb-gold,
+                    #sticker-prev-btn.is-sponsor .snb-glyph {
+                        display: none;
                     }
 
-                    /* The prev arrow goes gold when the page it would step back to is the
-                       sponsorship page — .is-sponsor is set in renderStickers()
-                       (09-section-viii-stickers.js). This was a whole separate #sticker-sponsor-btn
-                       element until it was folded in here: it sat at the identical position with
-                       the identical glyph, and the two were kept mutually exclusive by toggling
-                       .disabled on each, so it was only ever "prev, but gold" wearing its own id.
-                       Purely appearance now — position/size stay with the base #sticker-prev-btn
-                       rules above, which also drops a copy-paste inversion the old element carried
-                       (it clamped its page-mode left offset on 1 - --bbgl-page-t, the opposite
-                       direction to every other nav arrow). */
                     #sticker-prev-btn.is-sponsor {
-                        background: linear-gradient(110deg, #9a7200 0%, #d9ad12 34%, #fff3a2 48%, #d9ad12 62%, #9a7200 100%);
-                        background-size: 220% 100%;
-                        background-position: 0% 50%;
-                        -webkit-background-clip: text;
-                        background-clip: text;
-                        -webkit-text-fill-color: transparent;
-                        color: transparent;
-                        opacity: .9;
                         mix-blend-mode: normal;
-                        text-shadow: none;
+                        opacity: 1;
+                        justify-content: flex-start;
+                    }
+
+                    #sticker-prev-btn.is-sponsor .snb-gold {
+                        position: relative;
+                        display: block;
+                        flex-shrink: 0;
+                        width: .95em;
+                        height: 1.46em;
+                        margin-left: .06em;
+                        isolation: isolate;
+                    }
+
+                    .snb-art {
+                        position: absolute;
+                        inset: 0;
+                        width: 100%;
+                        height: 100%;
+                        pointer-events: none;
+                        user-select: none;
+                        -webkit-user-drag: none;
                     }
 
                     @media (hover: hover) {
-                        #sticker-prev-btn.is-sponsor:hover {
-                            opacity: 1;
-                            text-shadow: none;
+                        #sticker-prev-btn.is-sponsor:hover .snb-gold {
+                            filter: brightness(1.12);
                         }
-                    }
-
-                    #sticker-prev-btn.is-sponsor:active {
-                        opacity: .98;
-                        text-shadow: none;
-                    }
-
-                    /* The sponsor cue keeps its one-time gold animation, but the highlight travels
-                       inside the glyph rather than casting a detached halo around it. */
-                    #sticker-prev-btn.is-sponsor.shimmer-once {
-                        animation: bbgl-sticker-gold-shimmer 2s ease-in-out forwards;
                     }
 
                     #bbgl-sponsor-grid {
@@ -14811,78 +15257,138 @@ ${diamondCSS()}
                         display: grid;
                         grid-template-columns: repeat(3, 1fr);
                         grid-template-rows: 1fr;
-                        width: 100%;
+                        --sp-pull: -4px;
+                        width: calc(100% + 2 * var(--sp-pull));
                         flex: 1;
                         align-content: center;
                         align-items: center;
                         justify-items: center;
                         padding: 0;
                         gap: 0;
-                        margin: 0 -6px;
+                        margin: 0 calc(-1 * var(--sp-pull));
                     }
 
+                    /* Pulled out (or tucked in, when negative) by the same amount on both sides, so the
+                       row stays centred on the panel (the arrows' padding is symmetric) and clear of the
+                       next arrow at every width. */
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sponsor-grid {
-                        gap: 0;
-                        padding: 0;
-                        margin: 0 -10px;
+                        --sp-pull: 8px;
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-sponsor-grid {
-                        gap: 0;
-                        padding: 0;
-                        margin: 0 clamp(-10px, calc(-10px + 7px * var(--bbgl-page-t)), -3px) 0;
+                        --sp-pull: clamp(-3px, calc(-3px + 17px * var(--bbgl-page-t)), 14px);
                     }
 
+                    /* A little wider than its column (each crown sits inset in its box), so the crowns grow
+                       into the space between them rather than toward the arrows. */
                     .sticker-slot-sponsor {
-                        height: 106px;
-                        width: 100%;
-                        max-width: 116px;
+                        height: 116px;
+                        width: 113%;
+                        max-width: 128px;
                         position: relative;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
                         overflow: visible;
                     }
 
                     #bbgl-panel.bbgl-mode-page .sticker-slot-sponsor {
-                        height: clamp(104px, calc(104px + 68px * var(--bbgl-page-t)), 172px);
-                        max-width: clamp(114px, calc(114px + 78px * var(--bbgl-page-t)), 192px);
+                        height: clamp(136px, calc(136px + 54px * var(--bbgl-page-t)), 190px);
+                        max-width: clamp(186px, calc(186px + 26px * var(--bbgl-page-t)), 212px);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor {
-                        height: 137px;
-                        max-width: 152px;
+                        height: 158px;
+                        max-width: 182px;
                     }
 
-                    .sponsor-sticker-svg {
-                        width: 90%;
-                        height: 90%;
+                    /* Narrow screens: three across would shrink the crowns, so they stack two over one in
+                       the same space. All three share one row: the pair hangs from the top, the third
+                       stands on the bottom, and their boxes overlap so its tall middle point rises into
+                       the gap between the pair. Each row is nudged into the empty top or bottom of its box
+                       (the crown doesn't fill it), which opens the gap between the rows. */
+                    @media (max-width: 440px) {
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sponsor-grid {
+                            grid-template-columns: repeat(2, 1fr);
+                        }
+
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor {
+                            grid-area: 1 / 1;
+                            height: 114px;
+                            align-self: start;
+                            margin-top: -5px;
+                        }
+
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor:nth-child(2) {
+                            grid-column: 2;
+                        }
+
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor:nth-child(3) {
+                            grid-column: 1 / -1;
+                            align-self: end;
+                            margin: 0 0 -5px;
+                        }
+                    }
+
+                    /* Sponsorship slots: the logo crown peeled out like any empty slot (same white
+                       fill and hairline recess as .sticker-slot.locked .sticker-img), with a thin
+                       line of flat gold foil print left just past the cut. The masks (--sp-cut,
+                       --sp-rim) are set on the grid in setupStickerGrid(); the foil is cut down to
+                       the ring so the white stays white. */
+                    .sticker-slot-sponsor {
+                        container-type: size;
+                    }
+
+                    .sponsor-cut-wrap,
+                    .sponsor-rim,
+                    .sponsor-cut {
+                        position: absolute;
+                        inset: 0;
+                    }
+
+                    .sponsor-rim,
+                    .sponsor-cut-wrap {
+                        inset: 4%;
+                    }
+
+                    .sponsor-rim {
+                        background: linear-gradient(115deg, #8a5a00 0%, #fff6c8 9%, #d6a21e 17%, #7c5000 26%, #ffe58a 36%, #b88410 46%, #fff3c0 56%, #9a6806 67%, #f4cf5a 78%, #7a4e00 88%, #ffeaa0 100%);
+                        -webkit-mask: var(--sp-rim) center / contain no-repeat, var(--sp-cut) center / contain no-repeat;
+                        -webkit-mask-composite: xor;
+                        mask: var(--sp-rim) center / contain no-repeat exclude, var(--sp-cut) center / contain no-repeat;
+                    }
+
+                    .sponsor-cut {
+                        background: #fff;
+                        -webkit-mask: var(--sp-cut) center / contain no-repeat;
+                        mask: var(--sp-cut) center / contain no-repeat;
+                    }
+
+                    .sponsor-cut-wrap {
                         filter: drop-shadow(0 -.5px 0 rgba(0, 0, 0, .2)) drop-shadow(0 .5px 0 rgba(255, 255, 255, .2));
                         opacity: .9;
                     }
 
+                    /* The lettering is an SVG on the crown masks' own viewBox and inset, so it is drawn in
+                       the crown's units: it bends along the crown's arched base and scales with it in
+                       every mode. The arcs live in .sponsor-label-defs (setupStickerGrid()). */
                     .sponsor-sticker-label {
                         position: absolute;
-                        top: 50%;
-                        left: 50%;
-                        transform: translate(-50%, -50%);
-                        font-family: 'Fjalla One', sans-serif;
-                        font-size: 11px;
-                        color: #666;
-                        text-align: center;
-                        line-height: 1.3;
+                        inset: 4%;
+                        width: 92%;
+                        height: 92%;
+                        overflow: visible;
                         pointer-events: none;
                         z-index: 5;
-                        letter-spacing: .3px;
-                        text-shadow: 0 1px 1px rgba(255, 255, 255, .4);
+                        font-family: 'Fjalla One', sans-serif;
+                        font-size: 25px;
+                        letter-spacing: .6px;
+                        fill: #666;
+                        text-anchor: middle;
                     }
 
-                    .bbgl-expanded .sponsor-sticker-label {
-                        font-size: clamp(9px, calc(9px + 2px * var(--bbgl-dock-t, 0)), 11px);
-                    }
-
-                    #bbgl-panel.bbgl-mode-page .sponsor-sticker-label {
-                        font-size: clamp(8px, calc(8px + 5px * var(--bbgl-page-t)), 13px);
+                    .sponsor-label-defs {
+                        position: absolute;
+                        width: 0;
+                        height: 0;
+                        overflow: hidden;
                     }
 
                     /* The sole box between the SVG toolbar row and the page content: it holds the
@@ -18977,6 +19483,10 @@ ${TITLE_PLAQUE_CSS}
             handleBackfillMessage(event.data);
             return;
         }
+        if (event.data && typeof event.data.type === 'string' && event.data.type.startsWith('msg:')) {
+            refreshMessageUI();
+            return;
+        }
         if (runtime.demoMode) return;
         if (_xtabSyncTimer) clearTimeout(_xtabSyncTimer);
         _xtabSyncTimer = setTimeout(async () => {
@@ -20035,6 +20545,124 @@ ${TITLE_PLAQUE_CSS}
         }, BACKFILL.LEASE_STALE_MS);
         refreshBackfillUI();
         maybeStartBackfill();
+    }
+
+    /* ─── Messages from the Dev ─────────────────────────────────────────────
+       Twice a day (00:00 and 12:00 Torn time) the script downloads one small file,
+       messages.json, from this project's own GitHub repository. It lists the developer's
+       messages; a message's text is downloaded only when you open the Messages window.
+       These downloads send nothing about you: no API key, no Torn data, no log data. Like
+       any web request, GitHub can see your IP address. What has been downloaded, and which
+       message you last read, is kept in this browser's localStorage only. */
+
+    function loadMessageState() {
+        let st = null;
+        try { st = JSON.parse(localStorage.getItem(KEYS.MESSAGES) || 'null'); } catch (e) { /* rebuilt below */ }
+        if (st && typeof st === 'object' && st.firstSeen) return st;
+        const now = Date.now();
+        st = {
+            firstSeen: now,
+            // First slot at least FIRST_WAIT_MS away, so new installs see only the built-in welcome at first.
+            nextCheck: Math.ceil((now + MESSAGES.FIRST_WAIT_MS) / MESSAGES.SLOT_MS) * MESSAGES.SLOT_MS,
+            etag: null,
+            manifest: null,
+            seenTs: 0
+        };
+        saveMessageState(st);
+        return st;
+    }
+
+    function saveMessageState(st) {
+        try { localStorage.setItem(KEYS.MESSAGES, JSON.stringify(st)); } catch (e) { Log.warn('Messages state save failed', e); }
+    }
+
+    function messagesBase() {
+        return (runtime._devDocsBase || BASE_DOCS_URL) + MESSAGES.DIR;
+    }
+
+    // Resolves to { status: 'unchanged' } on a 304, or { status: 'ok', etag, data }.
+    function fetchMessageManifest(etag) {
+        return new Promise((resolve, reject) => {
+            const headers = {};
+            if (etag) headers['If-None-Match'] = etag;
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: messagesBase() + MESSAGES.MANIFEST + (runtime._devDocsBase ? '?_=' + Date.now() : ''),
+                headers,
+                timeout: 15000,
+                onload(res) {
+                    if (res.status === 304) return resolve({ status: 'unchanged' });
+                    if (res.status < 200 || res.status >= 300) return reject(new Error(`Messages fetch failed: ${res.status}`));
+                    let data;
+                    try { data = JSON.parse(res.responseText); } catch (e) { return reject(new Error('Messages manifest is not valid JSON')); }
+                    const m = /^etag:\s*(.+)$/im.exec(res.responseHeaders || '');
+                    resolve({ status: 'ok', etag: m ? m[1].trim() : null, data });
+                },
+                onerror() { reject(new Error('Messages fetch network error')); },
+                ontimeout() { reject(new Error('Messages fetch timed out')); }
+            });
+        });
+    }
+
+    let _msgTimer = null;
+    let _msgChecking = false;
+
+    // force skips the schedule (dev builds, the dev widget's Check now). One tab fetches per slot:
+    // the Web Lock, then a re-read of the saved state in case another tab just did it.
+    async function checkMessages(force = false) {
+        if (_msgChecking) return;
+        if (!force && Date.now() < loadMessageState().nextCheck) return scheduleMessageCheck();
+        _msgChecking = true;
+        const run = async () => {
+            const st = loadMessageState();
+            const now = Date.now();
+            if (!force && now < st.nextCheck) return;
+            const nextSlot = Math.floor(now / MESSAGES.SLOT_MS) * MESSAGES.SLOT_MS + MESSAGES.SLOT_MS;
+            try {
+                const r = await fetchMessageManifest(st.manifest ? st.etag : null);
+                if (r.status === 'ok') {
+                    st.manifest = r.data && typeof r.data === 'object' ? r.data : null;
+                    st.etag = r.etag;
+                }
+                st.nextCheck = nextSlot;
+                st.lastCheck = now;
+            } catch (e) {
+                Log.warn('Messages check failed', e);
+                st.nextCheck = Math.min(now + MESSAGES.RETRY_MS, nextSlot);
+            }
+            saveMessageState(st);
+            _syncChannel.postMessage({ type: 'msg:update', from: _TAB_ID });
+            refreshMessageUI();
+        };
+        try {
+            const locks = getWebLocks();
+            if (locks) await locks.request('bbgl-messages', { ifAvailable: true }, lock => lock ? run() : null);
+            else await run();
+        } catch (e) {
+            Log.warn('Messages check failed', e);
+        } finally {
+            _msgChecking = false;
+            scheduleMessageCheck();
+        }
+    }
+
+    function scheduleMessageCheck() {
+        clearTimeout(_msgTimer);
+        const wait = loadMessageState().nextCheck - Date.now();
+        // A tab open across a slot waits a random few minutes past it; past due checks run now.
+        const delay = wait > 0 ? wait + Math.floor(Math.random() * MESSAGES.JITTER_MS) : 0;
+        _msgTimer = setTimeout(() => checkMessages(), Math.min(delay, 2147483647));
+    }
+
+    // Called once from init().
+    function startMessageChecks() {
+        loadMessageState();
+        refreshMessageUI();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkMessages();
+        });
+        // Dev builds read DevBranch and check on every page load.
+        checkMessages(!!runtime._devDocsBase);
     }
 
 /**
@@ -29056,6 +29684,181 @@ const BestGymController = {
         };
     }
 
+    // ─── Messages from the Dev ──────────────────────────────────────────────
+    // Fetching and the schedule are in 05 (checkMessages). The welcome ships in the script, so a new
+    // install has it before any check; ts 1 sorts it below every manifest message and above a
+    // seenTs of 0, which is what gives a new install its dot.
+    const MAIL_GLYPH = '✉︎';
+    const WELCOME_MESSAGE = {
+        id: 'welcome',
+        title: 'Messages from the Dev',
+        ts: 1,
+        html: '<p>[Welcome message placeholder: what this section is and how messages reach it.]</p>'
+    };
+
+    const escMsgText = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    function messageScriptVersion() {
+        return (runtime.devMode && runtime._devMsgVersion) || SCRIPT_VERSION;
+    }
+
+    // Manifest entries that pass every rule, newest first, with the welcome last. Anything malformed,
+    // with an unknown audience, scheduled for later or expired is left out.
+    function getEligibleMessages(st = loadMessageState()) {
+        const out = [];
+        const man = st.manifest;
+        const ver = messageScriptVersion();
+        const firstSeen = (runtime.devMode && runtime._devMsgFirstSeen) || st.firstSeen;
+        const now = Date.now();
+        const list = man && Array.isArray(man.messages) ? man.messages : [];
+        for (const m of list) {
+            if (!m || typeof m.id !== 'string' || typeof m.file !== 'string' || !/^[\w.-]+\.html$/.test(m.file)) continue;
+            const ts = Date.parse(m.published);
+            if (!Number.isFinite(ts) || ts > now) continue;
+            if (m.audience === 'existing') { if (!(firstSeen < ts)) continue; }
+            else if (m.audience !== 'all') continue;
+            if (m.minVersion && compareVersions(ver, m.minVersion) < 0) continue;
+            if (m.maxVersion && compareVersions(ver, m.maxVersion) > 0) continue;
+            if (m.expires) {
+                const ex = Date.parse(m.expires);
+                if (!Number.isFinite(ex) || ex <= now) continue;
+            }
+            out.push({ id: m.id, title: typeof m.title === 'string' ? m.title : '', file: m.file, ts });
+        }
+        out.sort((a, b) => b.ts - a.ts);
+        out.push(WELCOME_MESSAGE);
+        return out;
+    }
+
+    function isScriptRetired(st = loadMessageState()) {
+        const below = st.manifest && st.manifest.retireBelow;
+        return typeof below === 'string' && compareVersions(messageScriptVersion(), below) < 0;
+    }
+
+    // Plain markup only: scripts, embeds, forms and styles are dropped, along with event handler
+    // attributes and javascript: links. Links open in a new tab.
+    function sanitizeMessageHTML(html) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html;
+        tpl.content.querySelectorAll('script, style, link, meta, iframe, frame, object, embed, form, input, button, textarea, select, base, svg, math').forEach(el => el.remove());
+        tpl.content.querySelectorAll('*').forEach(el => {
+            [...el.attributes].forEach(a => {
+                const n = a.name.toLowerCase();
+                if (n.startsWith('on') || n === 'srcdoc' || ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'action') && /^\s*(javascript|data|vbscript):/i.test(a.value))) el.removeAttribute(a.name);
+            });
+            if (el.tagName === 'A') {
+                el.setAttribute('target', '_blank');
+                el.setAttribute('rel', 'noopener noreferrer');
+            }
+        });
+        return tpl.innerHTML;
+    }
+
+    function formatMessageDate(ts) {
+        const d = new Date(ts);
+        return `${CONSTANTS.MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    }
+
+    function hasUnreadMessage(st = loadMessageState()) {
+        return getEligibleMessages(st)[0].ts > (st.seenTs || 0);
+    }
+
+    // Badge, open window and retire screen, from the saved state. Runs on boot, after each check, on
+    // other tabs' msg:update and whenever the panel or page header is rebuilt.
+    function refreshMessageUI() {
+        const st = loadMessageState();
+        const unread = hasUnreadMessage(st);
+        ['bbgl-msg-btn', 'bbgl-page-msg'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('bbgl-msg-unread', unread);
+        });
+        renderRetireOverlay(isScriptRetired(st));
+        if (document.getElementById('bbgl-msg-overlay')) renderMessagesList(st);
+    }
+
+    function renderRetireOverlay(show) {
+        const existing = document.getElementById('bbgl-retire-overlay');
+        if (!show) {
+            if (existing) existing.remove();
+            return;
+        }
+        const host = document.querySelector('#bbgl-content-wrapper');
+        if (!host || existing) return;
+        let url = 'https://github.com/BigBlackHawk42069/BigBlackGymLog';
+        try { if (GM_info.script.downloadURL) url = GM_info.script.downloadURL; } catch (e) { /* repo page */ }
+        const el = document.createElement('div');
+        el.id = 'bbgl-retire-overlay';
+        el.innerHTML = `<div class="bbgl-retire-title">Update Required</div><div class="bbgl-retire-text">This version of Big Black Gym Log is no longer supported. Update the script to keep using it. Your log is kept.</div><a class="bbgl-retire-btn" href="${escMsgText(url)}" target="_blank" rel="noopener noreferrer">Update</a>`;
+        host.appendChild(el);
+    }
+
+    function buildMessageItemHTML(m) {
+        const date = m.ts > 1 ? `<span class="bbgl-msg-date">${formatMessageDate(m.ts)}</span>` : '';
+        const body = m.html ? sanitizeMessageHTML(m.html) : DOC_LOADING_HTML;
+        return `<article class="bbgl-msg-item" data-msg-id="${escMsgText(m.id)}"><div class="bbgl-msg-meta"><span class="bbgl-msg-title">${escMsgText(m.title || 'Message')}</span>${date}</div><div class="bbgl-msg-body">${body}</div></article>`;
+    }
+
+    // Rebuilds the list only when the set of messages changed, then fills in bodies as they load.
+    function renderMessagesList(st = loadMessageState()) {
+        const list = document.querySelector('#bbgl-msg-overlay .bbgl-msg-list');
+        if (!list) return;
+        const msgs = getEligibleMessages(st);
+        const key = msgs.map(m => m.id).join('|');
+        if (list.dataset.key === key) return;
+        list.dataset.key = key;
+        list.innerHTML = msgs.map(buildMessageItemHTML).join('');
+        msgs.forEach(m => {
+            if (!m.file) return;
+            fetchDoc(MESSAGES.DIR + m.file.replace(/\.html$/, '')).then(html => {
+                const body = list.querySelector(`.bbgl-msg-item[data-msg-id="${CSS.escape(m.id)}"] .bbgl-msg-body`);
+                if (body) body.innerHTML = sanitizeMessageHTML(html);
+            }).catch(() => {
+                const body = list.querySelector(`.bbgl-msg-item[data-msg-id="${CSS.escape(m.id)}"] .bbgl-msg-body`);
+                if (body) body.innerHTML = DOC_ERROR_HTML;
+            });
+        });
+    }
+
+    function markMessagesSeen() {
+        const st = loadMessageState();
+        const newest = getEligibleMessages(st)[0].ts;
+        if ((st.seenTs || 0) >= newest) return;
+        st.seenTs = newest;
+        saveMessageState(st);
+        _syncChannel.postMessage({ type: 'msg:update', from: _TAB_ID });
+    }
+
+    function closeMessages() {
+        const el = document.getElementById('bbgl-msg-overlay');
+        if (el) el.remove();
+    }
+
+    // Covers the panel below its header (the content wrapper), so the header's mail button and
+    // gear stay reachable.
+    function openMessages() {
+        const host = document.querySelector('#bbgl-content-wrapper');
+        if (!host) return;
+        closeMessages();
+        const el = document.createElement('div');
+        el.id = 'bbgl-msg-overlay';
+        el.innerHTML = `<div class="bbgl-msg-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-msg-close" title="Close">${ICONS.CLOSE}</div><div class="bbgl-msg-head">Messages from the Dev</div><div class="bbgl-msg-list"></div></div>`;
+        // Clicks stay inside: the floating panel's header and content handlers would otherwise act on them.
+        el.addEventListener('click', e => {
+            e.stopPropagation();
+            if (e.target === el || e.target.closest('#bbgl-msg-close')) closeMessages();
+        });
+        host.appendChild(el);
+        renderMessagesList();
+        markMessagesSeen();
+        refreshMessageUI();
+    }
+
+    function toggleMessages(e) {
+        if (e) e.stopPropagation();
+        if (document.getElementById('bbgl-msg-overlay')) closeMessages();
+        else openMessages();
+    }
+
     // ─── Backfill overlay and notices ────────────────────────────────────────
     // Overlay copy for the working state and the two paused states (lastError.kind). Controlled by
     // renderBackfillOverlay (10).
@@ -29825,7 +30628,7 @@ const BestGymController = {
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn">❮</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-msg-btn" class="bbgl-custom-icon" title="Messages">${MAIL_GLYPH}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn"><span class="snb-glyph">❮</span>${sponsorArrowHTML()}</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**
@@ -31536,6 +32339,8 @@ const BestGymController = {
             pb.classList.toggle('disabled', runtime.currentStickerPage <= STICKER_SPONSOR_PAGE);
             // Gold when the step it would take lands on the sponsor page.
             pb.classList.toggle('is-sponsor', runtime.currentStickerPage === 0);
+            // The gold arrow is laid out only now, so its light can be baked to its size.
+            if (runtime.currentStickerPage === 0) ensureShine(`goldarrow:${SPONSOR_ARROW_NAME}`, 'goldarrow', SPONSOR_ARROW_NAME, SPONSOR_ARROW_SRC);
         }
         if (nb) nb.classList.toggle('disabled', runtime.currentStickerPage >= tp - 1);
         renderStickerDots();
@@ -31871,12 +32676,16 @@ const BestGymController = {
             const sg = document.createElement('div');
             sg.id = 'bbgl-sponsor-grid';
             sg.style.display = 'none';
-            const pts = getSponsorBurstPoints();
+            // Inline, so the page-turn ghost (a clone) keeps them.
+            sg.style.setProperty('--sp-cut', sponsorCrownMask(''));
+            sg.style.setProperty('--sp-rim', sponsorCrownMask(` stroke='#000' stroke-width='${SPONSOR_RIM_W}' stroke-linejoin='round'`));
+            // The label arcs sit in their own always-rendered SVG beside the grid: a textPath's path
+            // inside the grid would be duplicated by the page-turn ghost and hidden with the original.
+            container.insertAdjacentHTML('beforeend', SPONSOR_LABEL_DEFS);
             for (let i = 0; i < 3; i++) {
                 const slot = document.createElement('div');
                 slot.className = 'sticker-slot sticker-slot-sponsor active-slot locked';
-                const labelText = i === 0 ? 'Corleone Faction<br>Sticker Here ;)' : 'Your Faction<br>Sticker Here';
-                slot.innerHTML = `<svg class="sponsor-sticker-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="${pts}" fill="#ffffff"/></svg><span class="sponsor-sticker-label">${labelText}</span>`;
+                slot.innerHTML = `<span class="sponsor-rim"></span><span class="sponsor-cut-wrap"><span class="sponsor-cut"></span></span>${SPONSOR_LABEL_SVG}`;
                 sg.appendChild(slot);
             }
             // #bbgl-sticker-pagination-bar is a sibling of #bbgl-sticker-container now (see its own
@@ -31887,21 +32696,44 @@ const BestGymController = {
         }
         renderStickers();
     }
-    let _sponsorBurstPoints = null;
+    // The sponsorship slots are the logo crown, peeled out like the other empty slots. The faction
+    // stickers were gold-edged, so a thin even line of the gold foil print is left just past the cut.
+    // Both masks share one padded viewBox so they line up. The logo is several pieces with closed gaps
+    // between them (the band under the crown, a crescent under each inner point), so SPONSOR_CUT_FILL
+    // fills those, making one silhouette; otherwise the foil would run through them. Its own path, in the
+    // logo's units: overlapping subpaths of opposite winding in one path would cut holes.
+    const SPONSOR_CUT_FILL = 'M111,175 C151,152 250,152 290,175 L294,190 C255,169 146,169 107,190 Z ' +
+        'M133.6,113.4 Q143,117 157.5,110.2 Q164,106.5 167.6,102.4 L170.6,105 Q164,113.5 157.5,117 Q144,123.5 134,117.2 Z ' +
+        'M270,113.4 Q260.6,117 246.1,110.2 Q239.6,106.5 236,102.4 L233,105 Q239.6,113.5 246.1,117 Q259.6,123.5 269.6,117.2 Z';
+    const SPONSOR_RIM_W = 9;
 
-    function getSponsorBurstPoints() {
-        if (_sponsorBurstPoints) return _sponsorBurstPoints;
-        const pts = [];
-        for (let i = 0; i < 20; i++) {
-            const angle = (i * 18 - 90) * Math.PI / 180;
-            const r = (i % 2 === 0) ? 48 : 36;
-            const x = (50 + r * Math.cos(angle)).toFixed(2);
-            const y = (50 + r * Math.sin(angle)).toFixed(2);
-            pts.push(`${x},${y}`);
-        }
-        _sponsorBurstPoints = pts.join(' ');
-        return _sponsorBurstPoints;
+    // The label's two lines, bent along the crown's arched base, in the masks' viewBox units (the
+    // crown's y is scaled 1.15 there).
+    const SPONSOR_LABEL_VB = '46 6 308 243';
+    const SPONSOR_LABEL_DEFS = `<svg class="sponsor-label-defs" aria-hidden="true" focusable="false"><path id="bbgl-sp-arc1" d="M118,172 Q200,142 282,172"/><path id="bbgl-sp-arc2" d="M110,198 Q200,167 290,198"/></svg>`;
+    const SPONSOR_LABEL_SVG = `<svg class="sponsor-sticker-label" viewBox="${SPONSOR_LABEL_VB}" preserveAspectRatio="xMidYMid meet" aria-label="Your Faction Sticker Here"><text><textPath href="#bbgl-sp-arc1" startOffset="50%">Your Faction</textPath></text><text><textPath href="#bbgl-sp-arc2" startOffset="50%">Sticker Here</textPath></text></svg>`;
+
+    function sponsorCrownMask(extra) {
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${SPONSOR_LABEL_VB}'><g transform='scale(1,1.15)'><path d='${ICONS.LOGO_PATH}'${extra}/><path d='${SPONSOR_CUT_FILL}'${extra}/></g></svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     }
+
+    // The prev arrow's face when it leads to the sponsorship page (.is-sponsor picks it over the
+    // glyph): embossed gold, the bevel two offset copies under the face, so it sits on the paper with no
+    // shadow. It's lit like R5 gold's bar name, only bolder (SHINE.goldarrow baked by ensureShine(), plus
+    // goldGlowHTML()'s halo), so the art is a standalone image the bake can read.
+    const SPONSOR_ARROW_D = 'M15.4,3 L19.6,7.6 L11.8,17 L19.6,26.4 L15.4,31 L3.4,17 Z';
+    const SPONSOR_ARROW_SRC = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="340" viewBox="0 0 22 34"><defs>
+<linearGradient id="f" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".22" stop-color="#f7cd3c"/><stop offset=".46" stop-color="#b47a08"/><stop offset=".58" stop-color="#ffe682"/><stop offset=".8" stop-color="#c08a10"/><stop offset="1" stop-color="#8a5c00"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".4" stop-color="#e2ad26"/><stop offset=".62" stop-color="#a06c04"/><stop offset="1" stop-color="#6a4300"/></linearGradient></defs>
+<g stroke-width="1.4" stroke-linejoin="round"><path d="${SPONSOR_ARROW_D}" fill="#fff4c8" stroke="#fff4c8" transform="translate(-.5 -.6)"/>
+<path d="${SPONSOR_ARROW_D}" fill="#5c3a00" stroke="#5c3a00" transform="translate(.5 .7)"/>
+<path d="${SPONSOR_ARROW_D}" fill="url(#b)" stroke="url(#b)"/></g>
+<path d="${SPONSOR_ARROW_D}" fill="url(#f)" transform="translate(11.8 17) scale(.8) translate(-11.8 -17)"/></svg>`);
+    const SPONSOR_ARROW_NAME = 'sponsor-arrow';
+    const sponsorArrowHTML = () => `<span class="snb-gold" aria-hidden="true" style="--rank-name:url('${SPONSOR_ARROW_SRC}')">` +
+        `<img class="snb-art" src="${SPONSOR_ARROW_SRC}" alt="">` +
+        shineHTML('goldarrow', SPONSOR_ARROW_NAME, SPONSOR_ARROW_SRC) + `</span>`;
 
     /**
      *  [SECTION IX] THE MOTIVATION (Init & Event Handling)
@@ -32402,7 +33234,7 @@ const BestGymController = {
     }
 
     function renderPageMode() {
-        const H = `<div class="bbgl-native-header"><div class="bbgl-native-title"><span style="margin-left:8px;">Big Black Gym Log</span></div><div class="bbgl-native-links"><div id="bbgl-page-demo-exit" class="bbgl-native-link" style="display:${runtime.demoMode ? 'flex' : 'none'};"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</div><div id="bbgl-page-settings" class="bbgl-native-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L3.16 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.58 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.08-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Settings</div></div></div>`,
+        const H = `<div class="bbgl-native-header"><div class="bbgl-native-title"><span style="margin-left:8px;">Big Black Gym Log</span></div><div class="bbgl-native-links"><div id="bbgl-page-demo-exit" class="bbgl-native-link" style="display:${runtime.demoMode ? 'flex' : 'none'};"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</div><div id="bbgl-page-msg" class="bbgl-native-link bbgl-native-mail" title="Messages">${MAIL_GLYPH}</div><div class="bbgl-native-sep"></div><div id="bbgl-page-settings" class="bbgl-native-link" title="Settings"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L3.16 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.58 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.08-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></div></div></div>`,
             cw = document.querySelector('.content-wrapper');
         if (!cw) return;
         window.scrollTo(0, 0);
@@ -32418,6 +33250,8 @@ const BestGymController = {
         pc.innerHTML = H;
         const sb = pc.querySelector('#bbgl-page-settings');
         if (sb) sb.onclick = toggleSettingsView;
+        const mb = pc.querySelector('#bbgl-page-msg');
+        if (mb) mb.onclick = toggleMessages;
         const p = document.createElement('div');
         p.id = 'bbgl-panel';
         p.className = 'bbgl-mode-page';
@@ -32811,15 +33645,6 @@ const BestGymController = {
                     if (!runtime.stickerData.length) loadStickerData();
                     const it = runtime.stickerData.find(x => x.id === Number(viewState.activeItemId));
                     if (it) openItemViewer(it, false);
-                }
-                // One-time gold attention glow on the prev arrow, which carries the sponsor page's
-                // gold treatment via .is-sponsor (set in renderStickers()). The CSS rule is scoped
-                // to .is-sponsor too, so this can't glow gold on a plain grey arrow if the view is
-                // entered on some other page.
-                if (cm !== 'stickers' && dom.stickerPrev && userConfig.animations) {
-                    dom.stickerPrev.classList.remove('shimmer-once');
-                    void dom.stickerPrev.offsetWidth;
-                    dom.stickerPrev.classList.add('shimmer-once');
                 }
             } else if (tgt === 'achievements') {
                 if (!fullCm) resizeLibraryPanel(true, false);
@@ -33232,6 +34057,7 @@ const BestGymController = {
 
     function toggleSettingsView(e) {
         if (e) e.stopPropagation();
+        closeMessages();
         const sp = dom.settingsView,
             tp = dom.topPanel,
             vp = dom.itemViewer;
@@ -33563,6 +34389,9 @@ const BestGymController = {
         if (cb) cb.onclick = () => closePanel();
         const sb = get('bbgl-settings-btn');
         if (sb) sb.onclick = toggleSettingsView;
+        const mb = get('bbgl-msg-btn');
+        if (mb) mb.onclick = toggleMessages;
+        refreshMessageUI();
         const csb = root.querySelector('#bbgl-settings-view .close-settings-btn');
         if (csb) csb.onclick = toggleSettingsView;
         const debBtn = get('bbgl-demo-exit-btn'),
@@ -34271,6 +35100,7 @@ const BestGymController = {
         });
         calendarState.selectedLabel = Formatter.dateLogical();
         if (typeof window.initDevTools === 'function') Perf.wrap('init:devTools', window.initDevTools);
+        startMessageChecks();
         if (!runtime.demoMode) {
             startBackgroundSync();
         }
@@ -34952,6 +35782,63 @@ const BestGymController = {
         const barsRow = buildRow([barsSelect]);
 
         return buildDevSection('Calendar Preview', [newNoteRow, seasonRow, barsRow]);
+    }
+
+    // ─── Messages Preview section ───────────────────────────────────────────
+    // Check now ignores the 0/12 TCT schedule. Version and Installed fake the targeting inputs
+    // (runtime._devMsgVersion, _devMsgFirstSeen, read by getEligibleMessages() in 07); blank = real.
+    function buildMessagesPreviewSection() {
+        const checkRow = buildRow([
+            buildDevButton('Check Now', () => checkMessages(true), smallBtn),
+            buildDevButton('Reset Seen', () => {
+                const st = loadMessageState();
+                st.seenTs = 0;
+                saveMessageState(st);
+                refreshMessageUI();
+            }, smallBtn),
+            buildDevButton('Fresh Install', () => {
+                localStorage.removeItem(KEYS.MESSAGES);
+                loadMessageState();
+                scheduleMessageCheck();
+                refreshMessageUI();
+                Log.info('[dev] Messages state reset as a new install');
+            }, smallBtn)
+        ]);
+
+        const verInput = document.createElement('input');
+        verInput.type = 'text';
+        verInput.placeholder = SCRIPT_VERSION;
+        verInput.title = 'Script version to target as (blank = real)';
+        verInput.style.cssText = inputStyle + 'flex:1;width:auto;min-width:0;';
+        verInput.value = runtime._devMsgVersion || '';
+        const seenInput = document.createElement('input');
+        seenInput.type = 'text';
+        seenInput.placeholder = 'Installed YYYY-MM-DD';
+        seenInput.title = 'First-run date to target as, UTC (blank = real)';
+        seenInput.style.cssText = inputStyle + 'flex:1.4;width:auto;min-width:0;';
+        seenInput.value = runtime._devMsgFirstSeen ? new Date(runtime._devMsgFirstSeen).toISOString().slice(0, 10) : '';
+        const apply = () => {
+            runtime._devMsgVersion = verInput.value.trim() || null;
+            const t = Date.parse(seenInput.value.trim());
+            runtime._devMsgFirstSeen = Number.isFinite(t) ? t : null;
+            if (!runtime._devMsgFirstSeen) seenInput.value = '';
+            refreshMessageUI();
+        };
+        verInput.addEventListener('change', apply);
+        seenInput.addEventListener('change', apply);
+        const fakeRow = buildRow([verInput, seenInput]);
+
+        const info = document.createElement('div');
+        info.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;line-height:1.4;white-space:pre-line;';
+        refreshers.push(() => {
+            const st = loadMessageState();
+            const fmt = ms => ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' TCT' : '-';
+            const shown = getEligibleMessages(st).length - 1;
+            const listed = st.manifest && Array.isArray(st.manifest.messages) ? st.manifest.messages.length : 0;
+            setTextIfChanged(info, `Next check: ${fmt(st.nextCheck)}\nLast check: ${fmt(st.lastCheck)}\nShown ${shown} of ${listed} listed · ${hasUnreadMessage(st) ? 'unread' : 'read'}${isScriptRetired(st) ? ' · RETIRED' : ''}`);
+        });
+
+        return buildDevSection('Messages Preview', [checkRow, fakeRow, info]);
     }
 
     // ─── Rank Preview section (ranks, plaque steps, popups) ────────────────
@@ -35778,6 +36665,7 @@ const BestGymController = {
         [
             buildLevelPreviewSection(),
             buildCalendarPreviewSection(),
+            buildMessagesPreviewSection(),
             buildRankPreviewSection(),
             buildTitlePreviewSection(),
             buildBooksSection(),

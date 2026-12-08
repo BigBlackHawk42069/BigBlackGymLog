@@ -330,7 +330,7 @@
     // value: it's the first entry of the real page range, [STICKER_SPONSOR_PAGE, pageCount-1] — see
     // stickerPageTitle()/gotoStickerPage() in 09-section-viii-stickers.js.
     const STICKER_SPONSOR_PAGE = -1;
-    const STICKER_SPONSOR_TITLE = "Sponsorship";
+    const STICKER_SPONSOR_TITLE = "Fully Bricked Sponsors";
     let runtime = {
         isClosing: false,
         isViewAnimating: false,

@@ -907,15 +907,6 @@
                     const it = runtime.stickerData.find(x => x.id === Number(viewState.activeItemId));
                     if (it) openItemViewer(it, false);
                 }
-                // One-time gold attention glow on the prev arrow, which carries the sponsor page's
-                // gold treatment via .is-sponsor (set in renderStickers()). The CSS rule is scoped
-                // to .is-sponsor too, so this can't glow gold on a plain grey arrow if the view is
-                // entered on some other page.
-                if (cm !== 'stickers' && dom.stickerPrev && userConfig.animations) {
-                    dom.stickerPrev.classList.remove('shimmer-once');
-                    void dom.stickerPrev.offsetWidth;
-                    dom.stickerPrev.classList.add('shimmer-once');
-                }
             } else if (tgt === 'achievements') {
                 if (!fullCm) resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-achievements');

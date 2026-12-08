@@ -229,6 +229,18 @@
                 css += `}
 :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine[data-shine^="${kind}:"] > i:nth-child(${i + 1}) { animation: bbgl-shine-${kind}-${i} ${dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }
 `;
+                if (!o.halo) continue;
+                // Glow layers are transparent and added together, so they cross over evenly instead.
+                const bv = s.map(v => +Math.max(0, 1 - Math.abs(v - i)).toFixed(4));
+                css += `@keyframes bbgl-shine-${kind}-b${i} {
+`;
+                bv.forEach((v, j) => {
+                    if (j === 0 || j === N || v !== bv[j - 1] || v !== bv[j + 1]) css += `${+(j / N * 100).toFixed(4)}% { opacity: ${v}; }
+`;
+                });
+                css += `}
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-bloom[data-bloom^="${kind}:"] > i:nth-child(${i + 1}) { animation: bbgl-shine-${kind}-b${i} ${dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite; }
+`;
             }
         }
         return css;
@@ -954,10 +966,26 @@
 
                     .bbgl-native-links {
                         display: flex;
-                        gap: 15px;
+                        align-items: center;
+                        gap: 10px;
                         font-size: 18px;
                         color: #999;
                         font-weight: 700;
+                    }
+
+                    /* Torn's header divider: a dark line with a faint light edge. */
+                    .bbgl-native-sep {
+                        align-self: stretch;
+                        width: 0;
+                        margin: 2px 0;
+                        border-left: 1px solid rgba(0, 0, 0, .45);
+                        border-right: 1px solid rgba(255, 255, 255, .07);
+                    }
+
+                    .bbgl-native-mail {
+                        position: relative;
+                        font-weight: 400;
+                        line-height: 1;
                     }
 
                     .bbgl-native-link {
@@ -978,8 +1006,19 @@
                         fill: currentColor;
                     }
 
+                    /* Title and icons shrink with the page like Torn's own headers: 16px title at
+                       mobile width up to 22px at full width. */
                     body.bbgl-page-mode-active #bbgl-page-container .bbgl-native-title {
-                        font-size: clamp(21px, calc(21px + 1px * (100cqw - 280px) / 440px), 22px) !important;
+                        font-size: clamp(16px, calc(16px + 6px * (100cqw - 300px) / 370px), 22px) !important;
+                    }
+
+                    body.bbgl-page-mode-active #bbgl-page-container .bbgl-native-mail {
+                        font-size: clamp(19px, calc(19px + 4px * (100cqw - 300px) / 370px), 23px);
+                    }
+
+                    body.bbgl-page-mode-active #bbgl-page-container #bbgl-page-settings svg {
+                        width: clamp(18px, calc(18px + 3px * (100cqw - 300px) / 370px), 21px);
+                        height: clamp(18px, calc(18px + 3px * (100cqw - 300px) / 370px), 21px);
                     }
 
                     body.bbgl-page-mode-active #bbgl-page-container #bbgl-page-demo-exit .bbgl-demo-x-label {
@@ -1576,6 +1615,32 @@
 
                     .bbgl-custom-icon:hover {
                         color: #fff;
+                    }
+
+                    #bbgl-msg-btn {
+                        position: relative;
+                        font-size: 21px;
+                        font-weight: 400;
+                        margin-right: 0;
+                    }
+
+                    /* Unread dot, the sidebar notification's purple. */
+                    .bbgl-msg-unread::after {
+                        content: '';
+                        position: absolute;
+                        top: 2px;
+                        right: -1px;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 100%;
+                        background: linear-gradient(180deg, #d896e0, #ab47bc);
+                        box-shadow: 0 1px 0 0 rgba(0, 0, 0, .35);
+                        pointer-events: none;
+                    }
+
+                    .bbgl-native-mail.bbgl-msg-unread::after {
+                        top: -1px;
+                        right: -4px;
                     }
 
                     #bbgl-close-btn {
@@ -8260,8 +8325,162 @@
                     }
 
                     .bbgl-init-locked #bbgl-settings-btn,
-                    .bbgl-init-locked #bbgl-page-settings {
+                    .bbgl-init-locked #bbgl-page-settings,
+                    .bbgl-init-locked .bbgl-native-sep {
                         display: none !important;
+                    }
+
+                    /* Messages window and retire screen: anchored like the backfill overlay, above it. */
+                    #bbgl-msg-overlay,
+                    #bbgl-retire-overlay {
+                        position: absolute;
+                        inset: 0;
+                        display: flex;
+                        box-sizing: border-box;
+                        font-family: Arial, sans-serif;
+                        border-radius: 0 0 5px 5px;
+                    }
+
+                    #bbgl-msg-overlay {
+                        z-index: 70;
+                        align-items: stretch;
+                        justify-content: center;
+                        padding: 10px;
+                        background: rgba(10, 10, 12, .82);
+                    }
+
+                    .bbgl-msg-window {
+                        position: relative;
+                        display: flex;
+                        flex-direction: column;
+                        width: 100%;
+                        max-width: 640px;
+                        min-height: 0;
+                        background: #222;
+                        border: 1px solid #444;
+                        border-radius: 5px;
+                        box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+                        color: #ccc;
+                    }
+
+                    /* Page mode: the panel can be far taller than the screen, so the window holds
+                       under the sticky page header instead. */
+                    .bbgl-mode-page #bbgl-msg-overlay {
+                        align-items: flex-start;
+                    }
+
+                    .bbgl-mode-page .bbgl-msg-window {
+                        position: sticky;
+                        top: calc(var(--bbgl-page-head-top, 0px) + var(--bbgl-page-head-h, 0px) + 10px);
+                        max-height: calc(100vh - var(--bbgl-page-head-top, 0px) - var(--bbgl-page-head-h, 0px) - 30px);
+                    }
+
+                    .bbgl-msg-head {
+                        flex: 0 0 auto;
+                        padding: 10px 40px 9px 14px;
+                        font-family: "Fjalla One", Arial, sans-serif;
+                        font-size: 16px;
+                        letter-spacing: .3px;
+                        color: #eee;
+                        border-bottom: 1px solid #3a3a3a;
+                    }
+
+                    .bbgl-msg-list {
+                        flex: 1 1 auto;
+                        min-height: 0;
+                        overflow-y: auto;
+                        padding: 4px 14px 10px;
+                    }
+
+                    .bbgl-msg-item {
+                        padding: 10px 0;
+                    }
+
+                    .bbgl-msg-item + .bbgl-msg-item {
+                        border-top: 1px solid #333;
+                    }
+
+                    .bbgl-msg-meta {
+                        display: flex;
+                        align-items: baseline;
+                        justify-content: space-between;
+                        gap: 10px;
+                        margin-bottom: 6px;
+                    }
+
+                    .bbgl-msg-title {
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #d896e0;
+                    }
+
+                    .bbgl-msg-date {
+                        flex: 0 0 auto;
+                        font-size: 11px;
+                        color: #777;
+                    }
+
+                    .bbgl-msg-body {
+                        font-size: 12px;
+                        line-height: 1.6;
+                        overflow-wrap: anywhere;
+                    }
+
+                    .bbgl-msg-body p {
+                        margin: 0 0 8px;
+                    }
+
+                    .bbgl-msg-body a {
+                        color: #69f0ae;
+                    }
+
+                    .bbgl-msg-body img {
+                        max-width: 100%;
+                        height: auto;
+                    }
+
+                    .bbgl-expanded .bbgl-msg-head,
+                    .bbgl-mode-page .bbgl-msg-head { font-size: 18px; }
+                    .bbgl-expanded .bbgl-msg-title,
+                    .bbgl-mode-page .bbgl-msg-title { font-size: 14px; }
+                    .bbgl-expanded .bbgl-msg-body,
+                    .bbgl-mode-page .bbgl-msg-body { font-size: 13px; }
+
+                    #bbgl-retire-overlay {
+                        z-index: 65;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 12px;
+                        padding: 26px 24px;
+                        text-align: center;
+                        background: rgba(10, 10, 12, .94);
+                        color: #ddd;
+                    }
+
+                    .bbgl-retire-title {
+                        font-family: "Fjalla One", Arial, sans-serif;
+                        font-size: 20px;
+                        color: #fff;
+                    }
+
+                    .bbgl-retire-text {
+                        max-width: 340px;
+                        font-size: 12px;
+                        line-height: 1.6;
+                    }
+
+                    .bbgl-retire-btn {
+                        padding: 6px 18px;
+                        border: 1px solid #ab47bc;
+                        border-radius: 4px;
+                        color: #d896e0 !important;
+                        font-weight: 700;
+                        text-decoration: none;
+                    }
+
+                    .bbgl-retire-btn:hover {
+                        background: rgba(171, 71, 188, .18);
                     }
 
                     /* Backfill overlay. Anchored to #bbgl-content-wrapper (position:relative), so it covers
@@ -9176,59 +9395,46 @@
                         line-height: 1.2;
                     }
 
-                    @keyframes bbgl-sticker-gold-shimmer {
-                        0% {
-                            background-position: 100% 50%;
-                        }
-
-                        50% {
-                            background-position: 45% 50%;
-                        }
-
-                        100% {
-                            background-position: 0% 50%;
-                        }
+                    /* The prev arrow when the step back lands on the sponsorship page (.is-sponsor,
+                       set in renderStickers()): the embossed gold chevron (sponsorArrowHTML()) in
+                       place of the glyph, lit like R5 gold's bar name but bolder (SHINE.goldarrow,
+                       .bbgl-shine and its baked glow .bbgl-shine-bloom, 04-section-iii-plaque.js). Sized in em so it follows each mode's arrow
+                       font-size; wider than the gutter, so it grows inward from the panel edge. */
+                    #sticker-prev-btn .snb-gold,
+                    #sticker-prev-btn.is-sponsor .snb-glyph {
+                        display: none;
                     }
 
-                    /* The prev arrow goes gold when the page it would step back to is the
-                       sponsorship page — .is-sponsor is set in renderStickers()
-                       (09-section-viii-stickers.js). This was a whole separate #sticker-sponsor-btn
-                       element until it was folded in here: it sat at the identical position with
-                       the identical glyph, and the two were kept mutually exclusive by toggling
-                       .disabled on each, so it was only ever "prev, but gold" wearing its own id.
-                       Purely appearance now — position/size stay with the base #sticker-prev-btn
-                       rules above, which also drops a copy-paste inversion the old element carried
-                       (it clamped its page-mode left offset on 1 - --bbgl-page-t, the opposite
-                       direction to every other nav arrow). */
                     #sticker-prev-btn.is-sponsor {
-                        background: linear-gradient(110deg, #9a7200 0%, #d9ad12 34%, #fff3a2 48%, #d9ad12 62%, #9a7200 100%);
-                        background-size: 220% 100%;
-                        background-position: 0% 50%;
-                        -webkit-background-clip: text;
-                        background-clip: text;
-                        -webkit-text-fill-color: transparent;
-                        color: transparent;
-                        opacity: .9;
                         mix-blend-mode: normal;
-                        text-shadow: none;
+                        opacity: 1;
+                        justify-content: flex-start;
+                    }
+
+                    #sticker-prev-btn.is-sponsor .snb-gold {
+                        position: relative;
+                        display: block;
+                        flex-shrink: 0;
+                        width: .95em;
+                        height: 1.46em;
+                        margin-left: .06em;
+                        isolation: isolate;
+                    }
+
+                    .snb-art {
+                        position: absolute;
+                        inset: 0;
+                        width: 100%;
+                        height: 100%;
+                        pointer-events: none;
+                        user-select: none;
+                        -webkit-user-drag: none;
                     }
 
                     @media (hover: hover) {
-                        #sticker-prev-btn.is-sponsor:hover {
-                            opacity: 1;
-                            text-shadow: none;
+                        #sticker-prev-btn.is-sponsor:hover .snb-gold {
+                            filter: brightness(1.12);
                         }
-                    }
-
-                    #sticker-prev-btn.is-sponsor:active {
-                        opacity: .98;
-                        text-shadow: none;
-                    }
-
-                    /* The sponsor cue keeps its one-time gold animation, but the highlight travels
-                       inside the glyph rather than casting a detached halo around it. */
-                    #sticker-prev-btn.is-sponsor.shimmer-once {
-                        animation: bbgl-sticker-gold-shimmer 2s ease-in-out forwards;
                     }
 
                     #bbgl-sponsor-grid {
@@ -9236,78 +9442,138 @@
                         display: grid;
                         grid-template-columns: repeat(3, 1fr);
                         grid-template-rows: 1fr;
-                        width: 100%;
+                        --sp-pull: -4px;
+                        width: calc(100% + 2 * var(--sp-pull));
                         flex: 1;
                         align-content: center;
                         align-items: center;
                         justify-items: center;
                         padding: 0;
                         gap: 0;
-                        margin: 0 -6px;
+                        margin: 0 calc(-1 * var(--sp-pull));
                     }
 
+                    /* Pulled out (or tucked in, when negative) by the same amount on both sides, so the
+                       row stays centred on the panel (the arrows' padding is symmetric) and clear of the
+                       next arrow at every width. */
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sponsor-grid {
-                        gap: 0;
-                        padding: 0;
-                        margin: 0 -10px;
+                        --sp-pull: 8px;
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-sponsor-grid {
-                        gap: 0;
-                        padding: 0;
-                        margin: 0 clamp(-10px, calc(-10px + 7px * var(--bbgl-page-t)), -3px) 0;
+                        --sp-pull: clamp(-3px, calc(-3px + 17px * var(--bbgl-page-t)), 14px);
                     }
 
+                    /* A little wider than its column (each crown sits inset in its box), so the crowns grow
+                       into the space between them rather than toward the arrows. */
                     .sticker-slot-sponsor {
-                        height: 106px;
-                        width: 100%;
-                        max-width: 116px;
+                        height: 116px;
+                        width: 113%;
+                        max-width: 128px;
                         position: relative;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
                         overflow: visible;
                     }
 
                     #bbgl-panel.bbgl-mode-page .sticker-slot-sponsor {
-                        height: clamp(104px, calc(104px + 68px * var(--bbgl-page-t)), 172px);
-                        max-width: clamp(114px, calc(114px + 78px * var(--bbgl-page-t)), 192px);
+                        height: clamp(136px, calc(136px + 54px * var(--bbgl-page-t)), 190px);
+                        max-width: clamp(186px, calc(186px + 26px * var(--bbgl-page-t)), 212px);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor {
-                        height: 137px;
-                        max-width: 152px;
+                        height: 158px;
+                        max-width: 182px;
                     }
 
-                    .sponsor-sticker-svg {
-                        width: 90%;
-                        height: 90%;
+                    /* Narrow screens: three across would shrink the crowns, so they stack two over one in
+                       the same space. All three share one row: the pair hangs from the top, the third
+                       stands on the bottom, and their boxes overlap so its tall middle point rises into
+                       the gap between the pair. Each row is nudged into the empty top or bottom of its box
+                       (the crown doesn't fill it), which opens the gap between the rows. */
+                    @media (max-width: 440px) {
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sponsor-grid {
+                            grid-template-columns: repeat(2, 1fr);
+                        }
+
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor {
+                            grid-area: 1 / 1;
+                            height: 114px;
+                            align-self: start;
+                            margin-top: -5px;
+                        }
+
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor:nth-child(2) {
+                            grid-column: 2;
+                        }
+
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .sticker-slot-sponsor:nth-child(3) {
+                            grid-column: 1 / -1;
+                            align-self: end;
+                            margin: 0 0 -5px;
+                        }
+                    }
+
+                    /* Sponsorship slots: the logo crown peeled out like any empty slot (same white
+                       fill and hairline recess as .sticker-slot.locked .sticker-img), with a thin
+                       line of flat gold foil print left just past the cut. The masks (--sp-cut,
+                       --sp-rim) are set on the grid in setupStickerGrid(); the foil is cut down to
+                       the ring so the white stays white. */
+                    .sticker-slot-sponsor {
+                        container-type: size;
+                    }
+
+                    .sponsor-cut-wrap,
+                    .sponsor-rim,
+                    .sponsor-cut {
+                        position: absolute;
+                        inset: 0;
+                    }
+
+                    .sponsor-rim,
+                    .sponsor-cut-wrap {
+                        inset: 4%;
+                    }
+
+                    .sponsor-rim {
+                        background: linear-gradient(115deg, #8a5a00 0%, #fff6c8 9%, #d6a21e 17%, #7c5000 26%, #ffe58a 36%, #b88410 46%, #fff3c0 56%, #9a6806 67%, #f4cf5a 78%, #7a4e00 88%, #ffeaa0 100%);
+                        -webkit-mask: var(--sp-rim) center / contain no-repeat, var(--sp-cut) center / contain no-repeat;
+                        -webkit-mask-composite: xor;
+                        mask: var(--sp-rim) center / contain no-repeat exclude, var(--sp-cut) center / contain no-repeat;
+                    }
+
+                    .sponsor-cut {
+                        background: #fff;
+                        -webkit-mask: var(--sp-cut) center / contain no-repeat;
+                        mask: var(--sp-cut) center / contain no-repeat;
+                    }
+
+                    .sponsor-cut-wrap {
                         filter: drop-shadow(0 -.5px 0 rgba(0, 0, 0, .2)) drop-shadow(0 .5px 0 rgba(255, 255, 255, .2));
                         opacity: .9;
                     }
 
+                    /* The lettering is an SVG on the crown masks' own viewBox and inset, so it is drawn in
+                       the crown's units: it bends along the crown's arched base and scales with it in
+                       every mode. The arcs live in .sponsor-label-defs (setupStickerGrid()). */
                     .sponsor-sticker-label {
                         position: absolute;
-                        top: 50%;
-                        left: 50%;
-                        transform: translate(-50%, -50%);
-                        font-family: 'Fjalla One', sans-serif;
-                        font-size: 11px;
-                        color: #666;
-                        text-align: center;
-                        line-height: 1.3;
+                        inset: 4%;
+                        width: 92%;
+                        height: 92%;
+                        overflow: visible;
                         pointer-events: none;
                         z-index: 5;
-                        letter-spacing: .3px;
-                        text-shadow: 0 1px 1px rgba(255, 255, 255, .4);
+                        font-family: 'Fjalla One', sans-serif;
+                        font-size: 25px;
+                        letter-spacing: .6px;
+                        fill: #666;
+                        text-anchor: middle;
                     }
 
-                    .bbgl-expanded .sponsor-sticker-label {
-                        font-size: clamp(9px, calc(9px + 2px * var(--bbgl-dock-t, 0)), 11px);
-                    }
-
-                    #bbgl-panel.bbgl-mode-page .sponsor-sticker-label {
-                        font-size: clamp(8px, calc(8px + 5px * var(--bbgl-page-t)), 13px);
+                    .sponsor-label-defs {
+                        position: absolute;
+                        width: 0;
+                        height: 0;
+                        overflow: hidden;
                     }
 
                     /* The sole box between the SVG toolbar row and the page content: it holds the

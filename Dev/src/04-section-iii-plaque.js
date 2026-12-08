@@ -397,7 +397,13 @@
     };
     Object.assign(SHINE, {
         goldcard: { gold: true, frames: 29, exp: 30, gain: 1.7, flat: .45, band: .2, white: .35, rim: .5, glints: 6, sep: .12, size: .045, peak: 3 },
-        goldtext: { gold: true, frames: 25, oversample: 1, exp: 24, gain: 1.8, flat: .5, band: .26, white: .45, rim: .4, glints: 3, sep: .25, size: .09, peak: 1 }
+        goldtext: { gold: true, glow: true, frames: 25, oversample: 1, exp: 24, gain: 1.8, flat: .5, band: .26, white: .45, rim: .4, glints: 3, sep: .25, size: .09, peak: 1 },
+        // The sticker book's gold arrow (sponsorArrowHTML(), 09): goldtext's light made bolder, so the pass
+        // lights the whole arrow. A wider band, flat faces lit nearly as much as the bevels, a broader and
+        // whiter highlight, bigger glints. Its glow is
+        // baked with the frames (halo, shineBloom()), so it comes only from where the light is. flare: a star
+        // on the arrow's point after each pass and glitter along its edge during it (flareCSS()).
+        goldarrow: { gold: true, flare: { star: 1.2, tipIn: .1, starDelay: .1, glitter: 9, glitterSize: .3, edge: .05, every: .55, tail: .8 }, halo: { pad: .75, blur: [[.06, .8], [.22, 1.8]], gain: 11, color: [255, 216, 120] }, frames: 25, oversample: 1, exp: 14, gain: 2.6, flat: .75, band: .36, white: 1.1, rim: .8, glints: 3, sep: .3, size: .17, peak: 1 }
     });
 
     // Fully Bricked. Nothing is crossfaded: each lamp's light is one baked image of the whole emblem fully
@@ -661,16 +667,55 @@ ${P} .bbgl-dia-beam.is-${side} { left: ${f(lx / 1.6)}%; top: ${f((ly - 20) / .94
 /* The bar name's box lands on fractional pixels, so its snapshots are always resampled a little. Kept
    composited for good, the layers keep one resampling quality instead of Chrome switching between rough
    and smooth as each starts and stops animating. */
-:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine:is([data-shine^="text:"], [data-shine^="goldtext:"]) > i {
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine:is([data-shine^="text:"], [data-shine^="goldtext:"], [data-shine^="goldarrow:"]) > i {
     will-change: opacity;
 }
 
-#bbgl-panel.bbgl-no-animations .bbgl-shine {
+/* A kind's baked glow (shineBloom()): padded past the art (inset set per key at bake), behind it, its
+   layers added together (plus-lighter) so the crossfade between two never dips or doubles. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-bloom {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .4s ease-out;
+    isolation: isolate;
+}
+
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-bloom > i {
+    position: absolute;
+    inset: 0;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    opacity: 0;
+    mix-blend-mode: plus-lighter;
+    will-change: opacity;
+}
+
+/* A kind's flare (flareCSS()): star sprites over the art, placed and timed per key at bake. */
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-flare {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .4s ease-out;
+}
+
+:is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine-flare > b {
+    position: absolute;
+    aspect-ratio: 1;
+    background: var(--flare-star) center / 100% 100% no-repeat;
+    opacity: 0;
+    will-change: opacity, transform;
+}
+
+#bbgl-panel.bbgl-no-animations :is(.bbgl-shine, .bbgl-shine-bloom, .bbgl-shine-flare) {
     display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :is(#bbgl-panel, .bbgl-level-title-tooltip) .bbgl-shine {
+    :is(#bbgl-panel, .bbgl-level-title-tooltip) :is(.bbgl-shine, .bbgl-shine-bloom, .bbgl-shine-flare) {
         display: none;
     }
 }
@@ -916,10 +961,13 @@ ${diamondCSS()}
     // px) }. Rules per key are kept apart so a rebake replaces its own.
     const shineState = new Map(), shineRules = new Map();
     let shineResize = null;
-    function shineHTML(kind, name) {
+    // src: art other than the rank images (the sticker book's gold arrow), by URL.
+    function shineHTML(kind, name, src = plaqueArtSrc(name)) {
         const key = `${kind}:${name}`;
-        ensureShine(key, kind, name);
-        return `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${plaqueArtSrc(name)}')">${'<i></i>'.repeat(SHINE[kind].frames)}</span>`;
+        ensureShine(key, kind, name, src);
+        const n = SHINE[kind].frames, bloom = SHINE[kind].halo ? `<span class="bbgl-shine-bloom" data-bloom="${key}">${'<i></i>'.repeat(n)}</span>` : '';
+        const F = SHINE[kind].flare, flare = F ? `<span class="bbgl-shine-flare" data-flare="${key}" style="--flare-star:url('${FLARE_STAR}')">${'<b></b>'.repeat(1 + F.glitter)}</span>` : '';
+        return bloom + `<span class="bbgl-shine" data-shine="${key}" style="--shine-mask:url('${src}')">${'<i></i>'.repeat(n)}</span>` + flare;
     }
     const shineBox = key => [...document.querySelectorAll(`.bbgl-shine[data-shine="${key}"]`)]
         .map(el => ({ el, r: el.getBoundingClientRect() })).find(b => b.r.width > 0 && b.r.height > 0);
@@ -941,7 +989,7 @@ ${diamondCSS()}
         if (Math.abs(b.r.width * (window.devicePixelRatio || 1) - st.deviceW) > 1) bakeShine(key);
         else watchShine(key);
     }
-    function ensureShine(key, kind, name) {
+    function ensureShine(key, kind, name, src = plaqueArtSrc(name)) {
         if (shineState.has(key)) {
             // A re-render made new nodes: watch them once they're laid out.
             requestAnimationFrame(() => recheckShine(key));
@@ -949,7 +997,7 @@ ${diamondCSS()}
         }
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.src = plaqueArtSrc(name);
+        img.src = src;
         shineState.set(key, { kind, name, img, busy: true, deviceW: 0 });
         img.decode().then(() => bakeShine(key), () => shineState.delete(key));
     }
@@ -974,6 +1022,170 @@ ${diamondCSS()}
             fr.onerror = () => res(null);
             fr.readAsDataURL(b);
         })));
+    }
+    // A kind's halo: the glow each snapshot's light throws past the art, one padded image per snapshot,
+    // crossfaded on its own keyframes (bbgl-shine-{kind}-bN). The light a snapshot adds is its brightness
+    // over the darkest any snapshot has at that pixel, cut to the art's alpha, spread onto a canvas padded by
+    // `pad` of the width on every side by `blur`: [size (share of the width), weight] pairs, each three box
+    // blurs (close to a Gaussian), summed, so a tight core sits inside a wide spread;
+    // and drawn in `color`, its alpha 1 - e^(-gain * light) so the core saturates and the spread stays soft.
+    function shineBloom(frames, img, w, h, o) {
+        const B = o.halo, pad = Math.round(B.pad * w), W = w + 2 * pad, H = h + 2 * pad, n = w * h;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(img, 0, 0, w, h);
+        const alpha = cx.getImageData(0, 0, w, h).data;
+        const lum = frames.map(f => {
+            const d = f.data, L = new Float32Array(n);
+            for (let i = 0; i < n; i++) L[i] = (.3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2]) / 255;
+            return L;
+        });
+        const base = new Float32Array(n).fill(Infinity);
+        lum.forEach(L => { for (let i = 0; i < n; i++) if (L[i] < base[i]) base[i] = L[i]; });
+        const tmp = new Float32Array(W * H);
+        const pass = (src, dst, len, lines, step, lineStep, r) => {
+            const k = 1 / (2 * r + 1);
+            for (let l = 0; l < lines; l++) {
+                const o0 = l * lineStep;
+                let sum = 0;
+                for (let x = 0; x <= r && x < len; x++) sum += src[o0 + x * step];
+                for (let x = 0; x < len; x++) {
+                    dst[o0 + x * step] = sum * k;
+                    if (x + r + 1 < len) sum += src[o0 + (x + r + 1) * step];
+                    if (x - r >= 0) sum -= src[o0 + (x - r) * step];
+                }
+            }
+        };
+        const src = new Float32Array(W * H), one = new Float32Array(W * H);
+        return lum.map(L => {
+            const g = new Float32Array(W * H);
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const i = y * w + x;
+                src[(y + pad) * W + x + pad] = Math.max(0, L[i] - base[i]) * alpha[i * 4 + 3] / 255;
+            }
+            for (const [size, weight] of B.blur) {
+                const r = Math.max(1, Math.round(size * w / Math.sqrt(3)));
+                one.set(src);
+                for (let it = 0; it < 3; it++) {
+                    pass(one, tmp, W, H, 1, W, r);
+                    pass(tmp, one, H, W, W, 1, r);
+                }
+                for (let i = 0; i < W * H; i++) g[i] += one[i] * weight;
+            }
+            const out = new ImageData(W, H), d = out.data, [cr, cg, cb] = B.color;
+            for (let i = 0; i < W * H; i++) {
+                d[i * 4] = cr;
+                d[i * 4 + 1] = cg;
+                d[i * 4 + 2] = cb;
+                d[i * 4 + 3] = Math.round((1 - Math.exp(-g[i] * B.gain)) * 255);
+            }
+            return out;
+        });
+    }
+    // A kind's flare: a star (FLARE_STAR) that bursts on the art's point (its leftmost tip, `tipIn` of the
+    // width inside it, `star` widths across) and `glitter` small twinkles on the bevel (within `edge` of the
+    // width of the silhouette, spread along the sweep). Both follow the passes of the sweep (sampled from
+    // goldSweepPath(), the same band centre goldFrames() uses): the glitter while the band crosses the art and
+    // a little after, the star `starDelay` s after each pass has left it. Opacity and transform only, on keyframes made per key at bake time.
+    const FLARE_STAR = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><defs><radialGradient id="g"><stop offset="0" stop-color="#fffdf2"/><stop offset=".25" stop-color="#fff1c2" stop-opacity=".75"/><stop offset="1" stop-color="#ffd970" stop-opacity="0"/></radialGradient><linearGradient id="v" x1="0" y1="-1" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#fff6d6" stop-opacity="0"/><stop offset=".5" stop-color="#fffef8"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient><linearGradient id="h" href="#v" x1="-1" y1="0" x2="1" y2="0"/></defs><circle r="22" fill="url(#g)"/><path d="M0-50L3.2 0 0 50-3.2 0Z" fill="url(#v)"/><path d="M-50 0L0-3.2 50 0 0 3.2Z" fill="url(#h)"/><path d="M-20-20L1.6-1.6 20 20-1.6 1.6ZM20-20L1.6 1.6-20 20-1.6-1.6Z" fill="#fff8e0" opacity=".55"/><circle r="4" fill="#fff"/></svg>`);
+    let flareSerial = 0;
+    function flareCSS(key, kind, img, ar, scope) {
+        const o = SHINE[kind], F = o.flare, w = 120, h = Math.max(2, Math.round(w * ar)), f = v => +v.toFixed(3);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(img, 0, 0, w, h);
+        const a = cx.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3] > 128;
+        const [axx, axy] = GOLD_SHINE.axis, corner = (x, y) => x * axx + y * ar * axy;
+        const cs = [corner(0, 0), corner(1, 0), corner(0, 1), corner(1, 1)], d0 = Math.min(...cs), d1 = Math.max(...cs);
+        const along = (x, y) => (corner(x, y) - d0) / (d1 - d0);
+        // Tip: the leftmost column with art, its rows' middle.
+        let tx = -1, ty = 0;
+        for (let x = 0; x < w && tx < 0; x++) {
+            const ys = [];
+            for (let y = 0; y < h; y++) if (on(x, y)) ys.push(y);
+            if (ys.length) { tx = x; ty = (ys[0] + ys[ys.length - 1]) / 2; }
+        }
+        const tip = [(tx + F.tipIn * w) / w, ty / h];
+        // Glitter: bevel pixels, sorted along the sweep, picked evenly with a fixed jitter, kept off the tip.
+        const e = Math.max(1, Math.round(F.edge * w)), edge = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            if (!on(x, y)) continue;
+            if (!on(x - e, y) || !on(x + e, y) || !on(x, y - e) || !on(x, y + e)) edge.push([(x + .5) / w, (y + .5) / h]);
+        }
+        edge.sort((p, q) => along(...p) - along(...q));
+        const pts = [];
+        for (let i = 0; i < F.glitter && edge.length; i++) {
+            const jit = ((i * .618034) % 1 - .5) * .6;
+            let k = Math.round((i + .5 + jit) / F.glitter * (edge.length - 1)), tries = 0;
+            while (tries++ < edge.length && Math.hypot(edge[k][0] - tip[0], (edge[k][1] - tip[1]) * ar) < .25) k = (k + 7) % edge.length;
+            pts.push(edge[k]);
+        }
+        // The passes: the stretches of the cycle while the band centre moves over the art (its along range,
+        // widened by half a band), as shares of the cycle.
+        const dur = GOLD_SHINE.dur, N = Math.round(dur * 120), sec = v => v / dur;
+        const mOut = o.band * 1.25, mBack = o.band * GOLD_SHINE.back.band * GOLD_SHINE.back.margin;
+        const centre = t => { const p = goldSweepPath(t), m = p <= 1 ? mOut : mBack, pos = p <= 1 ? p : 2 - p; return -m + (1 + 2 * m) * pos; };
+        let a0 = Infinity, a1 = -Infinity;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) { const u = along((x + .5) / w, (y + .5) / h); a0 = Math.min(a0, u); a1 = Math.max(a1, u); }
+        const lo = a0 - o.band / 2, hi = a1 + o.band / 2, passes = [];
+        let cur = null, prev = centre(0);
+        for (let j = 1; j <= N; j++) {
+            const t = j / N, c = centre(t), live = c !== prev && c >= lo && c <= hi;
+            if (live && !cur) passes.push(cur = { t0: t, t1: t, cs: [] });
+            if (live) { cur.t1 = t; cur.cs.push([t, c]); } else cur = null;
+            prev = c;
+        }
+        // When a pass's band centre reaches u (its first crossing, else the pass's start).
+        const reach = (pass, u) => {
+            for (let k = 1; k < pass.cs.length; k++) if ((pass.cs[k - 1][1] - u) * (pass.cs[k][1] - u) <= 0) return pass.cs[k][0];
+            return pass.t0;
+        };
+        const id = ++flareSerial, sel = `[data-flare="${key}"] > b`, pct = v => f(Math.min(100, Math.max(0, v * 100)));
+        // stops: [time (share of cycle), opacity, scale, rotation deg]. Pulses are laid end to end; one that
+        // would start before the last has finished is dropped.
+        const frames = (name, pulses, rest) => {
+            const stops = [[0, 0, ...rest]];
+            for (const p of pulses) {
+                if (p[0][0] < stops[stops.length - 1][0] || p[p.length - 1][0] > 1) continue;
+                stops.push(...p);
+            }
+            stops.push([1, 0, ...stops[stops.length - 1].slice(2)]);
+            return `@keyframes ${name} {\n` + stops.map(([t, op, sc, rot]) =>
+                `${pct(t)}% { opacity: ${f(op)}; transform: translate(-50%, -50%) scale(${f(sc)}) rotate(${rot}deg); }`).join('\n') + '\n}\n';
+        };
+        const run = name => `animation: ${name} ${dur}s linear var(--bbgl-titles-animation-delay, 0ms) infinite;`;
+        let css = '';
+        // The star bursts once each pass has left the art.
+        const star = passes.map(({ t1 }) => {
+            const t = t1 + sec(F.starDelay);
+            return [[t, 0, .2, 0], [t + sec(.16), 1, 1.15, 20], [t + sec(.5), .55, .8, 38], [t + sec(.95), 0, .45, 55]];
+        });
+        css += `${sel}:nth-child(1) { left: ${f(tip[0] * 100)}%; top: ${f(tip[1] * 100)}%; width: ${f(F.star * 100)}%; ${run(`bbgl-fl-${id}-0`)} }\n` +
+            frames(`bbgl-fl-${id}-0`, star, [.2, 0]);
+        // Glitter: each spot twinkles over and over from when the band reaches it until `tail` s after the pass
+        // has left, every `every` s (jittered per twinkle), fading over the tail.
+        pts.forEach(([x, y], i) => {
+            const size = F.glitterSize * (.65 + .7 * ((i * .381966) % 1)), u = along(x, y), pulses = [];
+            let n = 0;
+            for (const pass of passes) {
+                const end = pass.t1 + sec(F.tail);
+                let t = reach(pass, u) + sec(((i * .754877) % 1) * .15);
+                while (t + sec(.4) < end) {
+                    const r = ((n * .618034 + i * .414214) % 1), rot = Math.round(r * 90);
+                    const fade = t > pass.t1 ? 1 - (t - pass.t1) / sec(F.tail) : 1, a = (.6 + .4 * r) * Math.max(.25, fade);
+                    pulses.push([[t, 0, .1, rot], [t + sec(.1), a, .7 + .4 * r, rot + 15], [t + sec(.4), 0, .3, rot + 30]]);
+                    t += sec(F.every * (.75 + .5 * r));
+                    n++;
+                }
+            }
+            css += `${sel}:nth-child(${i + 2}) { left: ${f(x * 100)}%; top: ${f(y * 100)}%; width: ${f(size * 100)}%; ${run(`bbgl-fl-${id}-${i + 1}`)} }\n` +
+                frames(`bbgl-fl-${id}-${i + 1}`, pulses, [.1, 0]);
+        });
+        return css + `@media (prefers-reduced-motion: no-preference) { ${scope} .bbgl-shine-flare[data-flare="${key}"] { opacity: 1; } }\n`;
     }
     function bakeShine(key) {
         const st = shineState.get(key), { kind, img } = st;
@@ -1015,14 +1227,19 @@ ${diamondCSS()}
                 while (!(r = frames.next()).done) {
                     if (performance.now() > end) { later(); return; }
                 }
-                const c = document.createElement('canvas');
-                c.width = w;
-                c.height = h;
-                const ctx = c.getContext('2d');
-                Promise.all(r.value.map(data => {
-                    ctx.putImageData(data, 0, 0);
-                    return new Promise(res => c.toBlob(res, 'image/png'));
-                })).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : blobs.map(() => null)).then(urls => {
+                const encode = list => {
+                    const c = document.createElement('canvas');
+                    c.width = list[0].width;
+                    c.height = list[0].height;
+                    const ctx = c.getContext('2d');
+                    return list.map(data => {
+                        ctx.putImageData(data, 0, 0);
+                        return new Promise(res => c.toBlob(res, 'image/png'));
+                    });
+                };
+                const all = SHINE[kind].halo ? r.value.concat(shineBloom(r.value, img, w, h, SHINE[kind])) : r.value;
+                const lists = SHINE[kind].halo ? [r.value, all.slice(r.value.length)] : [r.value];
+                Promise.all(lists.flatMap(encode)).then(blobs => blobs.every(Boolean) ? shineURLs(blobs) : blobs.map(() => null)).then(urls => {
                     if (urls.every(Boolean)) {
                         const old = st.urls;
                         st.deviceW = device;
@@ -1037,6 +1254,7 @@ ${diamondCSS()}
             };
             next();
         };
+        const K = SHINE[kind].frames;
         const publish = urls => {
             let style = document.getElementById('bbgl-rank-shine');
             if (!style) {
@@ -1047,10 +1265,13 @@ ${diamondCSS()}
             // Scoped like the base rules (an ID in the selector), or they'd lose to them.
             const scope = ':is(#bbgl-panel:not(.bbgl-no-animations), .bbgl-level-title-tooltip)';
             shineRules.set(key, `@media (prefers-reduced-motion: no-preference) {\n` +
-                `${scope} .bbgl-shine[data-shine="${key}"] { opacity: 1; }\n` +
+                `${scope} :is(.bbgl-shine[data-shine="${key}"], .bbgl-shine-bloom[data-bloom="${key}"]) { opacity: 1; }\n` +
                 `${scope} [data-shine-host="${key}"] :is(.bbgl-rank-emblem, .bbgl-rank-name-img) { visibility: hidden; }\n}\n` +
-                urls.map((u, i) => `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`).join('\n') + '\n' +
-                (kind === 'goldtext' ? goldGlowCSS(key, st.ar, scope) : ''));
+                urls.map((u, i) => i < K ? `.bbgl-shine[data-shine="${key}"] > i:nth-child(${i + 1}) { background-image: url("${u}"); }`
+                    : `.bbgl-shine-bloom[data-bloom="${key}"] > i:nth-child(${i - K + 1}) { background-image: url("${u}"); }`).join('\n') + '\n' +
+                (SHINE[kind].flare ? flareCSS(key, kind, img, st.ar, scope) : '') +
+                (SHINE[kind].halo ? `.bbgl-shine-bloom[data-bloom="${key}"] { inset: ${+(-SHINE[kind].halo.pad / st.ar * 100).toFixed(3)}% ${+(-SHINE[kind].halo.pad * 100).toFixed(3)}%; }\n` : '') +
+                (SHINE[kind].glow ? goldGlowCSS(key, st.ar, scope, kind) : ''));
             style.textContent = [...shineRules.values()].join('');
         };
         sized();
@@ -1062,8 +1283,8 @@ ${diamondCSS()}
     // amount, so it stays on the letters. Its path depends on the box's proportions, so its keyframes are made
     // per key at bake time (ar = height / width). GOLD_GLOW is with the other constants, before RANK_EMBLEM_CSS.
     let goldGlowSerial = 0;
-    function goldGlowCSS(key, ar, scope) {
-        const o = SHINE.goldtext, G = GOLD_GLOW, [ux, uy] = GOLD_SHINE.axis, f = v => +v.toFixed(3);
+    function goldGlowCSS(key, ar, scope, kind) {
+        const o = SHINE[kind], G = GOLD_GLOW, [ux, uy] = GOLD_SHINE.axis, f = v => +v.toFixed(3);
         const id = ++goldGlowSerial, span = Math.abs(ux) + Math.abs(uy) * ar, sigma = o.band * span, L = 3 * (Math.abs(ux) + Math.abs(uy));
         const angle = f(Math.atan2(ux, -uy) * 180 / Math.PI), at = d => f(50 + d / L * 100);
         const mask = `linear-gradient(${angle}deg, transparent ${at(-G.fade * sigma)}%, #000 ${at(-G.core * sigma)}%, #000 ${at(G.core * sigma)}%, transparent ${at(G.fade * sigma)}%)`;
@@ -1080,8 +1301,8 @@ ${diamondCSS()}
             frames(`bbgl-gg-${id}-w`, d => `translate(${f(d * ux / 3 * 100)}%, ${f(d * uy / 3 * 100)}%)`) +
             frames(`bbgl-gg-${id}-i`, d => `translate(${f(-d * ux * 100)}%, ${f(-d * uy / ar * 100)}%)`);
     }
-    function goldGlowHTML(name) {
-        return `<span class="bbgl-gold-glow" data-gold-glow="goldtext:${name}" aria-hidden="true"><span class="bbgl-gg-band"><span class="bbgl-gg-in"><s><u></u></s></span></span></span>`;
+    function goldGlowHTML(name, kind = 'goldtext') {
+        return `<span class="bbgl-gold-glow" data-gold-glow="${kind}:${name}" aria-hidden="true"><span class="bbgl-gg-band"><span class="bbgl-gg-in"><s><u></u></s></span></span></span>`;
     }
     // The filter, pixel by pixel (Filter Effects feSpecularLighting / feComposite), for each light position:
     // relief = the art's luminance; surface = relief blurred; normals from a Sobel of the surface times

@@ -78,6 +78,8 @@
             pb.classList.toggle('disabled', runtime.currentStickerPage <= STICKER_SPONSOR_PAGE);
             // Gold when the step it would take lands on the sponsor page.
             pb.classList.toggle('is-sponsor', runtime.currentStickerPage === 0);
+            // The gold arrow is laid out only now, so its light can be baked to its size.
+            if (runtime.currentStickerPage === 0) ensureShine(`goldarrow:${SPONSOR_ARROW_NAME}`, 'goldarrow', SPONSOR_ARROW_NAME, SPONSOR_ARROW_SRC);
         }
         if (nb) nb.classList.toggle('disabled', runtime.currentStickerPage >= tp - 1);
         renderStickerDots();
@@ -413,12 +415,16 @@
             const sg = document.createElement('div');
             sg.id = 'bbgl-sponsor-grid';
             sg.style.display = 'none';
-            const pts = getSponsorBurstPoints();
+            // Inline, so the page-turn ghost (a clone) keeps them.
+            sg.style.setProperty('--sp-cut', sponsorCrownMask(''));
+            sg.style.setProperty('--sp-rim', sponsorCrownMask(` stroke='#000' stroke-width='${SPONSOR_RIM_W}' stroke-linejoin='round'`));
+            // The label arcs sit in their own always-rendered SVG beside the grid: a textPath's path
+            // inside the grid would be duplicated by the page-turn ghost and hidden with the original.
+            container.insertAdjacentHTML('beforeend', SPONSOR_LABEL_DEFS);
             for (let i = 0; i < 3; i++) {
                 const slot = document.createElement('div');
                 slot.className = 'sticker-slot sticker-slot-sponsor active-slot locked';
-                const labelText = i === 0 ? 'Corleone Faction<br>Sticker Here ;)' : 'Your Faction<br>Sticker Here';
-                slot.innerHTML = `<svg class="sponsor-sticker-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><polygon points="${pts}" fill="#ffffff"/></svg><span class="sponsor-sticker-label">${labelText}</span>`;
+                slot.innerHTML = `<span class="sponsor-rim"></span><span class="sponsor-cut-wrap"><span class="sponsor-cut"></span></span>${SPONSOR_LABEL_SVG}`;
                 sg.appendChild(slot);
             }
             // #bbgl-sticker-pagination-bar is a sibling of #bbgl-sticker-container now (see its own
@@ -429,19 +435,42 @@
         }
         renderStickers();
     }
-    let _sponsorBurstPoints = null;
+    // The sponsorship slots are the logo crown, peeled out like the other empty slots. The faction
+    // stickers were gold-edged, so a thin even line of the gold foil print is left just past the cut.
+    // Both masks share one padded viewBox so they line up. The logo is several pieces with closed gaps
+    // between them (the band under the crown, a crescent under each inner point), so SPONSOR_CUT_FILL
+    // fills those, making one silhouette; otherwise the foil would run through them. Its own path, in the
+    // logo's units: overlapping subpaths of opposite winding in one path would cut holes.
+    const SPONSOR_CUT_FILL = 'M111,175 C151,152 250,152 290,175 L294,190 C255,169 146,169 107,190 Z ' +
+        'M133.6,113.4 Q143,117 157.5,110.2 Q164,106.5 167.6,102.4 L170.6,105 Q164,113.5 157.5,117 Q144,123.5 134,117.2 Z ' +
+        'M270,113.4 Q260.6,117 246.1,110.2 Q239.6,106.5 236,102.4 L233,105 Q239.6,113.5 246.1,117 Q259.6,123.5 269.6,117.2 Z';
+    const SPONSOR_RIM_W = 9;
 
-    function getSponsorBurstPoints() {
-        if (_sponsorBurstPoints) return _sponsorBurstPoints;
-        const pts = [];
-        for (let i = 0; i < 20; i++) {
-            const angle = (i * 18 - 90) * Math.PI / 180;
-            const r = (i % 2 === 0) ? 48 : 36;
-            const x = (50 + r * Math.cos(angle)).toFixed(2);
-            const y = (50 + r * Math.sin(angle)).toFixed(2);
-            pts.push(`${x},${y}`);
-        }
-        _sponsorBurstPoints = pts.join(' ');
-        return _sponsorBurstPoints;
+    // The label's two lines, bent along the crown's arched base, in the masks' viewBox units (the
+    // crown's y is scaled 1.15 there).
+    const SPONSOR_LABEL_VB = '46 6 308 243';
+    const SPONSOR_LABEL_DEFS = `<svg class="sponsor-label-defs" aria-hidden="true" focusable="false"><path id="bbgl-sp-arc1" d="M118,172 Q200,142 282,172"/><path id="bbgl-sp-arc2" d="M110,198 Q200,167 290,198"/></svg>`;
+    const SPONSOR_LABEL_SVG = `<svg class="sponsor-sticker-label" viewBox="${SPONSOR_LABEL_VB}" preserveAspectRatio="xMidYMid meet" aria-label="Your Faction Sticker Here"><text><textPath href="#bbgl-sp-arc1" startOffset="50%">Your Faction</textPath></text><text><textPath href="#bbgl-sp-arc2" startOffset="50%">Sticker Here</textPath></text></svg>`;
+
+    function sponsorCrownMask(extra) {
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${SPONSOR_LABEL_VB}'><g transform='scale(1,1.15)'><path d='${ICONS.LOGO_PATH}'${extra}/><path d='${SPONSOR_CUT_FILL}'${extra}/></g></svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     }
+
+    // The prev arrow's face when it leads to the sponsorship page (.is-sponsor picks it over the
+    // glyph): embossed gold, the bevel two offset copies under the face, so it sits on the paper with no
+    // shadow. It's lit like R5 gold's bar name, only bolder (SHINE.goldarrow baked by ensureShine(), plus
+    // goldGlowHTML()'s halo), so the art is a standalone image the bake can read.
+    const SPONSOR_ARROW_D = 'M15.4,3 L19.6,7.6 L11.8,17 L19.6,26.4 L15.4,31 L3.4,17 Z';
+    const SPONSOR_ARROW_SRC = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="340" viewBox="0 0 22 34"><defs>
+<linearGradient id="f" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff6c4"/><stop offset=".22" stop-color="#f7cd3c"/><stop offset=".46" stop-color="#b47a08"/><stop offset=".58" stop-color="#ffe682"/><stop offset=".8" stop-color="#c08a10"/><stop offset="1" stop-color="#8a5c00"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".4" stop-color="#e2ad26"/><stop offset=".62" stop-color="#a06c04"/><stop offset="1" stop-color="#6a4300"/></linearGradient></defs>
+<g stroke-width="1.4" stroke-linejoin="round"><path d="${SPONSOR_ARROW_D}" fill="#fff4c8" stroke="#fff4c8" transform="translate(-.5 -.6)"/>
+<path d="${SPONSOR_ARROW_D}" fill="#5c3a00" stroke="#5c3a00" transform="translate(.5 .7)"/>
+<path d="${SPONSOR_ARROW_D}" fill="url(#b)" stroke="url(#b)"/></g>
+<path d="${SPONSOR_ARROW_D}" fill="url(#f)" transform="translate(11.8 17) scale(.8) translate(-11.8 -17)"/></svg>`);
+    const SPONSOR_ARROW_NAME = 'sponsor-arrow';
+    const sponsorArrowHTML = () => `<span class="snb-gold" aria-hidden="true" style="--rank-name:url('${SPONSOR_ARROW_SRC}')">` +
+        `<img class="snb-art" src="${SPONSOR_ARROW_SRC}" alt="">` +
+        shineHTML('goldarrow', SPONSOR_ARROW_NAME, SPONSOR_ARROW_SRC) + `</span>`;
 
