@@ -8386,6 +8386,41 @@
                         margin-bottom: 0;
                     }
 
+                    /* Welcome doc byline: small muted "By" over the name, a fading purple rule below. */
+                    .bbgl-author-block .bbgl-author-title {
+                        display: block;
+                        text-align: center;
+                        margin: 2px 0 10px;
+                        padding-bottom: 8px;
+                        background: linear-gradient(90deg, transparent, rgba(185, 140, 255, 0.55), transparent) bottom / 100% 1px no-repeat;
+                    }
+
+                    .bbgl-author-title .bbgl-author-by {
+                        display: block;
+                        font-size: 10px;
+                        letter-spacing: 3px;
+                        text-transform: uppercase;
+                        color: #888;
+                    }
+
+                    .bbgl-author-title .bbgl-author-link {
+                        font-size: 17px;
+                        font-weight: bold;
+                        letter-spacing: .5px;
+                        border-bottom: none;
+                        text-shadow: 0 0 8px rgba(185, 140, 255, 0.35);
+                    }
+
+                    .bbgl-author-block .bbgl-author-link {
+                        color: #b98cff;
+                        border-bottom-color: rgba(185, 140, 255, 0.4);
+                    }
+
+                    .bbgl-author-block .bbgl-author-link:hover {
+                        color: #d1b3ff;
+                        border-bottom-color: #b98cff;
+                    }
+
                     /* CSP-safe author link (replaces inline onmouseover/onmouseout handlers). */
                     .bbgl-author-link {
                         color: #69f0ae;
