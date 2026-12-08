@@ -5174,7 +5174,7 @@
     }
 
     function buildWelcomeIntroSection() {
-        const body = `<div id="bbgl-welcome-intro-text">${DOC_LOADING_HTML}</div>${buildButton('init-privacy-btn', 'PRIVACY DISCLOSURE', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;')}`;
+        const body = `<div id="bbgl-welcome-intro-text">${DOC_LOADING_HTML}</div>${buildButton('init-privacy-btn', 'PRIVACY DISCLOSURE', '', `margin:0 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('top')}`)}${buildButton('init-demo-btn', 'DEMO', 'purple', `margin:0 10px 8px 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('bottom')}`)}`;
         return `<div class="bbgl-prefs-tab-title" style="border-radius:5px 5px 0 0; margin-top:0;">Welcome to Big Black Gym Log</div><div class="bbgl-settings-body" style="margin-bottom:5px; padding:4px 0;">${body}</div>`;
     }
 
@@ -5182,9 +5182,8 @@
         const inputHTML = buildApiEntryField('init', 'margin:8px 10px;');
         const createBtn = buildButton('init-create-api-btn', 'CREATE API KEY', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
         const rows = buildRow('Log Timezone', generateDayStartSelect('init-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="init-week-start" class="bbgl-native-select"><option value="sun">Sun &ndash; Sat</option><option value="mon">Mon &ndash; Sun</option></select>`, TOOLTIPS.WEEK_START);
-        const demoBtn = buildButton('init-demo-btn', 'DEMO', 'purple', 'flex:1; margin:0;');
-        const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'flex:2; margin:0;');
-        const body = `${inputHTML}${createBtn}${rows}<div style="display:flex; gap:6px; margin:8px 10px;">${demoBtn}${startBtn}</div>`;
+        const startBtn = buildButton('init-start-btn', 'INITIALIZE LOG', 'purple', 'margin:8px 10px; width: calc(100% - 20px); display:block;');
+        const body = `${inputHTML}${createBtn}${rows}${startBtn}`;
         return buildSection('Initialization Settings', body, 'margin-bottom:5px;');
     }
 
