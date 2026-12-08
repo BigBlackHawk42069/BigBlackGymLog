@@ -352,6 +352,63 @@
         return buildDevSection('Calendar Preview', [newNoteRow, seasonRow, barsRow]);
     }
 
+    // ─── Messages Preview section ───────────────────────────────────────────
+    // Check now ignores the 0/12 TCT schedule. Version and Installed fake the targeting inputs
+    // (runtime._devMsgVersion, _devMsgFirstSeen, read by getEligibleMessages() in 07); blank = real.
+    function buildMessagesPreviewSection() {
+        const checkRow = buildRow([
+            buildDevButton('Check Now', () => checkMessages(true), smallBtn),
+            buildDevButton('Reset Seen', () => {
+                const st = loadMessageState();
+                st.seenTs = 0;
+                saveMessageState(st);
+                refreshMessageUI();
+            }, smallBtn),
+            buildDevButton('Fresh Install', () => {
+                localStorage.removeItem(KEYS.MESSAGES);
+                loadMessageState();
+                scheduleMessageCheck();
+                refreshMessageUI();
+                Log.info('[dev] Messages state reset as a new install');
+            }, smallBtn)
+        ]);
+
+        const verInput = document.createElement('input');
+        verInput.type = 'text';
+        verInput.placeholder = SCRIPT_VERSION;
+        verInput.title = 'Script version to target as (blank = real)';
+        verInput.style.cssText = inputStyle + 'flex:1;width:auto;min-width:0;';
+        verInput.value = runtime._devMsgVersion || '';
+        const seenInput = document.createElement('input');
+        seenInput.type = 'text';
+        seenInput.placeholder = 'Installed YYYY-MM-DD';
+        seenInput.title = 'First-run date to target as, UTC (blank = real)';
+        seenInput.style.cssText = inputStyle + 'flex:1.4;width:auto;min-width:0;';
+        seenInput.value = runtime._devMsgFirstSeen ? new Date(runtime._devMsgFirstSeen).toISOString().slice(0, 10) : '';
+        const apply = () => {
+            runtime._devMsgVersion = verInput.value.trim() || null;
+            const t = Date.parse(seenInput.value.trim());
+            runtime._devMsgFirstSeen = Number.isFinite(t) ? t : null;
+            if (!runtime._devMsgFirstSeen) seenInput.value = '';
+            refreshMessageUI();
+        };
+        verInput.addEventListener('change', apply);
+        seenInput.addEventListener('change', apply);
+        const fakeRow = buildRow([verInput, seenInput]);
+
+        const info = document.createElement('div');
+        info.style.cssText = 'color:#aaa;font-family:sans-serif;font-size:10px;line-height:1.4;white-space:pre-line;';
+        refreshers.push(() => {
+            const st = loadMessageState();
+            const fmt = ms => ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' TCT' : '-';
+            const shown = getEligibleMessages(st).length - 1;
+            const listed = st.manifest && Array.isArray(st.manifest.messages) ? st.manifest.messages.length : 0;
+            setTextIfChanged(info, `Next check: ${fmt(st.nextCheck)}\nLast check: ${fmt(st.lastCheck)}\nShown ${shown} of ${listed} listed · ${hasUnreadMessage(st) ? 'unread' : 'read'}${isScriptRetired(st) ? ' · RETIRED' : ''}`);
+        });
+
+        return buildDevSection('Messages Preview', [checkRow, fakeRow, info]);
+    }
+
     // ─── Rank Preview section (ranks, plaque steps, popups) ────────────────
     // Ranks I–XV run atrophy-major: I–V are A0's five bands, VI–X A1's, XI–XV A2's.
     const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
@@ -1176,6 +1233,7 @@
         [
             buildLevelPreviewSection(),
             buildCalendarPreviewSection(),
+            buildMessagesPreviewSection(),
             buildRankPreviewSection(),
             buildTitlePreviewSection(),
             buildBooksSection(),

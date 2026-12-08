@@ -497,7 +497,7 @@
     }
 
     function renderPageMode() {
-        const H = `<div class="bbgl-native-header"><div class="bbgl-native-title"><span style="margin-left:8px;">Big Black Gym Log</span></div><div class="bbgl-native-links"><div id="bbgl-page-demo-exit" class="bbgl-native-link" style="display:${runtime.demoMode ? 'flex' : 'none'};"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</div><div id="bbgl-page-settings" class="bbgl-native-link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L3.16 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.58 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.08-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Settings</div></div></div>`,
+        const H = `<div class="bbgl-native-header"><div class="bbgl-native-title"><span style="margin-left:8px;">Big Black Gym Log</span></div><div class="bbgl-native-links"><div id="bbgl-page-demo-exit" class="bbgl-native-link" style="display:${runtime.demoMode ? 'flex' : 'none'};"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</div><div id="bbgl-page-msg" class="bbgl-native-link bbgl-native-mail" title="Messages">${MAIL_GLYPH}</div><div class="bbgl-native-sep"></div><div id="bbgl-page-settings" class="bbgl-native-link" title="Settings"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L3.16 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.58 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.08-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></div></div></div>`,
             cw = document.querySelector('.content-wrapper');
         if (!cw) return;
         window.scrollTo(0, 0);
@@ -513,6 +513,8 @@
         pc.innerHTML = H;
         const sb = pc.querySelector('#bbgl-page-settings');
         if (sb) sb.onclick = toggleSettingsView;
+        const mb = pc.querySelector('#bbgl-page-msg');
+        if (mb) mb.onclick = toggleMessages;
         const p = document.createElement('div');
         p.id = 'bbgl-panel';
         p.className = 'bbgl-mode-page';
@@ -1231,6 +1233,7 @@
             tp.classList.toggle('viewing-ledger-stats', target > 0);
             if (target > 0) renderAchievements();
             updateLedgerRail();
+            scheduleLedgerFit();
         };
         if (!userConfig.animations) {
             apply();
@@ -1318,6 +1321,7 @@
 
     function toggleSettingsView(e) {
         if (e) e.stopPropagation();
+        closeMessages();
         const sp = dom.settingsView,
             tp = dom.topPanel,
             vp = dom.itemViewer;
@@ -1649,6 +1653,9 @@
         if (cb) cb.onclick = () => closePanel();
         const sb = get('bbgl-settings-btn');
         if (sb) sb.onclick = toggleSettingsView;
+        const mb = get('bbgl-msg-btn');
+        if (mb) mb.onclick = toggleMessages;
+        refreshMessageUI();
         const csb = root.querySelector('#bbgl-settings-view .close-settings-btn');
         if (csb) csb.onclick = toggleSettingsView;
         const debBtn = get('bbgl-demo-exit-btn'),
@@ -1685,13 +1692,29 @@
         const cpb = dom.copyBtn;
         if (cpb) cpb.onclick = (e) => {
             e.stopPropagation();
-            const cs = runtime.currentStats;
-            if (!cs) return;
-            const { sl, s } = cs;
-            const txt = buildSessionText(sl, s, ['str', 'def', 'spd', 'dex']);
+            let txt, flash;
+            if (dom.topPanel.classList.contains('viewing-library')) {
+                const c = dom.libraryContainer, map = runtime._libCopy;
+                if (!c || !map) return;
+                const groups = Array.from(c.querySelectorAll('.bbgl-lib-group[data-lib-copy]'));
+                const parts = groups.map(g => map[g.getAttribute('data-lib-copy')]).filter(Boolean);
+                if (!parts.length) return;
+                const head = parts[0].slice(0, parts[0].indexOf('\n') + 1);
+                txt = head + parts.map(p => p.slice(head.length)).join('\n\n');
+                flash = groups.flatMap(g => [g, ...(g.getAttribute('data-lib-flash') || '').split(' ').filter(Boolean).map(k => c.querySelector(`[data-lib-copy="${k}"]`))]).filter(Boolean);
+            } else if (dom.topPanel.classList.contains('viewing-ledger-stats')) {
+                const out = achPageCopyText(document.getElementById('bbgl-ledger-stats') || dom.topPanel);
+                if (!out) return;
+                txt = out.txt;
+                flash = out.flashEl;
+            } else {
+                const cs = runtime.currentStats;
+                if (!cs) return;
+                txt = buildSessionText(cs.sl, cs.s, ['str', 'def', 'spd', 'dex']);
+                flash = dom.ledgerView ? Array.from(dom.ledgerView.querySelectorAll('.stat-column')) : [];
+            }
             navigator.clipboard.writeText(txt).then(() => {
-                const cols = dom.ledgerView ? Array.from(dom.ledgerView.querySelectorAll('.stat-column')) : [];
-                if (cols.length) flashCopied(cols);
+                if (flash.length) flashCopied(flash);
                 const oH = cpb.innerHTML, oC = cpb.style.color;
                 cpb.innerHTML = ICONS.CHECK;
                 cpb.style.color = '#69f0ae';
@@ -2357,6 +2380,7 @@
         });
         calendarState.selectedLabel = Formatter.dateLogical();
         if (typeof window.initDevTools === 'function') Perf.wrap('init:devTools', window.initDevTools);
+        startMessageChecks();
         if (!runtime.demoMode) {
             startBackgroundSync();
         }
@@ -2540,9 +2564,9 @@
                 // tooltip here would build markup that's immediately discarded.
                 const h = TooltipController.hasHtml(t),
                     txt = t.getAttribute('data-tooltip');
-                if (h && t.classList.contains('bbgl-setting-row')) {
-                    // Settings rows: a tap on the label or empty space toggles the tooltip; a tap on
-                    // the control just works the control.
+                if (h && (t.classList.contains('bbgl-setting-row') || t.classList.contains('bbgl-bestgym-tip'))) {
+                    // Settings rows and the gym page's BB Best Gym label: a tap on the label or empty
+                    // space toggles the tooltip; a tap on the control just works the control.
                     if (TooltipController.currentTarget === t || e.target.closest('.bbgl-switch, .bbgl-seg, select, input, button')) TooltipController.hide();
                     else TooltipController.showFor(t);
                 } else if (h) {

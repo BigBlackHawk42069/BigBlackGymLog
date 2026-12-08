@@ -479,6 +479,10 @@
             handleBackfillMessage(event.data);
             return;
         }
+        if (event.data && typeof event.data.type === 'string' && event.data.type.startsWith('msg:')) {
+            refreshMessageUI();
+            return;
+        }
         if (runtime.demoMode) return;
         if (_xtabSyncTimer) clearTimeout(_xtabSyncTimer);
         _xtabSyncTimer = setTimeout(async () => {
@@ -1537,5 +1541,123 @@
         }, BACKFILL.LEASE_STALE_MS);
         refreshBackfillUI();
         maybeStartBackfill();
+    }
+
+    /* ─── Messages from the Dev ─────────────────────────────────────────────
+       Twice a day (00:00 and 12:00 Torn time) the script downloads one small file,
+       messages.json, from this project's own GitHub repository. It lists the developer's
+       messages; a message's text is downloaded only when you open the Messages window.
+       These downloads send nothing about you: no API key, no Torn data, no log data. Like
+       any web request, GitHub can see your IP address. What has been downloaded, and which
+       message you last read, is kept in this browser's localStorage only. */
+
+    function loadMessageState() {
+        let st = null;
+        try { st = JSON.parse(localStorage.getItem(KEYS.MESSAGES) || 'null'); } catch (e) { /* rebuilt below */ }
+        if (st && typeof st === 'object' && st.firstSeen) return st;
+        const now = Date.now();
+        st = {
+            firstSeen: now,
+            // First slot at least FIRST_WAIT_MS away, so new installs see only the built-in welcome at first.
+            nextCheck: Math.ceil((now + MESSAGES.FIRST_WAIT_MS) / MESSAGES.SLOT_MS) * MESSAGES.SLOT_MS,
+            etag: null,
+            manifest: null,
+            seenTs: 0
+        };
+        saveMessageState(st);
+        return st;
+    }
+
+    function saveMessageState(st) {
+        try { localStorage.setItem(KEYS.MESSAGES, JSON.stringify(st)); } catch (e) { Log.warn('Messages state save failed', e); }
+    }
+
+    function messagesBase() {
+        return (runtime._devDocsBase || BASE_DOCS_URL) + MESSAGES.DIR;
+    }
+
+    // Resolves to { status: 'unchanged' } on a 304, or { status: 'ok', etag, data }.
+    function fetchMessageManifest(etag) {
+        return new Promise((resolve, reject) => {
+            const headers = {};
+            if (etag) headers['If-None-Match'] = etag;
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: messagesBase() + MESSAGES.MANIFEST + (runtime._devDocsBase ? '?_=' + Date.now() : ''),
+                headers,
+                timeout: 15000,
+                onload(res) {
+                    if (res.status === 304) return resolve({ status: 'unchanged' });
+                    if (res.status < 200 || res.status >= 300) return reject(new Error(`Messages fetch failed: ${res.status}`));
+                    let data;
+                    try { data = JSON.parse(res.responseText); } catch (e) { return reject(new Error('Messages manifest is not valid JSON')); }
+                    const m = /^etag:\s*(.+)$/im.exec(res.responseHeaders || '');
+                    resolve({ status: 'ok', etag: m ? m[1].trim() : null, data });
+                },
+                onerror() { reject(new Error('Messages fetch network error')); },
+                ontimeout() { reject(new Error('Messages fetch timed out')); }
+            });
+        });
+    }
+
+    let _msgTimer = null;
+    let _msgChecking = false;
+
+    // force skips the schedule (dev builds, the dev widget's Check now). One tab fetches per slot:
+    // the Web Lock, then a re-read of the saved state in case another tab just did it.
+    async function checkMessages(force = false) {
+        if (_msgChecking) return;
+        if (!force && Date.now() < loadMessageState().nextCheck) return scheduleMessageCheck();
+        _msgChecking = true;
+        const run = async () => {
+            const st = loadMessageState();
+            const now = Date.now();
+            if (!force && now < st.nextCheck) return;
+            const nextSlot = Math.floor(now / MESSAGES.SLOT_MS) * MESSAGES.SLOT_MS + MESSAGES.SLOT_MS;
+            try {
+                const r = await fetchMessageManifest(st.manifest ? st.etag : null);
+                if (r.status === 'ok') {
+                    st.manifest = r.data && typeof r.data === 'object' ? r.data : null;
+                    st.etag = r.etag;
+                }
+                st.nextCheck = nextSlot;
+                st.lastCheck = now;
+            } catch (e) {
+                Log.warn('Messages check failed', e);
+                st.nextCheck = Math.min(now + MESSAGES.RETRY_MS, nextSlot);
+            }
+            saveMessageState(st);
+            _syncChannel.postMessage({ type: 'msg:update', from: _TAB_ID });
+            refreshMessageUI();
+        };
+        try {
+            const locks = getWebLocks();
+            if (locks) await locks.request('bbgl-messages', { ifAvailable: true }, lock => lock ? run() : null);
+            else await run();
+        } catch (e) {
+            Log.warn('Messages check failed', e);
+        } finally {
+            _msgChecking = false;
+            scheduleMessageCheck();
+        }
+    }
+
+    function scheduleMessageCheck() {
+        clearTimeout(_msgTimer);
+        const wait = loadMessageState().nextCheck - Date.now();
+        // A tab open across a slot waits a random few minutes past it; past due checks run now.
+        const delay = wait > 0 ? wait + Math.floor(Math.random() * MESSAGES.JITTER_MS) : 0;
+        _msgTimer = setTimeout(() => checkMessages(), Math.min(delay, 2147483647));
+    }
+
+    // Called once from init().
+    function startMessageChecks() {
+        loadMessageState();
+        refreshMessageUI();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') checkMessages();
+        });
+        // Dev builds read DevBranch and check on every page load.
+        checkMessages(!!runtime._devDocsBase);
     }
 

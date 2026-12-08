@@ -1360,15 +1360,15 @@
                                 dl = cr - str,
                                 sg = dl >= 0 ? '+' : '',
                                 pc = str > 0 ? (dl / str) * 100 : 0,
-                                crStr = Math.abs(cr) > 99 ? cr.toLocaleString(undefined, { maximumFractionDigits: 0 }) : cr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                                dlStr = Math.abs(dl) > 99 ? Math.round(dl).toLocaleString() : dl.toFixed(2);
-                            body = `<div class="tt-row"><span class="tt-label">Rate</span> <span class="tt-total">${crStr}</span></div><div class="tt-row"><span class="tt-label">Growth</span> <span style="color:${dl >= 0 ? CONSTANTS.COLORS.GAINS : '#ff5252'}; font-weight:bold;">${sg}${dlStr} <span style="font-size:10px; opacity:0.8;">(${sg}${pc.toFixed(1)}%)</span></span></div>`;
-                        } else if (graphState.mode === 'gains') body = `<div class="tt-row"><span class="tt-label">Gained</span> <span class="tt-val">+${Formatter.dual(p.y)}</span></div>`;
+                                crStr = Formatter.num(cr, 'mid'),
+                                dlStr = Formatter.num(dl, 'mid');
+                            body = `<div class="tt-row tt-row-top"><span class="tt-stack"><span class="tt-label">Rate</span><i class="tt-sub">(Gains/150E)</i></span><span class="tt-total">${crStr}</span></div><div class="tt-row tt-row-top"><span class="tt-label">Growth</span><span class="tt-stack tt-stack-r" style="color:${dl >= 0 ? CONSTANTS.COLORS.GAINS : '#ff5252'}; font-weight:bold;"><span>${sg}${dlStr}</span><span class="tt-sub-pct">(${sg}${Formatter.pct(pc)}%)</span></span></div>`;
+                        } else if (graphState.mode === 'gains') body = `<div class="tt-row"><span class="tt-label">Gained</span> <span class="tt-val">+${Formatter.num(p.y, 'mid')}</span></div>`;
                         else {
                             const cv = p.y,
                                 gv = (vt === 'YEAR' && i === 0) ? 0 : cv - prevVal,
                                 gs = gv >= 0 ? '+' : '';
-                            body = `<div class="tt-row"><span class="tt-label">Total</span> <span class="tt-total">${Formatter.number(cv)}</span></div><div class="tt-row"><span class="tt-label">Gains</span> <span class="tt-val">${gs}${Formatter.number(gv)}</span></div>`;
+                            body = `<div class="tt-row"><span class="tt-label">Total</span> <span class="tt-total">${Formatter.num(cv, 'mid')}</span></div><div class="tt-row"><span class="tt-label">Gains</span> <span class="tt-val">${gs}${Formatter.num(gv, 'mid')}</span></div>`;
                         }
                         grp.setAttribute("data-tooltip-html", `<div class="tt-header" style="border:none; margin-bottom:0; padding-bottom:0;">${tl}</div><div style="text-align:center; font-weight:bold; font-size:10px; color:${col}; margin-bottom:4px; letter-spacing:1px;">${stt}</div><div style="border-bottom:1px solid rgba(255,255,240,0.15); margin-bottom:5px;"></div>${body}`);
                         g.appendChild(grp);

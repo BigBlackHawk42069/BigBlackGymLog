@@ -438,56 +438,70 @@
         // Each copyable element carries data-lib-copy, a key into runtime._libCopy; headers also
         // list the rows to flash. Text follows the achievements copies: header, blank line, then
         // "Name:" with its details indented beneath.
-        const LIB_H = '👑BBGL Library';
+        const LIB_H = '👑Big Black Gym Log Library';
         const copyMap = {};
         runtime._libCopy = copyMap;
-        const COPY_STAT = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity' };
-        const COPY_ABBR = { str: 'Str', def: 'Def', spd: 'Spd', dex: 'Dex' };
         const nowTs = Math.floor(Date.now() / 1000);
         const fmtDay = ts => Formatter.datePretty(Formatter.dateLogical(ts * 1000));
-        const copyBlock = (name, desc, meta, d) => {
-            const lines = [name + ':', '  ' + desc];
-            if (d.state === 'reading') {
-                // A readPeriod book mid-read: nothing has paid out yet.
-                lines.push('  Started: ' + (d.start != null ? fmtDay(d.start) : 'Before log'));
-                lines.push('  Status: In progress');
-            } else if (meta.readPeriod) {
-                if (d.end != null) lines.push('  Finished: ' + fmtDay(d.end));
-                if (meta.training === 'stat') lines.push('  ' + COPY_STAT[meta.stat] + ': +' + Formatter.number(d.gain || 0));
+        const GROUP_TITLE = { stat: 'Instant Gains', gym: 'Gym Boosters', energy: 'Energy Boosters', happy: 'Happy Boosters' };
+        const groupOf = meta => GROUP_TITLE[meta.training] || (meta.readPeriod ? 'One-Time Perks' : '31-Day Buffs');
+        const libWrap = (title, body) => LIB_H + '\n— ' + title + ' —\n\n' + body;
+        // Books with no stats copy as one checklist line.
+        const checkLine = (id, name) => {
+            const d = info(id);
+            const mark = d.state === 'unread' ? '❌' : inProgress(BOOK_META[id], d) ? '⏳' : '✅';
+            return mark + ' ' + name;
+        };
+        // `sub`: the book Memories And Mammaries repeated, shown under its title.
+        const copyBlock = (name, meta, d, sub) => {
+            if (d.state === 'unread') return '❌ ' + name;
+            const head = name + ':' + (sub ? '\n🔁 Repeated ' + sub : '');
+            if (d.state === 'reading') return head + '\nStarted ' + (d.start != null ? fmtDay(d.start) : 'before log') + ' · In progress';
+            let when = '', rows = [];
+            if (meta.readPeriod) {
+                if (d.end != null) when = 'Finished ' + fmtDay(d.end);
+                if (meta.training === 'stat') rows = [[meta.stat, '+' + Formatter.number(d.gain || 0)]];
             } else {
                 const from = d.start != null ? fmtDay(d.start) : 'Before log';
                 const to = d.end == null || d.end > nowTs ? 'Current' : fmtDay(d.end);
-                if (d.start != null || d.end != null) lines.push('  ' + from + ' – ' + to);
+                if (d.start != null || d.end != null) when = from + ' – ' + to;
                 const stats = d.stats || {};
                 // Gym-gains books follow each gain with the book's share of it.
                 const fromBook = k => d.extra ? ' (+' + Formatter.number((d.extra[k]) || 0) + ' from book)' : '';
-                if (meta.training === 'gym' && meta.stat) {
-                    lines.push('  ' + COPY_STAT[meta.stat] + ': +' + Formatter.number(stats[meta.stat] || 0) + fromBook(meta.stat));
-                } else if (meta.training) {
-                    ['str', 'def', 'spd', 'dex'].filter(k => stats[k] != null).forEach(k => lines.push('  ' + COPY_ABBR[k] + ': +' + Formatter.number(stats[k]) + fromBook(k)));
-                    lines.push('  Total: +' + Formatter.number(stats.tot || 0) + fromBook('tot'));
+                if (meta.training === 'gym' && meta.stat) rows = [[meta.stat, '+' + Formatter.number(stats[meta.stat] || 0) + fromBook(meta.stat)]];
+                else if (meta.training) {
+                    rows = ['str', 'def', 'spd', 'dex'].filter(k => stats[k] != null).map(k => [k, '+' + Formatter.number(stats[k]) + fromBook(k)]);
+                    rows.push(['total', '+' + Formatter.number(stats.tot || 0) + fromBook('tot')]);
                 }
             }
-            return lines.join('\n');
+            return head + (when ? '\n' + when : '') + (rows.length ? '\n' + clipStatLines(rows) : '');
         };
         // Memories And Mammaries repeating a book with no tracked data (an Other Books book) has no row of
         // its own; its checklist entry describes the book it repeated instead, and both get the gold tint.
         const memInfo = info(MEMORIES_BOOK);
         const memOther = memInfo.repeats != null && BOOK_META[memInfo.repeats] && !BOOK_META[memInfo.repeats].training ? memInfo.repeats : null;
         const bookDesc = id => id === MEMORIES_BOOK && memOther != null ? 'Repeated ' + BOOK_META[memOther].name : (BOOK_META[id].short || BOOK_META[id].effect);
-        const bookBlock = id => copyBlock(BOOK_META[id].name, bookDesc(id), BOOK_META[id], info(id));
-        const isCopyable = id => info(id).state !== 'unread';
-        // Returns the attributes for a row: registered in the copy map once the book has been used.
+        const isStatBook = id => BOOK_META[id].training && BOOK_META[id].training !== 'repeat';
+        const bookBlock = id => isStatBook(id) ? copyBlock(BOOK_META[id].name, BOOK_META[id], info(id))
+            : checkLine(id, BOOK_META[id].name) + (id === MEMORIES_BOOK && memOther != null ? '\n  🔁 Repeated ' + BOOK_META[memOther].name : '');
+        // Unread stat books can't be clicked; checklist books always can (they copy as ❌).
+        const isCopyable = id => !isStatBook(id) || info(id).state !== 'unread';
         const rowCopyAttrs = id => {
             if (!isCopyable(id)) return '';
-            copyMap['b' + id] = LIB_H + '\n\n' + bookBlock(id);
+            copyMap['b' + id] = libWrap(groupOf(BOOK_META[id]), bookBlock(id));
             return ` data-lib-copy="b${id}"`;
         };
-        const headerCopyAttrs = (key, title, ids) => {
-            const readIds = ids.filter(isCopyable);
-            if (!readIds.length) return '';
-            copyMap[key] = LIB_H + '\n\n— ' + title + ' —\n' + readIds.map(bookBlock).join('\n\n');
-            return ` data-lib-copy="${key}" data-lib-flash="${readIds.map(id => 'b' + id).join(' ')}" data-tooltip="Click any read book or this title to copy its data to your clipboard."`;
+        // Groups copy every book, unread ones as ❌; `extra` is a Memories row: [key, block].
+        const headerCopyAttrs = (key, title, ids, extra) => {
+            const blocks = ids.map(bookBlock);
+            const flash = ids.filter(isCopyable).map(id => 'b' + id);
+            if (extra) {
+                blocks.push(extra[1]);
+                flash.push(extra[0]);
+            }
+            const stat = ids.some(isStatBook);
+            copyMap[key] = libWrap(title, blocks.join(stat ? '\n\n' : '\n'));
+            return ` data-lib-copy="${key}" data-lib-flash="${flash.join(' ')}" data-tooltip="Click any book or this title to copy its data to your clipboard."`;
         };
         if (!runtime._libCopyWired) {
             runtime._libCopyWired = true;
@@ -497,7 +511,8 @@
                 const txt = runtime._libCopy[el.getAttribute('data-lib-copy')];
                 if (!txt) return;
                 const flashKeys = (el.getAttribute('data-lib-flash') || '').split(' ').filter(Boolean);
-                const targets = flashKeys.length ? flashKeys.map(k => c.querySelector(`[data-lib-copy="${k}"]`)).filter(Boolean) : [el];
+                // A group title flashes on its spine along with its books.
+                const targets = flashKeys.length ? [el, ...flashKeys.map(k => c.querySelector(`[data-lib-copy="${k}"]`)).filter(Boolean)] : [el];
                 navigator.clipboard.writeText(txt).then(() => flashCopied(targets.length ? targets : el));
             });
         }
@@ -524,15 +539,15 @@
         ];
         const STAT_NAME = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity', tot: 'Total' };
         const STAT_ABBR = { str: 'Str', def: 'Def', spd: 'Spd', dex: 'Dex', tot: 'Tot' };
-        // One number with its stat label beside it. Both formats are emitted and CSS picks one: full
-        // number and label, or abbreviated (compact, or a multi-cell group that didn't fit).
-        // `extra` (gym-gains books): the book's share of `gain`, shown in parentheses beneath the cell.
+        // One number with its stat label beside it. Both label formats are emitted and CSS picks one:
+        // full, or abbreviated (compact, or a multi-cell group that didn't fit). The numbers follow the
+        // page's number step (fitLibraryCells). `extra` (gym-gains books): the book's share of `gain`,
+        // shown in parentheses beneath the cell.
         const cell = (key, gain, extra) => {
-            const full = gain == null ? '—' : '+' + Formatter.number(gain);
-            const abbr = gain == null ? '—' : '+' + Formatter.achAbbr(gain, ACH_FMT.gains);
+            const val = gain == null ? '—' : numHTML(gain, 'mid', '+');
             const extraHTML = gain != null && extra != null ?
-                `<span class="bbgl-lib-extra"><span class="x-full">(+${Formatter.number(extra)}<span class="x-word"> from book</span>)</span><span class="x-abbr">(+${Formatter.achAbbr(extra, ACH_FMT.gains)})</span></span>` : '';
-            return `<div class="bbgl-lib-cell s-${key}"><span class="bbgl-lib-val v-full">${full}</span><span class="bbgl-lib-val v-abbr">${abbr}</span><span class="bbgl-lib-stat l-full">${STAT_NAME[key]}</span><span class="bbgl-lib-stat l-abbr">${STAT_ABBR[key]}</span>${extraHTML}</div>`;
+                `<span class="bbgl-lib-extra">(${numHTML(extra, 'mid', '+')}<span class="x-word"> from book</span>)</span>` : '';
+            return `<div class="bbgl-lib-cell s-${key}"><span class="bbgl-lib-val">${val}</span><span class="bbgl-lib-stat l-full">${STAT_NAME[key]}</span><span class="bbgl-lib-stat l-abbr">${STAT_ABBR[key]}</span>${extraHTML}</div>`;
         };
         // The book's data, from computeBookData(). Stat books: the jump in their stat at payout.
         // Single-stat gym books: the extra gains on their stat. Get Hard Or Go Home, energy and happy
@@ -647,13 +662,15 @@
         // its data, its date style, its read state and marker, and its copy text. A repeated readPeriod
         // book (a stat book) is still "being read" until Memories' period ends, when it pays out.
         let memHTML = '',
-            memType = null;
+            memType = null,
+            memBlock = '';
         if (memRow && GROUPS.some(([type]) => type === BOOK_META[memRow.repeats].training)) {
             const mem = BOOK_META[MEMORIES_BOOK],
                 rep = BOOK_META[memRow.repeats];
             const memD = Object.assign({}, memRow, { state: rep.readPeriod && memRow.end > nowTs ? 'reading' : 'read' });
             const memMark = inProgress(rep, memD) ? PROGRESS_MARK : READ_MARK;
-            copyMap.bMem = LIB_H + '\n\n' + copyBlock(mem.name, 'Repeated ' + rep.name, rep, memD);
+            memBlock = copyBlock(mem.name, rep, memD, rep.name);
+            copyMap.bMem = libWrap(groupOf(rep), memBlock);
             memHTML = bookHTML(` is-${memD.state} is-repeat`, MEMORIES_BOOK, ' data-lib-copy="bMem"', rep.training, achEsc(mem.name), memMark, 'Repeated ' + achEsc(rep.name), dataCell(rep, memD), dateHTML(rep, memD));
             memType = rep.training;
         }
@@ -673,7 +690,7 @@
                 lastRowFrom = (pairRows - 1) * 2,
                 mem = memType === type ? memHTML : '';
             const pairs = paired.length ? `<div class="bbgl-lib-pairs" style="--bbgl-lib-pair-rows:${pairRows}">${paired.map((id, i) => row(id, i >= lastRowFrom ? ' is-last-row' : '')).join('')}</div>` : '';
-            return `<div class="bbgl-lib-section" style="--bbgl-lib-panel-rows:${pairRows + single.length + (mem ? 1 : 0)}"><div class="bbgl-lib-group" data-type="${type}"${headerCopyAttrs('g' + type, label, ids)}><span class="bbgl-lib-group-label">${label}</span></div><div class="bbgl-lib-panel">${pairs}${single.map(id => row(id)).join('')}${mem}</div></div>`;
+            return `<div class="bbgl-lib-section" style="--bbgl-lib-panel-rows:${pairRows + single.length + (mem ? 1 : 0)}"><div class="bbgl-lib-group" data-type="${type}"${headerCopyAttrs('g' + type, label, ids, mem ? ['bMem', memBlock] : null)}><span class="bbgl-lib-group-label">${label}</span></div><div class="bbgl-lib-panel">${pairs}${single.map(id => row(id)).join('')}${mem}</div></div>`;
         }).join('');
         c.innerHTML = `<div class="bbgl-lib-list">${html}</div>`;
         scheduleFitLibraryCells();
@@ -760,10 +777,13 @@
             g.classList.remove('is-tight');
             g.classList.add('is-measure');
         });
-        groups.map(g => {
+        const over = g => {
             const box = g.closest('.bbgl-lib-data');
             return !!box && g.scrollWidth + 8 > box.clientWidth;
-        }).forEach((tight, i) => {
+        };
+        if (dom.panel && dom.panel.classList.contains('bbgl-compact')) setNumStep(c, 'tight');
+        else fitNumStep(c, 'mid', () => !groups.some(over) && numsFit(c));
+        groups.map(over).forEach((tight, i) => {
             if (tight) groups[i].classList.add('is-tight');
             groups[i].classList.remove('is-measure');
         });
@@ -782,7 +802,16 @@
         VGAP: [8, 15],
         PAD: 3,
         PAD_MAX: 9,
-        PAD_MAX_PAGE: 12
+        PAD_MAX_PAGE: 12,
+        // Extra room page 0 keeps beside its widest figure in expanded, so it steps down a little early.
+        MAIN_SLACK: 6,
+        // Extra room the numbers keep in expanded before the page drops a number step.
+        NUM_SLACK: 8,
+        LABEL_EARLY: 8,
+        // Stat pages: the least gap between a grid section's title and its first stat label before
+        // the title shrinks, and how far it may shrink.
+        TITLE_GAP: 8,
+        TITLE_MIN: .7
     };
 
     function scheduleLedgerFit() {
@@ -796,6 +825,55 @@
             runtime._ledgerFitRaf = null;
             Perf.wrap('fitLedgerExpanded', fitLedgerExpanded);
         });
+    }
+
+    // One step for every number under root: if any reaches the step's start, they all abbreviate.
+    function setNumStep(root, step) {
+        if (!root) return;
+        const els = root.querySelectorAll('.bbgl-num');
+        const start = NUM_STEPS[step];
+        let force = false;
+        for (const el of els) {
+            if (Math.abs(+el.dataset.n) >= start) { force = true; break; }
+        }
+        for (const el of els) {
+            const t = (el.dataset.s || '') + Formatter.num(+el.dataset.n, step, +el.dataset.d || 0, force);
+            if (el.textContent !== t) el.textContent = t;
+        }
+        root.dataset.numAbbr = force ? '1' : '';
+    }
+
+    // Every number inside its own cell. Cells centre their content and let it overflow both
+    // sides, which a container's scrollWidth misses, so each number's box is checked directly.
+    // Layout offsets, not client rects: the page-switch blink starts the new page at scale(0),
+    // which collapses every rect and would make anything "fit".
+    const NUM_CELL = '.bbgl-ach-stat-cell, .bbgl-ach-hh-cell, .ach-v-wrap, .bbgl-lib-cell, .l-top, .l-bot';
+    function layoutLeft(el) {
+        let x = 0;
+        for (let e = el; e; e = e.offsetParent) x += e.offsetLeft;
+        return x;
+    }
+    // slack: room each number keeps in total (half on each side) before it counts as clipped.
+    function numsFit(root, slack = 0) {
+        if (!root || !root.clientWidth) return true;
+        const rl = layoutLeft(root), rr = rl + root.clientWidth, h = slack / 2;
+        for (const el of root.querySelectorAll('.bbgl-num')) {
+            if (!el.offsetWidth) continue;
+            const cell = el.parentElement.closest(NUM_CELL) || el.parentElement;
+            const cl = layoutLeft(cell), l = layoutLeft(el);
+            if (l - h < Math.max(cl, rl) - .5 || l + el.offsetWidth + h > Math.min(cl + cell.offsetWidth, rr) + .5) return false;
+        }
+        return true;
+    }
+
+    // Tries start, then each smaller step, keeping the first where fits() holds (tight if none).
+    function fitNumStep(root, start, fits) {
+        const steps = NUM_STEP_ORDER.slice(NUM_STEP_ORDER.indexOf(start));
+        for (const s of steps) {
+            setNumStep(root, s);
+            if (s === 'tight' || fits()) return s;
+        }
+        return 'tight';
     }
 
     // Largest value in [lo, hi] for which ok(v) holds, assuming ok is monotone (true below some
@@ -814,22 +892,37 @@
     // Main Ledger page, every mode: CSS cuts the box into four equal cells with the content centred.
     // In expanded the text scales down if the widest figure can't keep -pad either side in its cell.
     // Element widths are their text's own width (centred flex items, nowrap), whatever the cell width.
-    function fitLedgerMain(lv, exp) {
+    function fitLedgerMain(lv, exp, page) {
         if (!lv) return;
         lv.style.removeProperty('--bbgl-lv-col');
-        if (!exp || !lv.clientWidth) return;
+        lv.classList.remove('bbgl-lv-short');
+        if (!exp && !page) {
+            setNumStep(lv, 'tight');
+            setNumStep(dom.summaryLabel, 'tight');
+            return;
+        }
+        if (!lv.clientWidth) return;
         const cs = getComputedStyle(lv);
         const room = lv.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         const pad = parseFloat(getComputedStyle(dom.topPanel).getPropertyValue('--bbgl-rail-pad')) || 6;
-        const cap = Math.max(0, room / 4 - 2 * pad);
+        const cap = Math.max(0, room / 4 - 2 * pad - (exp ? LEDGER_FIT.MAIN_SLACK : 0));
         const els = Array.from(lv.querySelectorAll('.l-top, .l-bot'));
         const cols = Array.from(lv.querySelectorAll('.stat-column'));
         const widest = () => els.reduce((m, el) => Math.max(m, el.offsetWidth, el.scrollWidth), 0);
-        const fits = (k) => {
-            lv.style.setProperty('--bbgl-fit-k', k);
-            return widest() <= cap + .5 && cols.every(c => c.scrollHeight <= c.clientHeight + 1);
+        const fits = (k, slack = 0) => {
+            if (exp) lv.style.setProperty('--bbgl-fit-k', k);
+            return widest() <= cap - slack + .5 && cols.every(c => c.scrollHeight <= c.clientHeight + 1);
         };
-        fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
+        // The stat names go short (as in compact) whenever the page's numbers abbreviate, and a
+        // little before: once the full names leave less than LABEL_EARLY of room.
+        const step = fitNumStep(lv, page ? 'full' : 'wide', () => {
+            lv.classList.remove('bbgl-lv-short');
+            if (exp) lv.style.setProperty('--bbgl-fit-k', 1);
+            if (lv.dataset.numAbbr === '1' || widest() > cap - LEDGER_FIT.LABEL_EARLY + .5) lv.classList.add('bbgl-lv-short');
+            return fits(1, exp ? LEDGER_FIT.NUM_SLACK : 0);
+        });
+        setNumStep(dom.summaryLabel, step);
+        if (exp) fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
     }
 
     function fitLedgerExpanded() {
@@ -847,9 +940,10 @@
             ac.classList.remove('bbgl-fit-2col');
         }
         if (main) {
-            fitLedgerMain(lv, exp);
+            fitLedgerMain(lv, exp, page);
             return;
         }
+        if (ac && !exp && !page) setNumStep(ac, 'tight');
         if (!on) return;
         if (!ac || !ac.clientWidth) return;
         const set = (k, g, pad) => {
@@ -880,6 +974,7 @@
             return { k: fitSearch(kMin, 1, k => ok(k, 0, LEDGER_FIT.PAD), 6), g: 0 };
         };
         ac.classList.remove('bbgl-fit-2col');
+        fitNumStep(ac, 'mid', () => { set(1, 1, LEDGER_FIT.PAD); return wide() && numsFit(ac, exp ? LEDGER_FIT.NUM_SLACK : 0); });
         let best = solve();
         if (best.k < 1 && ac.querySelector('.bbgl-ach-cols:not([style*="grid-template-columns"])')) {
             ac.classList.add('bbgl-fit-2col');
@@ -889,6 +984,26 @@
         }
         const pad = fitSearch(LEDGER_FIT.PAD, page ? LEDGER_FIT.PAD_MAX_PAGE : LEDGER_FIT.PAD_MAX, v => ok(best.k, best.g, v), 5);
         set(best.k, best.g, pad);
+        fitSectionTitles(ac);
+    }
+
+    // A grid section's title runs nowrap into the stat columns. Once it comes within TITLE_GAP of
+    // the first stat label, the labels switch to their short names; only if it is still that close
+    // does the title's type shrink, just enough to keep the gap.
+    function fitSectionTitles(root) {
+        const gapOf = x => layoutLeft(x.label) - (layoutLeft(x.title) + x.title.offsetWidth);
+        root.querySelectorAll('.bbgl-ach-grid-header').forEach(h => {
+            const x = { title: h.querySelector('.bbgl-ach-section-title'), label: h.querySelector('.ach-stat-header-txt') };
+            if (!x.title || !x.label) return;
+            h.classList.remove('is-short-labels');
+            x.title.style.fontSize = '';
+            if (!x.title.offsetWidth || gapOf(x) >= LEDGER_FIT.TITLE_GAP) return;
+            h.classList.add('is-short-labels');
+            const gap = gapOf(x), w = x.title.offsetWidth;
+            if (gap >= LEDGER_FIT.TITLE_GAP) return;
+            const k = Math.max(LEDGER_FIT.TITLE_MIN, (w + gap - LEDGER_FIT.TITLE_GAP) / w);
+            x.title.style.fontSize = (parseFloat(getComputedStyle(x.title).fontSize) * k).toFixed(2) + 'px';
+        });
     }
 
     function renderPanelContent() {
@@ -2973,6 +3088,7 @@
 
     function renderLevelBar(bar, expVal) {
         const { atrophy, level, expInLevel, expToNext } = calculateLevelProgress(expVal);
+        prefetchLevelDocs(level);
         const pct = expToNext > 0 ? Math.min(100, (expInLevel / expToNext) * 100) : (level >= 100 ? 100 : 0);
         setLevelBarNumber(bar, level);
         bar.fill.style.width = ((pct / 100) * 90).toFixed(2) + '%';
@@ -3100,6 +3216,7 @@
 
                     await new Promise(r => setTimeout(r, 200));
                     bars.forEach(b => { setLevelBarNumber(b, nextLevel); });
+                    prefetchLevelDocs(nextLevel);
                     runtime._rankDisplayExp = runtime._lastLevelExp + expNeededToFill;
                     refreshRankDisplays();
                     const bandIdx = levelBandIndex(nextLevel);
@@ -3328,9 +3445,39 @@
     }
 
     // ── Modal ──
+    // The atrophy and Fully Bricked modal copy lives in UserDocs/levels/. All three docs are fetched
+    // once the player reaches Lv 99, kept in localStorage so the modal opens at once (and offline)
+    // when the tier ends, and refetched at most once a day after that so edited copy reaches them.
+    // REWARD_KINDS' body is the fallback if they never arrived.
+    const LEVEL_DOCS = ['atrophy-1', 'atrophy-2', 'completion'];
+    const LEVEL_DOCS_REFRESH_MS = 24 * 60 * 60 * 1000;
+    function loadLevelDocs() {
+        try { return JSON.parse(localStorage.getItem(KEYS.LEVEL_DOCS)) || {}; } catch (e) { return {}; }
+    }
+    function prefetchLevelDocs(level) {
+        if (level < 99 || runtime._levelDocsFetching) return;
+        const store = loadLevelDocs();
+        const docs = store.docs || {};
+        const stale = !(Date.now() - (store.at || 0) < LEVEL_DOCS_REFRESH_MS);
+        const want = stale ? LEVEL_DOCS : LEVEL_DOCS.filter(n => !docs[n]);
+        if (!want.length) return;
+        runtime._levelDocsFetching = true;
+        Promise.allSettled(want.map(n => {
+            delete docCache['levels/' + n];
+            return fetchDoc('levels/' + n).then(html => { docs[n] = html; });
+        })).then(results => {
+            const ok = results.every(r => r.status === 'fulfilled');
+            try { localStorage.setItem(KEYS.LEVEL_DOCS, JSON.stringify({ docs, at: ok ? Date.now() : (store.at || 0) })); } catch (e) {}
+        }).finally(() => { runtime._levelDocsFetching = false; });
+    }
+    function levelDocFor(evt) {
+        const name = evt.kind === 'bricked' ? 'completion' : evt.kind === 'atrophy' ? 'atrophy-' + evt.to : null;
+        return name ? (loadLevelDocs().docs || {})[name] || null : null;
+    }
+
     function buildRewardModalHTML(evt) {
         const kind = REWARD_KINDS[evt.kind];
-        const body = `<div class="bbgl-reward-body">${kind.body(evt)}</div>`;
+        const body = `<div class="bbgl-reward-body">${levelDocFor(evt) || kind.body(evt)}</div>`;
         return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${buildSection(kind.title, body, 'margin-bottom:8px;')}</div></div>`;
     }
 
@@ -3460,6 +3607,9 @@
         celebrate();
     }
 
+    // The toolbar's clipboard in the label's own colour, beside each Ledger stat label.
+    const COPY_GLYPH = ICONS.CLIPBOARD.replace(ASSETS.GRADIENT, '').replace('url(#bbgl_silver_grad)', 'currentColor');
+
     function renderStats(sl, rawLbl) {
         const c = dom.ledgerView;
         if (!c) return;
@@ -3487,7 +3637,7 @@
             dEl.innerHTML = l;
         }
         const sumEl = dom.summaryLabel;
-        if (sumEl) sumEl.innerHTML = `Total E: ${Formatter.dual(s.total.cost)} <span style="opacity:0.3; margin:0 6px">|</span> Total Gains: ${Formatter.dual(s.total.gain)}`;
+        if (sumEl) sumEl.innerHTML = `Total E: ${numHTML(s.total.cost)} <span style="opacity:0.3; margin:0 6px">|</span> Total Gains: ${numHTML(s.total.gain)}`;
         const lm = {
             'STR': 'Strength',
             'DEF': 'Defense',
@@ -3566,16 +3716,8 @@
                 ft = lm[lc] || lc;
             let rh = '',
                 rt = '';
-            const fmtR = (n) => {
-                if (!n && n !== 0) return '0';
-                const a = Math.abs(n);
-                if (a >= 1e15) return (n / 1e15).toFixed(4) + 'q';
-                if (a >= 1e12) return (n / 1e12).toFixed(4) + 't';
-                if (a >= 1e9) return (n / 1e9).toFixed(4) + 'b';
-                if (a >= 100) return Math.round(n).toLocaleString('en-US');
-                return n.toFixed(1);
-            };
-            const mkTip = (r1, r2, pct, sg) => `<div style='text-align:center;line-height:1.6'><div style='margin-bottom:0px'>Growth Rate</div><div style='font-size:0.85em;opacity:0.35;margin-bottom:3px'>(Gains/150E)</div><div>${fmtR(r1)} \u2192 ${fmtR(r2)}</div><div style='font-size:0.85em;color:#aaa'>${sg}${Math.round(pct)}%</div></div>`;
+            const fmtR = (n) => Formatter.num(n, 'mid');
+            const mkTip = (r1, r2, pct, sg) => `<div style='text-align:center;line-height:1.6'><div style='margin-bottom:0px'>Growth Rate</div><div style='font-size:0.85em;opacity:0.35;margin-bottom:3px'>(Gains/150E)</div><div>${fmtR(r1)} \u2192 ${fmtR(r2)}</div><div style='font-size:0.85em;color:#aaa'>${sg}${Formatter.pct(pct)}%</div></div>`;
             if (isP && k !== 'total') {
                 let th = `<span style="opacity:0.3">--</span>`;
                 if (userConfig.ratesEnabled && sl._dailyList.length > 0) {
@@ -3586,7 +3728,7 @@
                         del = r2 - r1,
                         sg = del >= 0 ? '+' : '',
                         pct = r1 > 0 ? ((r2 - r1) / r1) * 100 : 0;
-                    th = `<div class="rates-group" style="display:flex;flex-direction:column;align-items:center;line-height:1.1"><span>${sg}${Formatter.achAbbr(del, ACH_FMT.compact)}</span><span class="view-exp rate-pct" style="font-size:0.8em;opacity:0.7;margin-top:2px;margin-bottom:-2px;">(${sg}${Formatter.ratePct(pct)}%)</span></div>`;
+                    th = `<div class="rates-group" style="display:flex;flex-direction:column;align-items:center;line-height:1.1"><span>${sg}${fmtR(del)}</span><span class="view-exp rate-pct" style="font-size:0.8em;opacity:0.7;margin-top:2px;margin-bottom:-2px;">(${sg}${Formatter.pct(pct)}%)</span></div>`;
                     rt = mkTip(r1, r2, pct, sg);
                 }
                 rh = userConfig.ratesEnabled ? th : '';
@@ -3599,21 +3741,21 @@
                         del = r2 - r1,
                         sg = del >= 0 ? '+' : '',
                         pct = r1 > 0 ? (del / r1) * 100 : 0;
-                    rh = userConfig.ratesEnabled ? Formatter.dual(d.rate, true) : '';
+                    rh = userConfig.ratesEnabled ? fmtR(d.rate) : '';
                     rt = mkTip(r1, r2, pct, sg);
                 } else {
-                    rh = userConfig.ratesEnabled ? Formatter.dual(d.rate, true) : '';
+                    rh = userConfig.ratesEnabled ? fmtR(d.rate) : '';
                     rt = `Growth Rate (Gains / 150E)`;
                 }
             }
-            return `<div class="stat-column" data-copy-stat="${k}"><div class="col-header cell-stack"><div class="l-top c-label ${cl} bbgl-copy-label" data-tooltip="Click to copy ${ft} data" style="cursor:pointer"><span class="view-std">${lc}</span><span class="view-exp">${ft}</span></div><div class="l-bot" data-tooltip="${isP ? `Energy Used on ${ft}` : `Energy Used`}">${Formatter.dual(d.cost)} E</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-gain"><div class="l-top" data-tooltip="${ft} Gained">+${Formatter.dual(d.gain)}</div><div class="l-bot" data-tooltip="${rt}">${rh}</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-total"><div class="l-top" data-tooltip="${isCurrentPeriod ? 'Current' : 'Ending'} ${ft}">${Formatter.dual(d.end)}</div><div class="l-bot" data-tooltip="Starting ${ft}">${Formatter.dual(d.start)}</div></div></div>`;
+            return `<div class="stat-column" data-copy-stat="${k}"><div class="col-header cell-stack"><div class="l-top c-label ${cl} bbgl-copy-label" data-tooltip="Click to copy ${ft} data" style="cursor:pointer"><span class="bbgl-copy-txt"><span class="view-std">${lc}</span><span class="view-exp">${ft}</span><span class="bbgl-copy-ico" aria-hidden="true">${COPY_GLYPH}</span></span></div><div class="l-bot" data-tooltip="${isP ? `Energy Used on ${ft}` : `Energy Used`}">${numHTML(d.cost)} E</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-gain"><div class="l-top" data-tooltip="${ft} Gained">+${numHTML(d.gain)}</div><div class="l-bot" data-tooltip="${rt}">${rh}</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-total"><div class="l-top" data-tooltip="${isCurrentPeriod ? 'Current' : 'Ending'} ${ft}">${numHTML(d.end)}</div><div class="l-bot" data-tooltip="Starting ${ft}">${numHTML(d.start)}</div></div></div>`;
         };
         c.innerHTML = ` ${col('STR', 'str', 't-str')} ${col('DEF', 'def', 't-def')} ${col('SPD', 'spd', 't-spd')} ${col('DEX', 'dex', 't-dex')} `;
         scheduleLedgerFit();
     }
 
     function generateRichTooltip(sl) {
-        const f = Formatter.abbr,
+        const f = n => Formatter.num(n, 'mid'),
             fg = (n) => (n > 0 ? '+' : '') + f(n),
             s = sl.stats;
         const MOS = CONSTANTS.MONTHS_SHORT;
@@ -3638,7 +3780,7 @@
         } else {
             lbl = Formatter.datePretty(sl.label || sl.date);
         }
-        let h = `<div class="tt-header">${lbl}</div><div class="tt-energy" style="margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid #555;">Energy: ${Formatter.number(s.total.cost)}</div><div style="display:grid; grid-template-columns: 28px 1fr 1fr 1fr; column-gap:10px; row-gap:2px; font-family:'Arial', sans-serif; font-size:11px;">`;
+        let h = `<div class="tt-header">${lbl}</div><div class="tt-energy" style="margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid #555;">Energy: ${Formatter.num(s.total.cost, 'mid')}</div><div style="display:grid; grid-template-columns: 28px 1fr 1fr 1fr; column-gap:10px; row-gap:2px; font-family:'Arial', sans-serif; font-size:11px;">`;
         const hs = "color:#666; font-size:9px; text-align:right; margin-bottom:2px;";
         h += `<div style="grid-column:2; ${hs}">Start</div><div style="grid-column:3; ${hs}">Gain</div><div style="grid-column:4; ${hs}">End</div>`;
         const r = (n, c, o, t = false) => {
@@ -4604,6 +4746,181 @@
         };
     }
 
+    // ─── Messages from the Dev ──────────────────────────────────────────────
+    // Fetching and the schedule are in 05 (checkMessages). The welcome ships in the script, so a new
+    // install has it before any check; ts 1 sorts it below every manifest message and above a
+    // seenTs of 0, which is what gives a new install its dot.
+    const MAIL_GLYPH = '✉︎';
+    const WELCOME_MESSAGE = {
+        id: 'welcome',
+        title: 'Messages from the Dev',
+        ts: 1,
+        html: '<p>[Welcome message placeholder: what this section is and how messages reach it.]</p>'
+    };
+
+    const escMsgText = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    function messageScriptVersion() {
+        return (runtime.devMode && runtime._devMsgVersion) || SCRIPT_VERSION;
+    }
+
+    // Manifest entries that pass every rule, newest first, with the welcome last. Anything malformed,
+    // with an unknown audience, scheduled for later or expired is left out.
+    function getEligibleMessages(st = loadMessageState()) {
+        const out = [];
+        const man = st.manifest;
+        const ver = messageScriptVersion();
+        const firstSeen = (runtime.devMode && runtime._devMsgFirstSeen) || st.firstSeen;
+        const now = Date.now();
+        const list = man && Array.isArray(man.messages) ? man.messages : [];
+        for (const m of list) {
+            if (!m || typeof m.id !== 'string' || typeof m.file !== 'string' || !/^[\w.-]+\.html$/.test(m.file)) continue;
+            const ts = Date.parse(m.published);
+            if (!Number.isFinite(ts) || ts > now) continue;
+            if (m.audience === 'existing') { if (!(firstSeen < ts)) continue; }
+            else if (m.audience !== 'all') continue;
+            if (m.minVersion && compareVersions(ver, m.minVersion) < 0) continue;
+            if (m.maxVersion && compareVersions(ver, m.maxVersion) > 0) continue;
+            if (m.expires) {
+                const ex = Date.parse(m.expires);
+                if (!Number.isFinite(ex) || ex <= now) continue;
+            }
+            out.push({ id: m.id, title: typeof m.title === 'string' ? m.title : '', file: m.file, ts });
+        }
+        out.sort((a, b) => b.ts - a.ts);
+        out.push(WELCOME_MESSAGE);
+        return out;
+    }
+
+    function isScriptRetired(st = loadMessageState()) {
+        const below = st.manifest && st.manifest.retireBelow;
+        return typeof below === 'string' && compareVersions(messageScriptVersion(), below) < 0;
+    }
+
+    // Plain markup only: scripts, embeds, forms and styles are dropped, along with event handler
+    // attributes and javascript: links. Links open in a new tab.
+    function sanitizeMessageHTML(html) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = html;
+        tpl.content.querySelectorAll('script, style, link, meta, iframe, frame, object, embed, form, input, button, textarea, select, base, svg, math').forEach(el => el.remove());
+        tpl.content.querySelectorAll('*').forEach(el => {
+            [...el.attributes].forEach(a => {
+                const n = a.name.toLowerCase();
+                if (n.startsWith('on') || n === 'srcdoc' || ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'action') && /^\s*(javascript|data|vbscript):/i.test(a.value))) el.removeAttribute(a.name);
+            });
+            if (el.tagName === 'A') {
+                el.setAttribute('target', '_blank');
+                el.setAttribute('rel', 'noopener noreferrer');
+            }
+        });
+        return tpl.innerHTML;
+    }
+
+    function formatMessageDate(ts) {
+        const d = new Date(ts);
+        return `${CONSTANTS.MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    }
+
+    function hasUnreadMessage(st = loadMessageState()) {
+        return getEligibleMessages(st)[0].ts > (st.seenTs || 0);
+    }
+
+    // Badge, open window and retire screen, from the saved state. Runs on boot, after each check, on
+    // other tabs' msg:update and whenever the panel or page header is rebuilt.
+    function refreshMessageUI() {
+        const st = loadMessageState();
+        const unread = hasUnreadMessage(st);
+        ['bbgl-msg-btn', 'bbgl-page-msg'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('bbgl-msg-unread', unread);
+        });
+        renderRetireOverlay(isScriptRetired(st));
+        if (document.getElementById('bbgl-msg-overlay')) renderMessagesList(st);
+    }
+
+    function renderRetireOverlay(show) {
+        const existing = document.getElementById('bbgl-retire-overlay');
+        if (!show) {
+            if (existing) existing.remove();
+            return;
+        }
+        const host = document.querySelector('#bbgl-content-wrapper');
+        if (!host || existing) return;
+        let url = 'https://github.com/BigBlackHawk42069/BigBlackGymLog';
+        try { if (GM_info.script.downloadURL) url = GM_info.script.downloadURL; } catch (e) { /* repo page */ }
+        const el = document.createElement('div');
+        el.id = 'bbgl-retire-overlay';
+        el.innerHTML = `<div class="bbgl-retire-title">Update Required</div><div class="bbgl-retire-text">This version of Big Black Gym Log is no longer supported. Update the script to keep using it. Your log is kept.</div><a class="bbgl-retire-btn" href="${escMsgText(url)}" target="_blank" rel="noopener noreferrer">Update</a>`;
+        host.appendChild(el);
+    }
+
+    function buildMessageItemHTML(m) {
+        const date = m.ts > 1 ? `<span class="bbgl-msg-date">${formatMessageDate(m.ts)}</span>` : '';
+        const body = m.html ? sanitizeMessageHTML(m.html) : DOC_LOADING_HTML;
+        return `<article class="bbgl-msg-item" data-msg-id="${escMsgText(m.id)}"><div class="bbgl-msg-meta"><span class="bbgl-msg-title">${escMsgText(m.title || 'Message')}</span>${date}</div><div class="bbgl-msg-body">${body}</div></article>`;
+    }
+
+    // Rebuilds the list only when the set of messages changed, then fills in bodies as they load.
+    function renderMessagesList(st = loadMessageState()) {
+        const list = document.querySelector('#bbgl-msg-overlay .bbgl-msg-list');
+        if (!list) return;
+        const msgs = getEligibleMessages(st);
+        const key = msgs.map(m => m.id).join('|');
+        if (list.dataset.key === key) return;
+        list.dataset.key = key;
+        list.innerHTML = msgs.map(buildMessageItemHTML).join('');
+        msgs.forEach(m => {
+            if (!m.file) return;
+            fetchDoc(MESSAGES.DIR + m.file.replace(/\.html$/, '')).then(html => {
+                const body = list.querySelector(`.bbgl-msg-item[data-msg-id="${CSS.escape(m.id)}"] .bbgl-msg-body`);
+                if (body) body.innerHTML = sanitizeMessageHTML(html);
+            }).catch(() => {
+                const body = list.querySelector(`.bbgl-msg-item[data-msg-id="${CSS.escape(m.id)}"] .bbgl-msg-body`);
+                if (body) body.innerHTML = DOC_ERROR_HTML;
+            });
+        });
+    }
+
+    function markMessagesSeen() {
+        const st = loadMessageState();
+        const newest = getEligibleMessages(st)[0].ts;
+        if ((st.seenTs || 0) >= newest) return;
+        st.seenTs = newest;
+        saveMessageState(st);
+        _syncChannel.postMessage({ type: 'msg:update', from: _TAB_ID });
+    }
+
+    function closeMessages() {
+        const el = document.getElementById('bbgl-msg-overlay');
+        if (el) el.remove();
+    }
+
+    // Covers the panel below its header (the content wrapper), so the header's mail button and
+    // gear stay reachable.
+    function openMessages() {
+        const host = document.querySelector('#bbgl-content-wrapper');
+        if (!host) return;
+        closeMessages();
+        const el = document.createElement('div');
+        el.id = 'bbgl-msg-overlay';
+        el.innerHTML = `<div class="bbgl-msg-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-msg-close" title="Close">${ICONS.CLOSE}</div><div class="bbgl-msg-head">Messages from the Dev</div><div class="bbgl-msg-list"></div></div>`;
+        // Clicks stay inside: the floating panel's header and content handlers would otherwise act on them.
+        el.addEventListener('click', e => {
+            e.stopPropagation();
+            if (e.target === el || e.target.closest('#bbgl-msg-close')) closeMessages();
+        });
+        host.appendChild(el);
+        renderMessagesList();
+        markMessagesSeen();
+        refreshMessageUI();
+    }
+
+    function toggleMessages(e) {
+        if (e) e.stopPropagation();
+        if (document.getElementById('bbgl-msg-overlay')) closeMessages();
+        else openMessages();
+    }
+
     // ─── Backfill overlay and notices ────────────────────────────────────────
     // Overlay copy for the working state and the two paused states (lastError.kind). Controlled by
     // renderBackfillOverlay (10).
@@ -5373,7 +5690,7 @@
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn"><span class="snb-glyph">❮</span>${sponsorArrowHTML()}</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-msg-btn" class="bbgl-custom-icon" title="Messages">${MAIL_GLYPH}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-graph-toggle" data-tooltip="${TOOLTIPS.GRAPH_VIEW}">${ICONS.GRAPH}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn"><span class="snb-glyph">❮</span>${sponsorArrowHTML()}</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**

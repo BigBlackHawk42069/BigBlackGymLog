@@ -56,7 +56,9 @@
         CHANGELOG_NOTIF: 'bbgl_changelog_notif',
         WARS_SYNC: 'bbgl_wars_last_sync_v1',
         WARS_DATA: 'bbgl_wars_data_v1',
-        FACTION_HISTORY: 'bbgl_faction_history_v1'
+        FACTION_HISTORY: 'bbgl_faction_history_v1',
+        MESSAGES: 'bbgl_messages_v1',
+        LEVEL_DOCS: 'bbgl_level_docs_v1'
     };
     // Testing-phase reset lever: anyone whose last-seen script version (KEYS.CHANGELOG_VER)
     // is below this gets a factoryReset() on next boot (see init() in 10-section-ix-init.js).
@@ -99,6 +101,20 @@
     // for up to 12h after a release, and each doc is fetched at most once per page session.
     // The dev build points this at DevBranch through runtime._devDocsBase.
     const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/main/UserDocs/';
+    // Messages from the Dev: UserDocs/messages/messages.json lists the messages, each in its own
+    // .html file beside it. Checked at 00:00 and 12:00 TCT; a new install waits for the first of
+    // those at least FIRST_WAIT_MS after it first ran. SCHEMA is the manifest version this build
+    // reads; entries it can't interpret are hidden, never shown.
+    const MESSAGES = {
+        DIR: 'messages/',
+        MANIFEST: 'messages.json',
+        SCHEMA: 1,
+        SLOT_MS: 12 * 3600000,
+        FIRST_WAIT_MS: 12 * 3600000,
+        // Open tabs spread their check over this window after a slot, so they don't all fetch at once.
+        JITTER_MS: 5 * 60000,
+        RETRY_MS: 3600000
+    };
     const CONSTANTS = {
         MONTHS: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
         MONTHS_SHORT: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -403,7 +419,11 @@
         _devBookOverride: null,
         _devDocsBase: null,
         _devNewNoteDate: null,
-        _devPostItStackDate: null
+        _devPostItStackDate: null,
+        // Messages: the cached manifest is in localStorage (KEYS.MESSAGES); these are the dev
+        // widget's targeting overrides (script version, first-run time in ms).
+        _devMsgVersion: null,
+        _devMsgFirstSeen: null
     };
     const _TAB_ID = Math.random().toString(36).slice(2);
     let _historyCache = null;

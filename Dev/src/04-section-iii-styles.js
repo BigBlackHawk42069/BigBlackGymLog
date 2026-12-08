@@ -623,18 +623,42 @@
                         margin-top: 8px;
                     }
 
-                    /* Gym page: in the left corner of the message block under the stat cards,
-                       vertically centred, out of the flow so the block keeps its size. */
+                    /* Gym page: in the top left corner of the message block under the stat cards, out of
+                       the flow. Steps with Torn's own breakpoints (784px/386px viewport, where Torn makes the
+                       block taller); below 784px the block grows taller so the button clears the message,
+                       which stays centred in the whole block. */
                     #gymroot .bbgl-bestgym {
                         position: absolute;
-                        left: 10px;
-                        top: 50%;
-                        transform: translateY(-50%);
+                        left: 8px;
+                        top: 6px;
                         justify-content: flex-start;
                         margin: 0;
                         z-index: 1;
-                        /* Fixed: the message text it sits beside turns green after a train. */
+                        /* Fixed: after a train Torn turns the message green and drops it to normal weight. */
                         color: #ddd;
+                        font-weight: 700;
+                    }
+
+                    @media (max-width:784px) {
+                        #gymroot .bbgl-bestgym {
+                            left: 6px;
+                            top: 4px;
+                        }
+
+                        #gymroot [class*="message___"]:has(> #bbgl-bestgym) {
+                            height: 105px;
+                        }
+                    }
+
+                    @media (max-width:386px) {
+                        #gymroot .bbgl-bestgym {
+                            left: 4px;
+                            top: 3px;
+                        }
+
+                        #gymroot [class*="message___"]:has(> #bbgl-bestgym) {
+                            height: 115px;
+                        }
                     }
 
                     /* Inside the tooltip area, so it shares the label's tooltip (hover or tap). */
@@ -2255,6 +2279,25 @@
                         color: #999;
                     }
 
+                    .tt-row-top {
+                        align-items: flex-start;
+                    }
+
+                    .tt-stack {
+                        display: flex;
+                        flex-direction: column;
+                        line-height: 1.25;
+                    }
+
+                    .tt-stack-r {
+                        align-items: flex-end;
+                    }
+
+                    .tt-sub-pct {
+                        font-size: 10px;
+                        opacity: .8;
+                    }
+
                     #bbgl-tooltip-arrow {
                         position: absolute;
                         width: 0;
@@ -3094,6 +3137,40 @@
                         white-space: nowrap;
                     }
 
+                    /* The icon hangs off the label's right edge, out of the flow, so the label
+                       stays centred on its own. */
+                    .bbgl-copy-txt {
+                        position: relative;
+                    }
+
+                    #bbgl-ledger-view.bbgl-lv-short .bbgl-copy-txt .view-exp {
+                        display: none;
+                    }
+
+                    #bbgl-ledger-view.bbgl-lv-short .bbgl-copy-txt .view-std {
+                        display: inline;
+                    }
+
+                    .bbgl-copy-ico {
+                        position: absolute;
+                        left: 100%;
+                        top: 50%;
+                        width: 1em;
+                        height: 1em;
+                        margin-left: .3em;
+                        transform: translateY(-50%);
+                        opacity: .75;
+                        transition: opacity .12s;
+                    }
+
+                    .bbgl-copy-ico svg {
+                        display: block;
+                    }
+
+                    body:not(.is-touch-device) .bbgl-copy-label:hover .bbgl-copy-ico {
+                        opacity: 1;
+                    }
+
                     .c-label {
                         font-weight: 700;
                         font-family: 'Arial', sans-serif;
@@ -3240,7 +3317,7 @@
                     }
 
                     .bbgl-lib-group {
-                        flex: 0 0 1.3em;
+                        flex: 0 0 1.6em;
                         min-height: 0;
                         display: flex;
                         align-items: center;
@@ -3253,6 +3330,14 @@
                         letter-spacing: .1em;
                         text-transform: uppercase;
                         color: rgba(255, 255, 255, .42);
+                    }
+
+                    .bbgl-lib-group .bbgl-ach-copied-flash {
+                        writing-mode: vertical-rl;
+                        transform: rotate(180deg);
+                        white-space: nowrap;
+                        line-height: 1;
+                        text-transform: none;
                     }
 
                     .bbgl-lib-group-label {
@@ -3538,9 +3623,8 @@
                     }
 
                     /* Gym-gains books: the book's share of the gain, in parentheses on its own line under
-                       the cell's number. Multi-stat strips drop the "from book" wording to fit their
-                       narrower cells, and abbreviate alongside the numbers above (compact, or a strip that
-                       didn't fit). */
+                       the cell's number. Multi-stat strips, compact, and a strip that didn't fit drop the
+                       "from book" wording. */
                     .bbgl-lib-extra {
                         flex-basis: 100%;
                         text-align: center;
@@ -3555,19 +3639,10 @@
                         pointer-events: none;
                     }
 
-                    .bbgl-lib-extra .x-abbr,
-                    .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word {
+                    .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word,
+                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-word,
+                    #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-word {
                         display: none;
-                    }
-
-                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-full,
-                    #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-full {
-                        display: none;
-                    }
-
-                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-abbr,
-                    #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-abbr {
-                        display: inline;
                     }
 
                     /* Multi-stat strips fill the row: every stat gets an equal share of the width, centred
@@ -3623,28 +3698,17 @@
                     .bbgl-lib-cell.s-dex .bbgl-lib-stat { color: ${CONSTANTS.COLORS.DEX}; }
                     .bbgl-lib-cell.s-tot .bbgl-lib-stat { color: ${CONSTANTS.COLORS.TOT}; }
 
-                    .bbgl-lib-cell .v-abbr,
                     .bbgl-lib-cell .l-abbr {
                         display: none;
                     }
 
-                    /* A multi-cell group that didn't fit (see fitLibraryCells()) abbreviates in place. */
-                    .bbgl-lib-cells.is-tight .v-full,
-                    .bbgl-lib-cells.is-tight .l-full {
-                        display: none;
-                    }
-
-                    .bbgl-lib-cells.is-tight .v-abbr,
-                    .bbgl-lib-cells.is-tight .l-abbr {
-                        display: inline;
-                    }
-
-                    #bbgl-panel.bbgl-compact .bbgl-lib-cell .v-full,
+                    /* A multi-cell group that didn't fit (see fitLibraryCells()) abbreviates its labels. */
+                    .bbgl-lib-cells.is-tight .l-full,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-full {
                         display: none;
                     }
 
-                    #bbgl-panel.bbgl-compact .bbgl-lib-cell .v-abbr,
+                    .bbgl-lib-cells.is-tight .l-abbr,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-abbr {
                         display: inline;
                     }
@@ -4505,9 +4569,7 @@
 
                     /* Copy session + item counters are ledger-only: hide on every non-ledger view. */
                     .viewing-graph .copy-hist-btn,
-                    .viewing-achievements .copy-hist-btn,
-                    .viewing-ledger-stats .copy-hist-btn,
-                    .viewing-library .copy-hist-btn {
+                    .viewing-achievements .copy-hist-btn {
                         display: none !important;
                     }
 
@@ -7302,7 +7364,10 @@
                         position: relative;
                         top: -2px;
                         width: 100%;
-                        margin-top: 36px;
+                        /* 36px at Torn's full 784px column. The crown art fills 21px of it; the other
+                           15px is the visible gap above the crown, which shrinks with the column (a %
+                           margin follows its width) so it stays in proportion. */
+                        margin-top: calc(21px + 1.913%);
                         margin-bottom: -1px;
                         --bbgl-pedestal-track-h: 12px;
                         --bbgl-exp-growth: 4px;
@@ -9995,6 +10060,10 @@
                             width: 82.5px;
                         }
 
+                        #bbgl-panel.bbgl-mode-page .bbgl-ach-enh-row .ach-value {
+                            font-size: .92em;
+                        }
+
                     }
 
                     @container bbgl-page (min-width:784px) {
@@ -11653,11 +11722,6 @@ ${TITLE_PLAQUE_CSS}
                         padding-right: 0;
                     }
 
-                    .bbgl-ach-row .ach-value .view-std,
-                    .bbgl-ach-row .ach-value .view-exp {
-                        font-weight: 550;
-                    }
-
                     .ach-null {
                         color: #888;
                         font-weight: 600;
@@ -11947,6 +12011,17 @@ ${TITLE_PLAQUE_CSS}
 
                     #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) .bbgl-ach-section-page0 .bbgl-ach-grid-header .bbgl-ach-section-title {
                         white-space: nowrap;
+                    }
+
+                    /* Stat column labels: full names, or the short ones once the section title
+                       reaches them (fitSectionTitles). */
+                    .ach-lbl-s,
+                    .bbgl-ach-grid-header.is-short-labels .ach-lbl-l {
+                        display: none;
+                    }
+
+                    .bbgl-ach-grid-header.is-short-labels .ach-lbl-s {
+                        display: inline;
                     }
 
                     .ach-stat-header {
@@ -12335,13 +12410,11 @@ ${TITLE_PLAQUE_CSS}
                         font-variant-numeric: tabular-nums;
                     }
 
-                    /* kept for compat */
                     .bbgl-ach-hh-cells {
                         display: flex;
                         gap: clamp(8px, calc(8px + 6px * var(--bbgl-dock-t, 0)), 14px);
                         align-items: center;
                         flex-shrink: 0;
-                        padding-right: 10px;
                     }
 
                     #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) .bbgl-ach-hh-cells {

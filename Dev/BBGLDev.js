@@ -129,7 +129,8 @@
         WARS_SYNC: 'bbgl_wars_last_sync_v1',
         WARS_DATA: 'bbgl_wars_data_v1',
         FACTION_HISTORY: 'bbgl_faction_history_v1',
-        MESSAGES: 'bbgl_messages_v1'
+        MESSAGES: 'bbgl_messages_v1',
+        LEVEL_DOCS: 'bbgl_level_docs_v1'
     };
     // Testing-phase reset lever: anyone whose last-seen script version (KEYS.CHANGELOG_VER)
     // is below this gets a factoryReset() on next boot (see init() in 10-section-ix-init.js).
@@ -667,25 +668,26 @@
         return 0;
     }
 
-    const ACH_FMT = {
-        compact:   [[1e6, 2], [1e4, 1]],    // 1m+ = 2dp, 10k+ = 1dp
-        gains:     [[1e12, 4], [1e9, 3]],   // 1t+ = 4dp,  1b+ = 3dp
-        enhancers: [[1e6, 3], [1e5, 2]],    // 1m+ = 3dp, 100k+ = 2dp
-        rewards:   []                        // always full locale
-        // sexiest streaks + happy hopping reference ACH_FMT.compact directly
-    };
-
-    // Single source of truth for the k/m/b/t/q abbreviation ladder - shared by
-    // Formatter.abbr/axis here and by GraphController._calculateNiceScale
-    // (08-section-vii-graph.js), which needs the same tier magnitudes to decide
-    // gridline spacing.
+    // Abbreviation ladder: [magnitude, suffix, decimals]. The decimals depend only on the suffix.
+    // GraphController._calculateNiceScale (08) reads the magnitudes for gridline spacing.
     const ABBR_TIERS = [
-        [1e15, 'q'],
-        [1e12, 't'],
-        [1e9, 'b'],
-        [1e6, 'm'],
-        [1e3, 'k']
+        [1e15, 'q', 4],
+        [1e12, 't', 4],
+        [1e9, 'b', 3],
+        [1e6, 'm', 2],
+        [1e3, 'k', 1]
     ];
+
+    // Number steps: where each one starts abbreviating. Fitting pages (Ledger, stat pages, Library)
+    // start at their own step and drop down one at a time until nothing clips (fitNumStep, 07).
+    const NUM_STEPS = {
+        full: 1e12,
+        wide: 1e11,
+        mid: 1e9,
+        small: 1e8,
+        tight: 1e6
+    };
+    const NUM_STEP_ORDER = ['full', 'wide', 'mid', 'small', 'tight'];
 
     const Formatter = {
         number(n, d = 0) {
@@ -694,71 +696,35 @@
                 maximumFractionDigits: d
             });
         },
-        abbr(n, d = 1, strip = false) {
-            if (!n && n !== 0) return '0';
+        // Full number with commas (d decimals) below the step's start, suffixed at or above it.
+        // force suffixes anything 1k+ (a page where some other number crossed the start).
+        num(n, step = 'mid', d = 0, force = false) {
+            if (n === undefined || n === null || !Number.isFinite(n)) return '0';
             const abs = Math.abs(n);
-            if (abs < 1000) return Math.trunc(n).toString();
-            for (const [mag, suffix] of ABBR_TIERS) {
-                if (abs >= mag) {
-                    let dec = typeof d === 'function' ? d(mag, abs) : d;
-                    let s = (n / mag).toFixed(dec);
-                    if (strip) s = parseFloat(s).toString();
-                    return s + suffix; // always lowercase
-                }
-            }
-            return Math.floor(n).toString();
+            if (abs < 1000 || (!force && abs < NUM_STEPS[step])) return this.number(n, d);
+            let i = ABBR_TIERS.findIndex(t => abs >= t[0]);
+            // 999.96k rounds to 1000.0k: move up a tier instead.
+            if (i > 0 && +(abs / ABBR_TIERS[i][0]).toFixed(ABBR_TIERS[i][2]) >= 1000) i--;
+            const [mag, suffix, dec] = ABBR_TIERS[i];
+            return (n / mag).toFixed(dec) + suffix;
         },
-        rate(n, exp = false) {
-            if (!n && n !== 0) return '0';
-            if (n < 1000) return this.number(n, exp ? 2 : 1);
-            if (exp) return this.number(Math.floor(n), 0);
-            return this.abbr(n, 1);
-        },
-        achAbbr(n, tiers) {
-            if (!tiers || !tiers.length) return this.number(n);
-            const abs = Math.abs(n);
-            for (const [mag, dec] of tiers) {
-                if (abs >= mag) return this.abbr(n, dec);
-            }
-            return this.number(n);
-        },
-        achDual(val, expandedTiers = ACH_FMT.compact) {
-            const std = this.achAbbr(val, ACH_FMT.compact);
-            const exp = this.achAbbr(val, expandedTiers);
-            return `<span class="view-std">${std}</span><span class="view-exp">${exp}</span>`;
-        },
-        ratePct(v) {
-            if (Math.abs(v) < 1000) return this.number(v, 0);
-            return this.abbr(v, 2, true); // strip=true; lowercase via abbr()
-        },
-        dual(val, r = false) {
-            let std, exp;
-            if (r) {
-                std = this.rate(val, false);
-                exp = this.rate(val, true);
-            } else {
-                std = Math.abs(val) > 9999 ? this.abbr(val) : this.number(val);
-                exp = (Math.abs(val) >= 1e9) ? this.abbr(val, 4) : this.number(val);
-            }
-            return `<span class="view-std">${std}</span><span class="view-exp">${exp}</span>`;
+        pct(n) {
+            return this.num(n, 'tight', 1);
         },
         axis(n, forceWhole = false) {
             if (n === 0) return '0';
-            if (Math.abs(n) < 1000) return (Math.round(n * 10) / 10).toString();
-            if (forceWhole) return this.abbr(n, 0, false, true);
             const abs = Math.abs(n);
+            if (abs < 1000) return (Math.round(n * 10) / 10).toString();
             const tier = ABBR_TIERS.find(t => abs >= t[0]);
-            if (tier && abs / tier[0] >= 100) {
-                // 100+ units of the tier: a tenths decimal is more precision than a gridline
-                // needs, but dropping it entirely can hide a real difference between ticks.
-                // Round to the nearest half-unit instead - shows ".5" only when the value
-                // actually falls there, whole otherwise (102m, 102.5m, 103m).
-                const half = Math.round((n / tier[0]) * 2) / 2;
+            const v = n / tier[0];
+            if (forceWhole) return Math.round(v) + tier[1];
+            // 100+ units of the tier: round to the nearest half-unit, so ".5" shows only when the
+            // value falls there (102m, 102.5m, 103m). Under 100 units the tenths decimal stays.
+            if (abs / tier[0] >= 100) {
+                const half = Math.round(v * 2) / 2;
                 return (Number.isInteger(half) ? half.toString() : half.toFixed(1)) + tier[1];
             }
-            // Under 100 units of the tier (1.0k-99.9k, 1.0m-99.9m, ...), the tenths decimal
-            // is the only precision available at that scale, so keep it.
-            return this.abbr(n, 1, false, true);
+            return v.toFixed(1) + tier[1];
         },
         parse(s) {
             if (!s) return new Date();
@@ -793,6 +759,13 @@
             return `${CONSTANTS.MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
         }
     };
+    // A number on a fitting page. The raw value rides along so setNumStep (07) can rewrite it at
+    // whatever step the page settles on; the first text is the step the page starts at.
+    function numHTML(n, step = 'mid', sign = '', d = 0) {
+        if (n === undefined || n === null) n = 0;
+        return `<span class="bbgl-num" data-n="${n}"${sign ? ` data-s="${sign}"` : ''}${d ? ` data-d="${d}"` : ''}>${sign}${Formatter.num(n, step, d)}</span>`;
+    }
+
     // How long the pointer has to rest on something before its hover effects start — tooltips, the
     // calendar cells' shine/post-it peel/day-number highlight, and the weekly bar's handle/sweep. Fast
     // sweeps across the grid cross each cell in well under this, so they trigger none of that work.
@@ -6438,18 +6411,42 @@ ${diamondCSS()}
                         margin-top: 8px;
                     }
 
-                    /* Gym page: in the left corner of the message block under the stat cards,
-                       vertically centred, out of the flow so the block keeps its size. */
+                    /* Gym page: in the top left corner of the message block under the stat cards, out of
+                       the flow. Steps with Torn's own breakpoints (784px/386px viewport, where Torn makes the
+                       block taller); below 784px the block grows taller so the button clears the message,
+                       which stays centred in the whole block. */
                     #gymroot .bbgl-bestgym {
                         position: absolute;
-                        left: 10px;
-                        top: 50%;
-                        transform: translateY(-50%);
+                        left: 8px;
+                        top: 6px;
                         justify-content: flex-start;
                         margin: 0;
                         z-index: 1;
-                        /* Fixed: the message text it sits beside turns green after a train. */
+                        /* Fixed: after a train Torn turns the message green and drops it to normal weight. */
                         color: #ddd;
+                        font-weight: 700;
+                    }
+
+                    @media (max-width:784px) {
+                        #gymroot .bbgl-bestgym {
+                            left: 6px;
+                            top: 4px;
+                        }
+
+                        #gymroot [class*="message___"]:has(> #bbgl-bestgym) {
+                            height: 105px;
+                        }
+                    }
+
+                    @media (max-width:386px) {
+                        #gymroot .bbgl-bestgym {
+                            left: 4px;
+                            top: 3px;
+                        }
+
+                        #gymroot [class*="message___"]:has(> #bbgl-bestgym) {
+                            height: 115px;
+                        }
                     }
 
                     /* Inside the tooltip area, so it shares the label's tooltip (hover or tap). */
@@ -8070,6 +8067,25 @@ ${diamondCSS()}
                         color: #999;
                     }
 
+                    .tt-row-top {
+                        align-items: flex-start;
+                    }
+
+                    .tt-stack {
+                        display: flex;
+                        flex-direction: column;
+                        line-height: 1.25;
+                    }
+
+                    .tt-stack-r {
+                        align-items: flex-end;
+                    }
+
+                    .tt-sub-pct {
+                        font-size: 10px;
+                        opacity: .8;
+                    }
+
                     #bbgl-tooltip-arrow {
                         position: absolute;
                         width: 0;
@@ -8909,6 +8925,40 @@ ${diamondCSS()}
                         white-space: nowrap;
                     }
 
+                    /* The icon hangs off the label's right edge, out of the flow, so the label
+                       stays centred on its own. */
+                    .bbgl-copy-txt {
+                        position: relative;
+                    }
+
+                    #bbgl-ledger-view.bbgl-lv-short .bbgl-copy-txt .view-exp {
+                        display: none;
+                    }
+
+                    #bbgl-ledger-view.bbgl-lv-short .bbgl-copy-txt .view-std {
+                        display: inline;
+                    }
+
+                    .bbgl-copy-ico {
+                        position: absolute;
+                        left: 100%;
+                        top: 50%;
+                        width: 1em;
+                        height: 1em;
+                        margin-left: .3em;
+                        transform: translateY(-50%);
+                        opacity: .75;
+                        transition: opacity .12s;
+                    }
+
+                    .bbgl-copy-ico svg {
+                        display: block;
+                    }
+
+                    body:not(.is-touch-device) .bbgl-copy-label:hover .bbgl-copy-ico {
+                        opacity: 1;
+                    }
+
                     .c-label {
                         font-weight: 700;
                         font-family: 'Arial', sans-serif;
@@ -9055,7 +9105,7 @@ ${diamondCSS()}
                     }
 
                     .bbgl-lib-group {
-                        flex: 0 0 1.3em;
+                        flex: 0 0 1.6em;
                         min-height: 0;
                         display: flex;
                         align-items: center;
@@ -9068,6 +9118,14 @@ ${diamondCSS()}
                         letter-spacing: .1em;
                         text-transform: uppercase;
                         color: rgba(255, 255, 255, .42);
+                    }
+
+                    .bbgl-lib-group .bbgl-ach-copied-flash {
+                        writing-mode: vertical-rl;
+                        transform: rotate(180deg);
+                        white-space: nowrap;
+                        line-height: 1;
+                        text-transform: none;
                     }
 
                     .bbgl-lib-group-label {
@@ -9353,9 +9411,8 @@ ${diamondCSS()}
                     }
 
                     /* Gym-gains books: the book's share of the gain, in parentheses on its own line under
-                       the cell's number. Multi-stat strips drop the "from book" wording to fit their
-                       narrower cells, and abbreviate alongside the numbers above (compact, or a strip that
-                       didn't fit). */
+                       the cell's number. Multi-stat strips, compact, and a strip that didn't fit drop the
+                       "from book" wording. */
                     .bbgl-lib-extra {
                         flex-basis: 100%;
                         text-align: center;
@@ -9370,19 +9427,10 @@ ${diamondCSS()}
                         pointer-events: none;
                     }
 
-                    .bbgl-lib-extra .x-abbr,
-                    .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word {
+                    .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word,
+                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-word,
+                    #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-word {
                         display: none;
-                    }
-
-                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-full,
-                    #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-full {
-                        display: none;
-                    }
-
-                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-abbr,
-                    #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-abbr {
-                        display: inline;
                     }
 
                     /* Multi-stat strips fill the row: every stat gets an equal share of the width, centred
@@ -9438,28 +9486,17 @@ ${diamondCSS()}
                     .bbgl-lib-cell.s-dex .bbgl-lib-stat { color: ${CONSTANTS.COLORS.DEX}; }
                     .bbgl-lib-cell.s-tot .bbgl-lib-stat { color: ${CONSTANTS.COLORS.TOT}; }
 
-                    .bbgl-lib-cell .v-abbr,
                     .bbgl-lib-cell .l-abbr {
                         display: none;
                     }
 
-                    /* A multi-cell group that didn't fit (see fitLibraryCells()) abbreviates in place. */
-                    .bbgl-lib-cells.is-tight .v-full,
-                    .bbgl-lib-cells.is-tight .l-full {
-                        display: none;
-                    }
-
-                    .bbgl-lib-cells.is-tight .v-abbr,
-                    .bbgl-lib-cells.is-tight .l-abbr {
-                        display: inline;
-                    }
-
-                    #bbgl-panel.bbgl-compact .bbgl-lib-cell .v-full,
+                    /* A multi-cell group that didn't fit (see fitLibraryCells()) abbreviates its labels. */
+                    .bbgl-lib-cells.is-tight .l-full,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-full {
                         display: none;
                     }
 
-                    #bbgl-panel.bbgl-compact .bbgl-lib-cell .v-abbr,
+                    .bbgl-lib-cells.is-tight .l-abbr,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-abbr {
                         display: inline;
                     }
@@ -10320,9 +10357,7 @@ ${diamondCSS()}
 
                     /* Copy session + item counters are ledger-only: hide on every non-ledger view. */
                     .viewing-graph .copy-hist-btn,
-                    .viewing-achievements .copy-hist-btn,
-                    .viewing-ledger-stats .copy-hist-btn,
-                    .viewing-library .copy-hist-btn {
+                    .viewing-achievements .copy-hist-btn {
                         display: none !important;
                     }
 
@@ -13117,7 +13152,10 @@ ${diamondCSS()}
                         position: relative;
                         top: -2px;
                         width: 100%;
-                        margin-top: 36px;
+                        /* 36px at Torn's full 784px column. The crown art fills 21px of it; the other
+                           15px is the visible gap above the crown, which shrinks with the column (a %
+                           margin follows its width) so it stays in proportion. */
+                        margin-top: calc(21px + 1.913%);
                         margin-bottom: -1px;
                         --bbgl-pedestal-track-h: 12px;
                         --bbgl-exp-growth: 4px;
@@ -15810,6 +15848,10 @@ ${diamondCSS()}
                             width: 82.5px;
                         }
 
+                        #bbgl-panel.bbgl-mode-page .bbgl-ach-enh-row .ach-value {
+                            font-size: .92em;
+                        }
+
                     }
 
                     @container bbgl-page (min-width:784px) {
@@ -17468,11 +17510,6 @@ ${TITLE_PLAQUE_CSS}
                         padding-right: 0;
                     }
 
-                    .bbgl-ach-row .ach-value .view-std,
-                    .bbgl-ach-row .ach-value .view-exp {
-                        font-weight: 550;
-                    }
-
                     .ach-null {
                         color: #888;
                         font-weight: 600;
@@ -17762,6 +17799,17 @@ ${TITLE_PLAQUE_CSS}
 
                     #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) .bbgl-ach-section-page0 .bbgl-ach-grid-header .bbgl-ach-section-title {
                         white-space: nowrap;
+                    }
+
+                    /* Stat column labels: full names, or the short ones once the section title
+                       reaches them (fitSectionTitles). */
+                    .ach-lbl-s,
+                    .bbgl-ach-grid-header.is-short-labels .ach-lbl-l {
+                        display: none;
+                    }
+
+                    .bbgl-ach-grid-header.is-short-labels .ach-lbl-s {
+                        display: inline;
                     }
 
                     .ach-stat-header {
@@ -18150,13 +18198,11 @@ ${TITLE_PLAQUE_CSS}
                         font-variant-numeric: tabular-nums;
                     }
 
-                    /* kept for compat */
                     .bbgl-ach-hh-cells {
                         display: flex;
                         gap: clamp(8px, calc(8px + 6px * var(--bbgl-dock-t, 0)), 14px);
                         align-items: center;
                         flex-shrink: 0;
-                        padding-right: 10px;
                     }
 
                     #bbgl-panel:is(.bbgl-expanded, .bbgl-mode-page) .bbgl-ach-hh-cells {
@@ -22821,10 +22867,6 @@ function achFmtTimeHMClip(ts) {
 }
 
 // Indented "date  HH:MM – HH:MM TCT" line for Happy Jump clipboard copies.
-function achHJClipDate(rec) {
-    return '  ' + achFmtDate(rec.date) + '  ' + achFmtTimeHMClip(rec.ts) + ' – ' + achFmtTimeHMClip(rec.tsEnd || rec.ts) + ' TCT';
-}
-
 function achFmtTimeHMS(ts) {
     const d = new Date(ts * 1000);
     const s = TimeManager.useLocal() ? d.getSeconds() : d.getUTCSeconds();
@@ -23410,13 +23452,13 @@ function achBuildPage0(d) {
         getDate: r => achFmtMonthLong(r.rawMonth),
         getDateC: r => achFmtMonthCompact(r.rawMonth)
     }];
-    const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk} bbgl-ach-col-copy" data-stat="${sk}" data-tooltip="Click to copy ${STAT_LABEL[sk]} column" style="cursor:pointer">${STAT_LABEL[sk]}</div>`).join('');
+    const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk} bbgl-ach-col-copy" data-stat="${sk}" data-tooltip="Click to copy ${STAT_LABEL[sk]} column" style="cursor:pointer"><span class="ach-stat-header-txt"><span class="ach-lbl-l">${STAT_LABEL[sk]}</span><span class="ach-lbl-s">${sk.toUpperCase()}</span></span></div>`).join('');
     const header = `<div class="bbgl-ach-grid-header"><div class="ach-grid-label-area"><span class="bbgl-ach-section-title" data-ach-section="greatest-gains" data-clip-title="Greatest Gains" data-tooltip="Click any stat or row to copy its data, or click this title to copy the entire section to your clipboard.">Greatest Gains</span></div>${headerStats}</div>`;
     const rowsHTML = rows.map(r => {
         const labelArea = `<div class="ach-grid-label-area"><div class="ach-k"><span class="ach-title-short">${achEsc(r.short)}</span><span class="ach-title-long">${achEsc(r.long)}</span></div></div>`;
         const cells = STATS.map(sk => {
             const rec = r.recs ? r.recs[sk] : null;
-            const valHTML = rec ? '+' + Formatter.dual(rec.value) : '<span class="ach-null">—</span>';
+            const valHTML = rec ? numHTML(rec.value, 'mid', '+') : '<span class="ach-null">—</span>';
             const dateHTML = rec ? `<div class="ach-date">${achEsc(r.getDate(rec))}</div><div class="ach-date-c">${achEsc(r.getDateC(rec))}</div>` : '';
             const timeHTML = (rec && r.getTime) ? `<div class="ach-time">${achEsc(r.getTime(rec))}</div>` : '';
             return `<div class="bbgl-ach-stat-cell" data-ach-key="${achEsc(r.key)}" data-stat="${sk}"><span class="ach-value">${valHTML}</span>${dateHTML}${timeHTML}</div>`;
@@ -23472,7 +23514,7 @@ function achBuildPage1(d) {
         end: d.longestDiamondStreakEnd,
         gains: d.longestDiamondStreakGains
     }];
-    const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk}">${STAT_LABEL[sk]}</div>`).join('') + `<div class="ach-stat-header ach-stat-tot">Total</div>`;
+    const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk}"><span class="ach-stat-header-txt"><span class="ach-lbl-l">${STAT_LABEL[sk]}</span><span class="ach-lbl-s">${sk.toUpperCase()}</span></span></div>`).join('') + `<div class="ach-stat-header ach-stat-tot"><span class="ach-stat-header-txt"><span class="ach-lbl-l">Total</span><span class="ach-lbl-s">TOT</span></span></div>`;
     const header = `<div class="bbgl-ach-grid-header"><div class="ach-grid-label-area"><span class="bbgl-ach-section-title" data-ach-section="sexiest-streaks" data-clip-title="Sexiest Streaks" data-tooltip="Click any stat or row to copy its data, or click this title to copy the entire section to your clipboard.">SEXIEST STREAKS</span></div>${headerStats}</div>`;
     const rowsHTML = rows.map(r => {
         const dayBit = `<span class="ach-streak-days">${r.len ? r.len + 'd' : '—'}</span>`;
@@ -23480,13 +23522,13 @@ function achBuildPage1(d) {
         const total = presentStats.reduce((a, sk) => a + (r.gains[sk] || 0), 0);
         const dateText = (r.start && r.end) ? achEsc(achFmtStreakRange(r.start, r.end)) : '—';
         const dateHTML = `<div class="ach-date ach-streak-date">${dayBit}<span class="ach-streak-sep">•</span><span class="ach-streak-daterange">${dateText}</span></div>`;
-        const totalText = total > 0 ? '+' + achFmtGain(total) : '<span class="ach-null">—</span>';
+        const totalText = total > 0 ? numHTML(total, 'mid', '+') : '<span class="ach-null">—</span>';
         const inlineDays = r.len ? `<span class="ach-streak-days ach-streak-days-inline"> · ${r.len}d</span>` : '';
         const inlineDate = (r.start && r.end) ? `<span class="bbgl-ach-streak-date-inline">&nbsp;&nbsp;${dateText}</span>` : '';
         const labelArea = `<div class="ach-grid-label-area"><div class="ach-k"><span class="ach-title-short">${achEsc(r.short)}</span><span class="ach-title-long">${achEsc(r.long)}</span>${inlineDays}${inlineDate}</div></div>`;
         const cells = STATS.map(sk => {
             const v = (r.gains && r.gains[sk]) || 0;
-            const valHTML = v > 0 ? '+' + achEsc(achFmtGain(v)) : '<span class="ach-null">—</span>';
+            const valHTML = v > 0 ? numHTML(v, 'mid', '+') : '<span class="ach-null">—</span>';
             return `<div class="bbgl-ach-stat-cell" data-ach-key="${r.key}" data-stat="${sk}"><span class="ach-value">${valHTML}</span></div>`;
         }).join('');
         const totalCell = `<div class="bbgl-ach-stat-cell bbgl-ach-stat-cell-total" data-ach-key="${r.key}" data-stat="total"><span class="ach-value ach-stat-tot">${totalText}</span></div>`;
@@ -23533,20 +23575,20 @@ function achBuildPage2(d) {
         const timeStr = achFmtTimeHM(rec.ts) + ' – ' + achFmtTimeHM(rec.tsEnd || rec.ts) + ' ' + achTimeZoneSuffix();
         const timeStrClip = achFmtTimeHMClip(rec.ts) + ' – ' + achFmtTimeHMClip(rec.tsEnd || rec.ts) + ' TCT';
         const trained = STATS.filter(sk => (rec.stats[sk] || 0) > 0);
-        const statCells = trained.map(sk => `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-stat bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${sk}" data-tooltip="Total ${achEsc(STAT_FULL[sk])} gained during this jump."><span class="bbgl-ach-hh-val">+${achEsc(achFmtGain(rec.stats[sk]))}</span><span class="bbgl-ach-hh-tag ach-stat-${sk}">${STAT_ABBR[sk]}</span></div>`).join('');
+        const statCells = trained.map(sk => `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-stat bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${sk}" data-tooltip="Total ${achEsc(STAT_FULL[sk])} gained during this jump."><span class="bbgl-ach-hh-val">${numHTML(rec.stats[sk], 'mid', '+')}</span><span class="bbgl-ach-hh-tag ach-stat-${sk}">${STAT_ABBR[sk]}</span></div>`).join('');
         const loneStat = trained.length === 1 ? trained[0] : null;
         const totalCell = loneStat
-            ? `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-total bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${loneStat}" data-tooltip="Total ${achEsc(STAT_FULL[loneStat])} gained during this jump."><span class="bbgl-ach-hh-tag ach-stat-${loneStat}">${STAT_ABBR[loneStat]}</span><span class="bbgl-ach-hh-val">+${achEsc(achFmtGain(rec.stats[loneStat]))}</span></div>`
-            : `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-total bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="total" data-tooltip="Total overall stats gained during this jump."><span class="bbgl-ach-hh-tag ach-stat-tot">Total</span><span class="bbgl-ach-hh-val">+${achEsc(achFmtGain(rec.value))}</span></div>`;
+            ? `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-total bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${loneStat}" data-tooltip="Total ${achEsc(STAT_FULL[loneStat])} gained during this jump."><span class="bbgl-ach-hh-tag ach-stat-${loneStat}">${STAT_ABBR[loneStat]}</span><span class="bbgl-ach-hh-val">${numHTML(rec.stats[loneStat], 'mid', '+')}</span></div>`
+            : `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-total bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="total" data-tooltip="Total overall stats gained during this jump."><span class="bbgl-ach-hh-tag ach-stat-tot">Total</span><span class="bbgl-ach-hh-val">${numHTML(rec.value, 'mid', '+')}</span></div>`;
         const visibleStatCells = loneStat ? '' : statCells;
-        const clipParts = trained.map(sk => achStatAbbr(sk) + ': +' + achFmtGain(rec.stats[sk]));
-        clipParts.push('Total: +' + achFmtGain(rec.value));
+        const clipParts = trained.map(sk => achStatAbbr(sk) + ': +' + Formatter.number(rec.stats[sk]));
+        clipParts.push('Total: +' + Formatter.number(rec.value));
         return `<div class="bbgl-ach-hh-best-row" data-tooltip="${achEsc(tip)}" data-ach-key="${key}" data-clip="${achEsc(longLabel + ' (' + dateStr + ', ' + timeStrClip + '): ' + clipParts.join(' | '))}" data-clip-date="${achEsc(dateStr + '  ' + timeStrClip)}"><div class="bbgl-ach-hh-label"><span class="ach-k"><span class="ach-title-long">${achEsc(longLabel)}</span><span class="ach-title-short">${achEsc(shortLabel)}</span>:</span><div class="bbgl-ach-hh-date-line">${achEsc(dateStr)}<span class="bbgl-ach-hh-time"> &nbsp; ${achEsc(timeStr)}</span></div></div><div class="bbgl-ach-hh-cells">${visibleStatCells}${totalCell}</div></div>`;
     };
     const hjCount = countRow('Happy Jumps Performed', 'Happy Jumps', d.happyJumps || 0, 'hj-count', 'Total number of Happy Jumps performed.<br><i>HJ = 1000E+ spent within 15m of using Ecstasy</i>', true);
     const hjBest = bestRow('Best Happy Jump', 'Best Jump', d.bestHappyJump && d.bestHappyJump.total, 'best-hj', 'The single Happy Jump that yielded the highest combined stat gain.');
     const rowsHTML = `<div class="bbgl-ach-hh-group" data-ach-key="happy-jumps-group">${hjCount}${hjBest}</div>`;
-    let clipAll = `Happy Jumps Performed: ${d.happyJumps || 0}\nBest Happy Jump:${d.bestHappyJump && d.bestHappyJump.total ? (() => { const rec = d.bestHappyJump.total; const trained = STATS.filter(sk => (rec.stats[sk] || 0) > 0); const parts = trained.map(sk => achStatAbbr(sk) + ': +' + achFmtGain(rec.stats[sk])); parts.push('Total: +' + achFmtGain(rec.value)); return '\n  ' + parts.join('\n  ') + '\n' + achHJClipDate(rec); })() : ' +0'}`;
+    let clipAll = `Happy Jumps Performed: ${d.happyJumps || 0}\n` + achHJBlock(d.bestHappyJump && d.bestHappyJump.total);
 
     let helpersHTML = '';
     if (d.happyItemTotals) {
@@ -23574,14 +23616,14 @@ function achBuildPage2(d) {
                 line += `\n  - ODs: ${h.odCount} (-${Formatter.number(exRec.happyLost || 0)} H, -${Formatter.number(exRec.energyLost || 0)} E)`;
             }
             return line;
-        }).join('\n\n');
-        clipAll += '\n\n— Happy Helpers —\n' + clipHelpers;
+        }).join('\n');
+        clipAll += '\n\n— Happy Helpers —\n\n' + clipHelpers;
 
         if (helpers.length > 0) {
             const helperRow = (h) => {
                 const tip = isExpanded ? `Amount of ${h.label} · Happy Gained` : `Amount of ${h.label}`;
                 const clipVal = `${h.label}: ${h.count} (${Formatter.number(h.happy)} Happy)`;
-                let html = `<div class="bbgl-ach-row" data-tooltip="${achEsc(tip)}" data-ach-key="happy-helper-${h.id}" data-clip="${achEsc(clipVal)}"><div class="ach-row-main"><div class="ach-k-stack"><span class="ach-k"><span class="ach-title-long">${achEsc(h.label)}</span><span class="ach-title-short">${achEsc(h.short)}</span>:</span></div><div class="ach-v-wrap"><span class="ach-value">${Formatter.number(h.count)}</span><span class="ach-value ach-happy-col">+${achEsc(achFmtGain(h.happy))} <span class="ach-happy-word">H</span></span></div></div></div>`;
+                let html = `<div class="bbgl-ach-row" data-tooltip="${achEsc(tip)}" data-ach-key="happy-helper-${h.id}" data-clip="${achEsc(clipVal)}"><div class="ach-row-main"><div class="ach-k-stack"><span class="ach-k"><span class="ach-title-long">${achEsc(h.label)}</span><span class="ach-title-short">${achEsc(h.short)}</span>:</span></div><div class="ach-v-wrap"><span class="ach-value">${Formatter.number(h.count)}</span><span class="ach-value ach-happy-col">+${achEsc(Formatter.number(h.happy))} <span class="ach-happy-word">H</span></span></div></div></div>`;
                 if (h.id === 2210 && d.odItemTotals && d.odItemTotals[EX_OD_LOG] && d.odItemTotals[EX_OD_LOG].count > 0) {
                     const exRec = d.odItemTotals[EX_OD_LOG];
                     const countHtml = achEsc(Formatter.number(exRec.count));
@@ -23837,9 +23879,9 @@ function achBuildPageOverview(d) {
             const rec = enh[sk] || { count: 0, gain: 0 };
             countHtml = rec.count > 0 ? achEsc(Formatter.number(rec.count)) : NULL;
             // Stat label always shows; number is — when no data
-            const gainNum = rec.gain > 0 ? `+${achEsc(Formatter.achAbbr(rec.gain, ACH_FMT.enhancers))}` : NULL;
+            const gainNum = rec.gain > 0 ? numHTML(rec.gain, 'mid', '+') : NULL;
             gainedHtml = `${gainNum} <span class="ach-stat-${sk}">${STAT_ABBR[sk]}</span>`;
-            clipVal = `${label}: ${rec.count} (${STAT_ABBR[sk]}: +${Formatter.achAbbr(rec.gain, ACH_FMT.enhancers)})`;
+            clipVal = `${label}: ${rec.count} (${CLIP_EMOJI[sk]}${achStatFull(sk)}: +${Formatter.number(rec.gain)})`;
             tip = isExpanded ? `Amount of ${tipLabel} · ${achStatFull(sk)} Gained` : `Amount of ${tipLabel}`;
         } else {
             const rec = enrg[id] || { count: 0, energy: 0 };
@@ -23847,9 +23889,9 @@ function achBuildPageOverview(d) {
             const odCount = (odId && od[odId] && od[odId].count) || 0;
             const totalTaken = rec.count + odCount;
             countHtml = totalTaken > 0 ? achEsc(Formatter.number(totalTaken)) : NULL;
-            const gainNum = rec.energy > 0 ? `+${achEsc(Formatter.achAbbr(rec.energy, ACH_FMT.enhancers))}` : NULL;
+            const gainNum = rec.energy > 0 ? numHTML(rec.energy, 'mid', '+') : NULL;
             gainedHtml = `${gainNum} <span class="ach-enh-e-label">E</span>`;
-            clipVal = `${label}: ${totalTaken} (+${Formatter.achAbbr(rec.energy, ACH_FMT.enhancers)} Energy)`;
+            clipVal = `${label}: ${totalTaken} (+${Formatter.number(rec.energy)} Energy)`;
             tip = isExpanded ? `Amount of ${tipLabel} · Energy Gained` : `Amount of ${tipLabel}`;
         }
 
@@ -23888,16 +23930,16 @@ function achBuildPageOverview(d) {
         if (sk) {
             const rec = enh[sk] || { count: 0, gain: 0 };
             if (!rec.count) return null;
-            return `${label}: ${rec.count} (${STAT_ABBR[sk]}: +${Formatter.achAbbr(rec.gain, ACH_FMT.enhancers)})`;
+            return `${label}: ${rec.count} (${CLIP_EMOJI[sk]}${achStatFull(sk)}: +${Formatter.number(rec.gain)})`;
         }
         const rec = enrg[id] || { count: 0, energy: 0 };
         const odId = OD_AFTER[id];
         const odCount = (odId && od[odId] && od[odId].count) || 0;
         if (!(rec.count + odCount)) return null;
-        let line = `${label}: ${rec.count + odCount} (+${Formatter.achAbbr(rec.energy, ACH_FMT.enhancers)} Energy)`;
+        let line = `${label}: ${rec.count + odCount} (+${Formatter.number(rec.energy)} Energy)`;
         if (odCount > 0) line += `\n  - ODs: ${odCount} (-${Formatter.number(od[odId].happyLost || 0)} H, -${Formatter.number(od[odId].energyLost || 0)} E)`;
         return line;
-    }).filter(Boolean).join('\n\n') || '0';
+    }).filter(Boolean).join('\n') || '0';
 
     const cols = `<div class="bbgl-ach-col">${leftHTML}</div><div class="bbgl-ach-col">${rightHTML}</div>`;
     const isPeriod = !!viewState.achEnhPeriodMode;
@@ -23979,7 +24021,6 @@ function buildAchievementsPage(pageIdx, d) {
     }
 }
 
-const achFmtGain = v => Formatter.achAbbr(v, ACH_FMT.compact);
 
 function achStatAbbr(s) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
@@ -24005,11 +24046,6 @@ function achIsExpandedMode() {
 // "Xanax OD" -> "Xanax Overdoses", etc. — every OD item's ITEM_LOG_META label ends in " OD".
 function achOdLabel(label) {
     return label.replace(/ OD$/, ' Overdoses');
-}
-
-function achFmtGainsLine(g) {
-    const ORDER = ['str', 'def', 'spd', 'dex'];
-    return ORDER.filter(k => g && g[k] > 0).map(k => achStatAbbr(k) + ': +' + achFmtGain(g[k])).join('\n    ');
 }
 
 function achFmtTs(ts) {
@@ -24102,339 +24138,282 @@ function achFmtWeekCopy(weekOf) {
     return Formatter.datePretty(weekOf) + ' \u2013 ' + Formatter.datePretty(endStr);
 }
 
-function achClipSection(H, title, blocks) {
-    const NL = '\n';
-    let s = H + NL + NL + '\u2014 ' + title + ' \u2014' + NL;
+const CLIP_HEAD = '\uD83D\uDC51Big Black Gym Log';
+const CLIP_EMOJI = { str: '\uD83D\uDCAA', def: '\uD83D\uDEE1\uFE0F', spd: '\uD83C\uDFAF', dex: '\uD83E\uDD3A' };
+const CLIP_PS = { 'best-train': 'bestTrain', 'best-day': 'bestDay', 'best-week': 'bestWeek', 'best-month': 'bestMonth' };
+const CLIP_PERIOD = { 'best-train': 'Best Train', 'best-day': 'Best Day', 'best-week': 'Best Week', 'best-month': 'Best Month' };
+// Pastes land in proportional fonts (Torn chat, forums), so padding is measured in one rather than counted.
+const CLIP_FONT = '14px Arial';
+let _clipCtx = null;
+
+function clipTextW(s) {
+    if (!_clipCtx) {
+        _clipCtx = document.createElement('canvas').getContext('2d');
+        _clipCtx.font = CLIP_FONT;
+    }
+    return _clipCtx.measureText(s).width;
+}
+
+// rows: [[stat | 'total', text]]. Every text starts at the same x; Total starts where the stat names do.
+function clipStatLines(rows, indent = '  ') {
+    if (!rows.length) return '';
+    const sp = clipTextW(' ');
+    const emojiPad = ' '.repeat(Math.max(1, Math.round(clipTextW(CLIP_EMOJI.str) / sp)));
+    const heads = rows.map(([k]) => k === 'total' ? emojiPad + 'Total:' : CLIP_EMOJI[k] + achStatFull(k) + ':');
+    const ws = heads.map(clipTextW);
+    const max = Math.max(...ws);
+    return rows.map(([, v], i) => indent + heads[i] + ' '.repeat(1 + Math.max(0, Math.round((max - ws[i]) / sp))) + v).join('\n');
+}
+
+function clipWrap(title, body, sub) {
+    return CLIP_HEAD + (title ? '\n\u2014 ' + title + ' \u2014' : '') + (sub ? '\n\n' + sub : '') + '\n\n' + body;
+}
+
+function clipJoinBlocks(blocks) {
+    let s = '';
     blocks.forEach((b, i) => {
-        if (i) s += (blocks[i - 1].includes(NL) || b.includes(NL)) ? NL + NL : NL;
+        if (i) s += (blocks[i - 1].includes('\n') || b.includes('\n')) ? '\n\n' : '\n';
         s += b;
     });
     return s;
 }
 
-function achFmtStatBlock(key, rec, stat, indent) {
+function achSecTitle(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+        const t = n.querySelector && n.querySelector('.bbgl-ach-section-title[data-clip-title]');
+        if (t) return t.getAttribute('data-clip-title');
+    }
+    return '';
+}
+
+function sessionDateRange(sl) {
+    const list = sl._dailyList || [];
+    if (list.length > 1) return Formatter.dateFull(list[0].date) + ' - ' + Formatter.dateFull(list[list.length - 1].date);
+    const d = sl.date || (list[0] && list[0].date);
+    return d ? Formatter.dateFull(d) : '';
+}
+
+function achEnhRange() {
+    const sl = viewState.achEnhPeriodMode
+        ? (calendarState.selectedData || DataController.getSlice('DAY', Formatter.dateLogical()))
+        : DataController.getSlice('ALL', 'ALL');
+    return sl ? sessionDateRange(sl) : '';
+}
+
+function achBestPiece(key, rec, stat) {
     if (!rec) return null;
-    const STAT_FULL = {
-        str: 'Strength',
-        def: 'Defense',
-        spd: 'Speed',
-        dex: 'Dexterity'
-    };
     let ba = null;
-    if (key === 'best-train') ba = achGetTrainBA({
-        value: rec.value,
-        date: rec.date,
-        ts: rec.ts,
-        stat
-    });
-    else if (key === 'best-day') ba = achGetDayBA({
-        date: rec.date,
-        stat
-    });
+    if (key === 'best-train') ba = achGetTrainBA({ value: rec.value, date: rec.date, ts: rec.ts, stat });
+    else if (key === 'best-day') ba = achGetDayBA({ date: rec.date, stat });
     else if (key === 'best-week') ba = achGetWeekBA(rec.weekOf, stat);
     else if (key === 'best-month') ba = achGetMonthBA(rec.rawMonth, stat);
     const baStr = ba ? achFmtBA(ba) : null;
-    let dateStr = '';
-    if (key === 'best-train') dateStr = achFmtTs(rec.ts);
-    else if (key === 'best-day') dateStr = Formatter.datePretty(rec.date);
-    else if (key === 'best-week') dateStr = Formatter.datePretty(rec.weekOf);
-    else if (key === 'best-month') dateStr = achFmtMonthLong(rec.rawMonth);
-    const line1 = indent + STAT_FULL[stat] + ': +' + Formatter.number(rec.value) + (baStr ? ' | ' + baStr : '');
-    const line2 = indent + '  ' + dateStr;
-    return line1 + '\n' + line2;
+    let date = '';
+    if (key === 'best-train') date = achFmtTs(rec.ts);
+    else if (key === 'best-day') date = Formatter.datePretty(rec.date);
+    else if (key === 'best-week') date = achFmtWeekCopy(rec.weekOf);
+    else if (key === 'best-month') date = achFmtMonthLong(rec.rawMonth);
+    return { val: '+' + Formatter.number(rec.value) + (baStr ? ' | ' + baStr : ''), date };
+}
+
+// One stat: the date goes under the label. Several: each stat set its best on its own date, so it trails the line.
+function achBestBlock(mkey, stats) {
+    const c = runtime._achCache;
+    const recs = c && c.perStatBest ? c.perStatBest[CLIP_PS[mkey]] : null;
+    const label = CLIP_PERIOD[mkey];
+    const pieces = stats.map(sk => [sk, recs && achBestPiece(mkey, recs[sk], sk)]).filter(p => p[1]);
+    if (!pieces.length) return label + ': +0';
+    if (stats.length === 1) return label + ':\n' + pieces[0][1].date + '\n' + clipStatLines([[pieces[0][0], pieces[0][1].val]]);
+    return label + ':\n' + clipStatLines(pieces.map(([sk, p]) => [sk, p.val + ' | ' + p.date]));
+}
+
+function achStreakBlock(label, len, g, st, en, stat) {
+    if (!len) return label + ': 0 Days';
+    const ORDER = ['str', 'def', 'spd', 'dex'];
+    const tot = g ? ORDER.reduce((a, k) => a + (g[k] || 0), 0) : 0;
+    let rows = [];
+    if (stat === 'total') rows = [['total', '+' + Formatter.number(tot)]];
+    else if (stat) rows = [[stat, '+' + Formatter.number((g && g[stat]) || 0)]];
+    else if (g) {
+        rows = ORDER.filter(k => g[k] > 0).map(k => [k, '+' + Formatter.number(g[k])]);
+        if (tot) rows.push(['total', '+' + Formatter.number(tot)]);
+    }
+    return label + ': ' + len + (len === 1 ? ' Day' : ' Days') + (st && en ? '\n' + Formatter.datePretty(st) + ' \u2013 ' + Formatter.datePretty(en) : '') + (rows.length ? '\n' + clipStatLines(rows) : '');
+}
+
+function achHJBlock(rec, stat) {
+    if (!rec || !rec.stats) return 'Best Happy Jump: +0';
+    let rows;
+    if (stat === 'total') rows = [['total', '+' + Formatter.number(rec.value)]];
+    else if (stat) rows = [[stat, '+' + Formatter.number(rec.stats[stat] || 0)]];
+    else {
+        rows = ['str', 'def', 'spd', 'dex'].filter(k => (rec.stats[k] || 0) > 0).map(k => [k, '+' + Formatter.number(rec.stats[k])]);
+        rows.push(['total', '+' + Formatter.number(rec.value)]);
+    }
+    const when = achFmtDate(rec.date) + ' ' + achFmtTimeHMClip(rec.ts) + ' \u2013 ' + achFmtTimeHMClip(rec.tsEnd || rec.ts) + ' TCT';
+    return 'Best Happy Jump:\n' + when + '\n' + clipStatLines(rows);
 }
 
 function handleAchCopy(el) {
+    const out = achCopyText(el);
+    if (out) navigator.clipboard.writeText(out.txt).then(() => flashCopied(out.flashEl));
+}
+
+// Whole stat page: every section's copy text under one header.
+function achPageCopyText(root) {
+    const pre = CLIP_HEAD + '\n';
+    const parts = [], flash = [];
+    root.querySelectorAll('.bbgl-ach-section-title').forEach(t => {
+        const out = achCopyText(t);
+        if (!out) return;
+        parts.push(out.txt.startsWith(pre) ? out.txt.slice(pre.length) : out.txt);
+        flash.push(...(Array.isArray(out.flashEl) ? out.flashEl : [out.flashEl]));
+    });
+    return parts.length ? { txt: pre + parts.join('\n\n'), flashEl: flash } : null;
+}
+
+function achCopyText(el) {
+    const r = runtime._achCache;
+    const NL = '\n';
+    const PERIODS = Object.keys(CLIP_PERIOD);
+    const STATS4 = ['str', 'def', 'spd', 'dex'];
+    const STREAKS = r ? {
+        'training-streak': ['Best Training Streak', r.longestStreak, r.longestStreakGains, r.longestStreakStart, r.longestStreakEnd],
+        'green-streak': ['Best Green Streak', r.longestGoalStreak, r.longestGoalStreakGains, r.longestGoalStreakStart, r.longestGoalStreakEnd],
+        'gold-streak': ['Best Gold Streak', r.longestGoldStreak, r.longestGoldStreakGains, r.longestGoldStreakStart, r.longestGoldStreakEnd],
+        'diamond-streak': ['Best Diamond Streak', r.longestDiamondStreak, r.longestDiamondStreakGains, r.longestDiamondStreakStart, r.longestDiamondStreakEnd]
+    } : {};
+    const streak = k => achStreakBlock(...STREAKS[k]);
+    const statRecs = m => (r && r.perStatBest && r.perStatBest[CLIP_PS[m]]) || null;
+    const eRow = (label, rec, getDate) => !rec ? label + ': 0 E' : label + ': ' + Formatter.number(rec.value) + ' E' + NL + getDate(rec);
+    const consistency = (days) => 'Consistency: ' + ((r && r.trainingRestRatio) || '0') + ' | ' + ((r && r.trainingDays) || 0) + '/' + ((r && r.calDays) || 0) + days;
+    const inSec = (sel) => {
+        const sec = el.closest('.bbgl-ach-section');
+        return sec ? Array.from(sec.querySelectorAll(sel)) : [];
+    };
+    let title = null, body = '', flashEl = null, sub = '';
+
     if (el.closest && el.closest('.bbgl-ach-section-energy')) {
+        const range = achEnhRange();
+        const t = el.closest('.bbgl-ach-section-title');
         const row = el.closest('.bbgl-ach-enh-row');
-        const title = el.closest('.bbgl-ach-section-title');
-        if (title) {
-            const clip = title.getAttribute('data-clip-section');
-            const clipTitle = title.getAttribute('data-clip-title') || 'Endocrine Enhancers';
-            if (clip) {
-                const txt = '👑BBGL Achievements\n\n— ' + clipTitle + ' —\n' + clip;
-                const section = el.closest('.bbgl-ach-section-energy');
-                const rows = Array.from(section.querySelectorAll('.bbgl-ach-enh-row'));
-                navigator.clipboard.writeText(txt).then(() => flashCopied(rows.length ? rows : section));
-            }
-            return;
-        }
-        if (row) {
-            const clip = row.getAttribute('data-clip');
-            if (clip) { navigator.clipboard.writeText('👑BBGL Achievements\n\n' + clip).then(() => flashCopied(row)); }
-        }
-        return;
-    }
-    const H = '\uD83D\uDC51BBGL Achievements',
-        cache = runtime._achCache;
-    let txt = '',
-        flashEl = null;
-    const NL = '\n',
-        I = '  ';
-    const PS_MAP = {
-        'best-train': 'bestTrain',
-        'best-day': 'bestDay',
-        'best-week': 'bestWeek',
-        'best-month': 'bestMonth'
-    };
-    const TITLE_MAP = {
-        'best-train': 'Highest Gains in a Single Train',
-        'best-day': 'Highest Gains in a Single Day',
-        'best-week': 'Highest Gains in a Single Week',
-        'best-month': 'Highest Gains in a Single Month'
-    };
-    if (el.classList.contains('bbgl-ach-col-copy')) {
-        // Clickable Greatest Gains column title: copy that stat across all four best-X rows.
+        let clip = t ? t.getAttribute('data-clip-section') : (row && row.getAttribute('data-clip'));
+        if (!clip) return null;
+        // An OD row copies with the item it belongs to; the item row copies alone.
+        const main = !t && row.classList.contains('bbgl-ach-od-row') ? row.previousElementSibling : null;
+        if (main && main.getAttribute('data-clip')) clip = main.getAttribute('data-clip') + NL + '  ' + clip;
+        title = (t && t.getAttribute('data-clip-title')) || 'Endocrine Enhancers';
+        sub = range;
+        body = clip;
+        if (t) {
+            const section = el.closest('.bbgl-ach-section-energy');
+            const rows = Array.from(section.querySelectorAll('.bbgl-ach-enh-row'));
+            flashEl = rows.length ? rows : section;
+        } else flashEl = main ? [main, row] : row;
+    } else if (el.classList.contains('bbgl-ach-col-copy')) {
         const sk = el.getAttribute('data-stat');
-        const r = cache;
-        const PS_MAP_L = { 'best-train': 'bestTrain', 'best-day': 'bestDay', 'best-week': 'bestWeek', 'best-month': 'bestMonth' };
-        const TITLE_MAP_L = { 'best-train': 'Best Train', 'best-day': 'Best Day', 'best-week': 'Best Week', 'best-month': 'Best Month' };
-        if (sk && r && r.perStatBest) {
-            const hasAny = ['best-train', 'best-day', 'best-week', 'best-month'].some(mkey => (r.perStatBest[PS_MAP_L[mkey]] || {})[sk]);
-            if (hasAny) {
-                const blocks = ['best-train', 'best-day', 'best-week', 'best-month'].map(mkey => {
-                    const block = achFmtStatBlock(mkey, (r.perStatBest[PS_MAP_L[mkey]] || {})[sk], sk, I);
-                    return TITLE_MAP_L[mkey] + ':' + (block ? NL + block : ' +0');
-                });
-                txt = achClipSection(H, 'Greatest Gains (' + achStatFull(sk) + ')', blocks);
-                const _sec = el.closest('.bbgl-ach-section');
-                const _cells = _sec ? Array.from(_sec.querySelectorAll(`.bbgl-ach-stat-cell[data-stat="${sk}"]`)).filter(c => !c.querySelector('.ach-null')) : [];
-                flashEl = _cells.length ? _cells : el;
-            }
+        if (sk && PERIODS.some(m => (statRecs(m) || {})[sk])) {
+            title = 'Greatest Gains (' + achStatFull(sk) + ')';
+            body = PERIODS.map(m => achBestBlock(m, [sk])).join(NL + NL);
+            const cells = inSec(`.bbgl-ach-stat-cell[data-stat="${sk}"]`).filter(c => !c.querySelector('.ach-null'));
+            flashEl = cells.length ? cells : el;
         }
     } else if (el.classList.contains('bbgl-ach-stat-cell')) {
         const key = el.getAttribute('data-ach-key');
         const stat = el.getAttribute('data-stat');
-        const recs = (cache && cache.perStatBest && PS_MAP[key]) ? cache.perStatBest[PS_MAP[key]] : null;
-        const rec = (recs && stat) ? recs[stat] : null;
-        const block = achFmtStatBlock(key, rec, stat, '');
-        if (block && TITLE_MAP[key]) {
-            txt = H + NL + NL + TITLE_MAP[key] + ':' + NL + block;
-            flashEl = el;
-        } else if (cache && /^(training|green|gold|diamond)-streak$/.test(key)) {
-            const SK = {
-                'training-streak': ['Best Training Streak', cache.longestStreak, cache.longestStreakGains, cache.longestStreakStart, cache.longestStreakEnd],
-                'green-streak': ['Best Green Streak', cache.longestGoalStreak, cache.longestGoalStreakGains, cache.longestGoalStreakStart, cache.longestGoalStreakEnd],
-                'gold-streak': ['Best Gold Streak', cache.longestGoldStreak, cache.longestGoldStreakGains, cache.longestGoldStreakStart, cache.longestGoldStreakEnd],
-                'diamond-streak': ['Best Diamond Streak', cache.longestDiamondStreak, cache.longestDiamondStreakGains, cache.longestDiamondStreakStart, cache.longestDiamondStreakEnd]
-            };
-            const SF = {
-                str: 'Strength',
-                def: 'Defense',
-                spd: 'Speed',
-                dex: 'Dexterity',
-                total: 'Total'
-            };
-            const ent = SK[key];
-            if (ent && ent[2]) {
-                const label = ent[0],
-                    len = ent[1] || 0,
-                    g = ent[2],
-                    st = ent[3],
-                    en = ent[4];
-                const v = stat === 'total' ? ['str', 'def', 'spd', 'dex'].reduce((a, k) => a + (g[k] || 0), 0) : (g[stat] || 0);
-                txt = H + NL + NL + label + ' — ' + SF[stat] + ': ' + len + (len === 1 ? ' Day' : ' Days') + NL + I + SF[stat] + ': +' + Formatter.number(v) + (st && en ? NL + I + Formatter.datePretty(st) + ' – ' + Formatter.datePretty(en) : '');
-                flashEl = el;
+        if (CLIP_PERIOD[key]) {
+            if ((statRecs(key) || {})[stat]) {
+                title = 'Greatest Gains';
+                body = achBestBlock(key, [stat]);
+            }
+        } else if (STREAKS[key]) {
+            if (STREAKS[key][2]) {
+                title = 'Sexiest Streaks';
+                body = achStreakBlock(...STREAKS[key], stat);
             }
         } else if (key === 'best-hj') {
-            const rec = cache && cache.bestHappyJump && cache.bestHappyJump.total;
-            const label = 'Best Happy Jump';
-            const HHSF = {
-                str: 'Strength',
-                def: 'Defense',
-                spd: 'Speed',
-                dex: 'Dexterity',
-                total: 'Total'
-            };
+            const rec = r && r.bestHappyJump && r.bestHappyJump.total;
             if (rec && rec.stats) {
-                const v = stat === 'total' ? rec.value : (rec.stats[stat] || 0);
-                txt = H + NL + NL + label + ' — ' + HHSF[stat] + ': +' + achFmtGain(v) + NL + achHJClipDate(rec);
-                flashEl = el;
+                title = 'Happy Hopping';
+                body = achHJBlock(rec, stat);
             }
         }
+        flashEl = el;
     } else if (el.classList.contains('bbgl-ach-hh-group')) {
-        const gKey = el.getAttribute('data-ach-key'),
-            r = cache;
-        const GSTS = ['str', 'def', 'spd', 'dex'];
-        const fmtJ = (rec) => {
-            if (!rec || !rec.stats) return ' +0';
-            const tr = GSTS.filter(sk => (rec.stats[sk] || 0) > 0);
-            const pts = tr.map(sk => achStatAbbr(sk) + ': +' + achFmtGain(rec.stats[sk]));
-            pts.push('Total: +' + achFmtGain(rec.value));
-            return NL + I + pts.join(NL + I) + NL + achHJClipDate(rec);
-        };
-        if (gKey === 'happy-jumps-group') {
-            txt = H + NL + NL + 'Happy Jumps Performed: ' + (r.happyJumps || 0) + NL + 'Best Happy Jump:' + fmtJ(r.bestHappyJump && r.bestHappyJump.total);
+        if (el.getAttribute('data-ach-key') === 'happy-jumps-group' && r) {
+            title = 'Happy Hopping';
+            body = 'Happy Jumps Performed: ' + (r.happyJumps || 0) + NL + achHJBlock(r.bestHappyJump && r.bestHappyJump.total);
             flashEl = Array.from(el.children);
         }
     } else if (el.classList.contains('bbgl-ach-section-title') || el.classList.contains('bbgl-ach-subsection-title')) {
-        const sec = el.getAttribute('data-ach-section'),
-            r = cache,
-            title = el.getAttribute('data-clip-title') || '';
-        const gain = (label, rec, getBA, getDate) => {
-            if (!rec) return label + ': +0';
-            const ba = getBA(rec),
-                baStr = achFmtBA(ba);
-            const line1 = label + ': ' + achStatFull(rec.stat) + ' +' + Formatter.number(rec.value) + (baStr ? ' | ' + baStr : '');
-            return line1 + NL + I + getDate(rec);
-        };
-        const eRow = (label, rec, getDate) => !rec ? label + ': 0 E' : label + ': ' + Formatter.number(rec.value) + ' E' + NL + I + getDate(rec);
-        const streak = (label, len, gains, start, end) => {
-            if (!len) return label + ': 0 Days';
-            const gLine = gains ? achFmtGainsLine(gains) : '';
-            const tot = gains ? ((gains.str || 0) + (gains.def || 0) + (gains.spd || 0) + (gains.dex || 0)) : 0;
-            let s = label + ': ' + len + (len === 1 ? ' Day' : ' Days') + NL;
-            if (gLine) s += I + 'Gains:' + NL + '    ' + gLine + NL;
-            if (tot) s += I + 'Total Gains: +' + Formatter.number(tot) + NL;
-            if (start && end) s += I + Formatter.datePretty(start) + ' \u2013 ' + Formatter.datePretty(end);
-            return s;
-        };
-        let blocks;
-        if (sec === 'greatest-gains') {
-            const buildMulti = (label, mkey) => {
-                const mRecs = (r && r.perStatBest) ? r.perStatBest[PS_MAP[mkey]] : null;
-                if (!mRecs) return label + ': +0';
-                const mLines = ['str', 'def', 'spd', 'dex'].map(sk => achFmtStatBlock(mkey, mRecs[sk], sk, I)).filter(Boolean);
-                if (!mLines.length) return label + ': +0';
-                return label + ':' + NL + mLines.join(NL);
-            };
-            blocks = [buildMulti('Best Train', 'best-train'), buildMulti('Best Day', 'best-day'), buildMulti('Best Week', 'best-week'), buildMulti('Best Month', 'best-month')];
-        } else if (sec === 'expended-energy') blocks = [eRow('Best Day', r.mostEInOneDay, rec => Formatter.datePretty(rec.date)), eRow('Best Week', r.mostEInOneWeek, rec => achFmtWeekCopy(rec.weekOf)), eRow('Best Month', r.mostEInOneMonth, rec => rec.month)];
-        else if (sec === 'consistency-kept') blocks = [streak('Best Training Streak', r.longestStreak, r.longestStreakGains, r.longestStreakStart, r.longestStreakEnd), streak('Best Green Streak', r.longestGoalStreak, r.longestGoalStreakGains, r.longestGoalStreakStart, r.longestGoalStreakEnd), streak('Best Gold Streak', r.longestGoldStreak, r.longestGoldStreakGains, r.longestGoldStreakStart, r.longestGoldStreakEnd), 'Consistency: ' + (r.trainingRestRatio || '0') + ' | ' + (r.trainingDays || 0) + '/' + (r.calDays || 0) + ' Days Trained', 'Happy Jumps: ' + (r.happyJumps || 0)];
-        else if (sec === 'sexiest-streaks') blocks = [streak('Best Training Streak', r.longestStreak, r.longestStreakGains, r.longestStreakStart, r.longestStreakEnd), streak('Best Green Streak', r.longestGoalStreak, r.longestGoalStreakGains, r.longestGoalStreakStart, r.longestGoalStreakEnd), streak('Best Gold Streak', r.longestGoldStreak, r.longestGoldStreakGains, r.longestGoldStreakStart, r.longestGoldStreakEnd), streak('Best Diamond Streak', r.longestDiamondStreak, r.longestDiamondStreakGains, r.longestDiamondStreakStart, r.longestDiamondStreakEnd), 'Consistency: ' + (r.trainingRestRatio || '0') + ' | ' + (r.trainingDays || 0) + '/' + (r.calDays || 0) + ' Calendar Days Trained'];
+        const sec = el.getAttribute('data-ach-section');
+        title = el.getAttribute('data-clip-title') || '';
+        let blocks = null;
+        if (!r) blocks = null;
+        else if (sec === 'greatest-gains') blocks = PERIODS.map(m => achBestBlock(m, STATS4));
+        else if (sec === 'expended-energy') blocks = [eRow('Best Day', r.mostEInOneDay, rec => Formatter.datePretty(rec.date)), eRow('Best Week', r.mostEInOneWeek, rec => achFmtWeekCopy(rec.weekOf)), eRow('Best Month', r.mostEInOneMonth, rec => rec.month)];
+        else if (sec === 'consistency-kept') blocks = [streak('training-streak'), streak('green-streak'), streak('gold-streak'), consistency(' Days Trained'), 'Happy Jumps: ' + (r.happyJumps || 0)];
+        else if (sec === 'sexiest-streaks') blocks = [streak('training-streak'), streak('green-streak'), streak('gold-streak'), streak('diamond-streak'), consistency(' Calendar Days Trained')];
         else if (sec === 'rewards-reaped') blocks = ['Green Days: ' + (r.greenDays || 0), 'Green Weeks: ' + (r.greenWeeks || 0), 'Gold Days: ' + (r.goldDays || 0), 'Gold Weeks: ' + (r.goldWeeks || 0), 'Diamond Days: ' + (r.diamondDays || 0), 'Diamond Weeks: ' + (r.diamondWeeks || 0), 'Stickers Unlocked: ' + (r.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length];
         if (blocks) {
-            txt = achClipSection(H, title, blocks);
-            const _sec = el.closest('.bbgl-ach-section');
-            if (sec === 'greatest-gains') {
-                const _rows = _sec ? Array.from(_sec.querySelectorAll('.bbgl-ach-row-multi')) : [];
-                flashEl = _rows.length ? _rows : el;
-            } else if (sec === 'sexiest-streaks') {
-                const arr = _sec ? Array.from(_sec.querySelectorAll('.bbgl-ach-row-multi')) : [];
-                flashEl = arr.length ? arr : el;
-            } else if (sec === 'rewards-reaped') {
-                const _rows = _sec ? Array.from(_sec.querySelectorAll('.bbgl-ach-row')) : [];
-                flashEl = _rows.length ? _rows : el;
-            } else {
-                flashEl = el;
-            }
+            body = clipJoinBlocks(blocks);
+            const sel = (sec === 'greatest-gains' || sec === 'sexiest-streaks') ? '.bbgl-ach-row-multi' : sec === 'rewards-reaped' ? '.bbgl-ach-row' : null;
+            const rows = sel ? inSec(sel) : [];
+            flashEl = rows.length ? rows : el;
         } else if (el.hasAttribute('data-clip-section')) {
-            txt = H + NL + NL + '\u2014 ' + title + ' \u2014' + NL + el.getAttribute('data-clip-section');
-            if (sec === 'happy-helpers') {
-                const _sec = el.closest('.bbgl-ach-section');
-                const _rows = _sec ? Array.from(_sec.querySelectorAll('.bbgl-ach-cols .bbgl-ach-row')) : [];
-                flashEl = _rows.length ? _rows : el;
-            } else if (sec === 'happy-hopping') {
-                const _sec = el.closest('.bbgl-ach-section');
-                const _groups = _sec ? Array.from(_sec.querySelectorAll('.bbgl-ach-hh-group')) : [];
-                const _helpers = _sec ? Array.from(_sec.querySelectorAll('.bbgl-ach-cols .bbgl-ach-row')) : [];
-                const _rows = [..._groups, ..._helpers];
-                flashEl = _rows.length ? _rows : el;
-            } else {
-                const _sec = el.closest('.bbgl-ach-section');
-                flashEl = _sec ? Array.from(_sec.querySelectorAll('.bbgl-ach-row, .bbgl-ach-hh-group')) : el;
-            }
+            body = el.getAttribute('data-clip-section');
+            let rows;
+            if (sec === 'happy-helpers') rows = inSec('.bbgl-ach-cols .bbgl-ach-row');
+            else if (sec === 'happy-hopping') rows = [...inSec('.bbgl-ach-hh-group'), ...inSec('.bbgl-ach-cols .bbgl-ach-row')];
+            else rows = inSec('.bbgl-ach-row, .bbgl-ach-hh-group');
+            flashEl = rows.length ? rows : el;
         }
     } else {
-        const key = el.getAttribute('data-ach-key'),
-            r = cache;
-        const PS_MAP = {
-            'best-train': 'bestTrain',
-            'best-day': 'bestDay',
-            'best-week': 'bestWeek',
-            'best-month': 'bestMonth'
-        };
-        const TITLE_MAP = {
-            'best-train': 'Highest Gains in a Single Train',
-            'best-day': 'Highest Gains in a Single Day',
-            'best-week': 'Highest Gains in a Single Week',
-            'best-month': 'Highest Gains in a Single Month'
-        };
-        if (key === 'best-train' || key === 'best-day' || key === 'best-week' || key === 'best-month') {
-            const mRecs = (r && r.perStatBest) ? r.perStatBest[PS_MAP[key]] : null;
-            const mTitle = TITLE_MAP[key];
-            if (mRecs && mTitle) {
-                const mLines = ['str', 'def', 'spd', 'dex'].map(sk => achFmtStatBlock(key, mRecs[sk], sk, I)).filter(Boolean);
-                txt = H + NL + NL + mTitle + ':' + (mLines.length ? NL + mLines.join(NL) : NL + '+0');
+        const key = el.getAttribute('data-ach-key');
+        if (CLIP_PERIOD[key]) {
+            if (statRecs(key)) {
+                title = 'Greatest Gains';
+                body = achBestBlock(key, STATS4);
             }
-        } else if (key === 'most-e-day' && r.mostEInOneDay) {
-            const rec = r.mostEInOneDay;
-            txt = H + NL + NL + 'Most Energy Used Training in a Single Day:' + NL + Formatter.number(rec.value) + ' E' + NL + I + Formatter.datePretty(rec.date);
-        } else if (key === 'most-e-week' && r.mostEInOneWeek) {
-            const rec = r.mostEInOneWeek;
-            txt = H + NL + NL + 'Most Energy Used Training in a Single Week:' + NL + Formatter.number(rec.value) + ' E' + NL + I + achFmtWeekCopy(rec.weekOf);
-        } else if (key === 'most-e-month' && r.mostEInOneMonth) {
-            const rec = r.mostEInOneMonth;
-            txt = H + NL + NL + 'Most Energy Used Training in a Single Month:' + NL + Formatter.number(rec.value) + ' E' + NL + I + rec.month;
-        } else if (key === 'training-streak' || key === 'green-streak' || key === 'gold-streak' || key === 'diamond-streak') {
-            const SK = {
-                'training-streak': ['Longest Training Streak', r.longestStreak, r.longestStreakGains, r.longestStreakStart, r.longestStreakEnd],
-                'green-streak': ['Longest Green Streak (1,000 E+)', r.longestGoalStreak, r.longestGoalStreakGains, r.longestGoalStreakStart, r.longestGoalStreakEnd],
-                'gold-streak': ['Longest Gold Streak (1,500 E+)', r.longestGoldStreak, r.longestGoldStreakGains, r.longestGoldStreakStart, r.longestGoldStreakEnd],
-                'diamond-streak': ['Longest Diamond Streak (2,000 E+)', r.longestDiamondStreak, r.longestDiamondStreakGains, r.longestDiamondStreakStart, r.longestDiamondStreakEnd]
-            }[key];
-            const label = SK[0],
-                len = SK[1] || 0,
-                gains = SK[2],
-                st = SK[3],
-                en = SK[4];
-            const gLine = gains ? achFmtGainsLine(gains) : '';
-            const tot = gains ? ((gains.str || 0) + (gains.def || 0) + (gains.spd || 0) + (gains.dex || 0)) : 0;
-            txt = H + NL + NL + label + ': ' + len + (len === 1 ? ' Day' : ' Days');
-            if (gLine) txt += NL + I + 'Gains:' + NL + '    ' + gLine;
-            if (tot) txt += NL + I + 'Total Gains: +' + Formatter.number(tot);
-            if (st && en) txt += NL + I + Formatter.datePretty(st) + ' \u2013 ' + Formatter.datePretty(en);
-        } else if (key === 'consistency') {
-            txt = H + NL + NL + 'Training Consistency: ' + (r.trainingRestRatio || '0') + NL + (r.trainingDays || 0) + '/' + (r.calDays || 0) + ' Days Trained';
-        } else if (key === 'happy-jumps') {
-            txt = H + NL + NL + 'Happy Jumps: ' + (r.happyJumps || 0);
-        } else if (key === 'green-days') {
-            txt = H + NL + NL + 'Green Days: ' + (r.greenDays || 0);
-        } else if (key === 'green-weeks') {
-            txt = H + NL + NL + 'Green Weeks: ' + (r.greenWeeks || 0);
-        } else if (key === 'gold-days') {
-            txt = H + NL + NL + 'Gold Days: ' + (r.goldDays || 0);
-        } else if (key === 'gold-weeks') {
-            txt = H + NL + NL + 'Gold Weeks: ' + (r.goldWeeks || 0);
-        } else if (key === 'diamond-days') {
-            txt = H + NL + NL + 'Diamond Days: ' + (r.diamondDays || 0);
-        } else if (key === 'diamond-weeks') {
-            txt = H + NL + NL + 'Diamond Weeks: ' + (r.diamondWeeks || 0);
-        } else if (key === 'stickers') {
-            txt = H + NL + NL + 'Stickers Unlocked: ' + (r.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length;
-        } else {
+        } else if (STREAKS[key]) {
+            title = 'Sexiest Streaks';
+            body = streak(key);
+        } else if (r && key === 'most-e-day') body = eRow('Best Day', r.mostEInOneDay, rec => Formatter.datePretty(rec.date));
+        else if (r && key === 'most-e-week') body = eRow('Best Week', r.mostEInOneWeek, rec => achFmtWeekCopy(rec.weekOf));
+        else if (r && key === 'most-e-month') body = eRow('Best Month', r.mostEInOneMonth, rec => rec.month);
+        else if (r && key === 'consistency') body = consistency(' Days Trained');
+        else if (r && key === 'happy-jumps') body = 'Happy Jumps: ' + (r.happyJumps || 0);
+        else if (r && key === 'stickers') body = 'Stickers Unlocked: ' + (r.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length;
+        else {
             const clip = el.getAttribute('data-clip') || '',
                 clipDate = el.getAttribute('data-clip-date') || '';
-            txt = H + NL + NL + (clipDate ? clipDate + ':' + NL : '') + clip;
+            body = clip ? (clipDate ? clipDate + ':' + NL : '') + clip : '';
         }
-        flashEl = el;
+        // Happy Helpers' OD row copies with its item too.
+        const prev = el.classList.contains('bbgl-ach-od-row') ? el.previousElementSibling : null;
+        if (prev && prev.getAttribute('data-clip') && body) {
+            body = prev.getAttribute('data-clip') + NL + '  ' + body;
+            flashEl = [prev, el];
+        } else flashEl = el;
     }
-    if (!txt || !flashEl || (Array.isArray(flashEl) && !flashEl.length)) return;
-    navigator.clipboard.writeText(txt).then(() => flashCopied(flashEl));
+    if (!body || !flashEl || (Array.isArray(flashEl) && !flashEl.length)) return null;
+    if (title === null) title = achSecTitle(el);
+    return { txt: clipWrap(title, body, sub), flashEl };
 }
 
-// Builds the "Copy Session Data" clipboard text. Pass all four STAT_KEYS for the full button,
-// or a single-element array [k] for a per-column copy. Energy line uses s[keys[0]].cost for
-// single-stat, s.total.cost for full. Format is identical to the existing copy-session output.
+// Page 0's copy text. All four STAT_KEYS for the copy button, or [k] for one stat's label.
 function buildSessionText(sl, s, keys) {
-    const statEmoji = { str: '💪', def: '🛡️', spd: '🎯', dex: '🤺' };
-    const statNames = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity' };
-    let ds = '';
-    if (sl._dailyList && sl._dailyList.length > 1)
-        ds = `${Formatter.dateFull(sl._dailyList[0].date)} - ${Formatter.dateFull(sl._dailyList[sl._dailyList.length - 1].date)}`;
-    else
-        ds = Formatter.dateFull(sl.date);
     const isSingle = keys.length === 1;
     const eCost = isSingle ? s[keys[0]].cost : s.total.cost;
     // The lazy line is reserved for a period that is fully in the past with no training in any stat;
     // anything else (today, or a stat that just wasn't trained) reads as 0 E / +0.
     const lastDate = (sl._dailyList && sl._dailyList.length) ? sl._dailyList[sl._dailyList.length - 1].date : sl.date;
     const isLazy = !(s.total.cost > 0) && !!lastDate && lastDate < Formatter.dateLogical();
-    const eTxt = isLazy ? '🛌 I was a lazy POS.' : `⚡${Formatter.number(eCost || 0)} E`;
-    const statLines = keys
+    const eTxt = isLazy ? '\uD83D\uDECC I was a lazy POS.' : `\u26A1${Formatter.number(eCost || 0)} E`;
+    const rows = keys
         .filter(k => isSingle || s[k].gain > 0 || s[k].cost > 0)
-        .map(k => `${statEmoji[k]}${statNames[k]}: +${Formatter.achAbbr(s[k].gain, ACH_FMT.gains)} (${Formatter.achAbbr(s[k].start, ACH_FMT.gains)} \u2192 ${Formatter.achAbbr(s[k].end, ACH_FMT.gains)})`);
-    return ['👑Big Black Gym Log', '', `${ds} |${eTxt}`, ...statLines].join('\n');
+        .map(k => [k, `+${Formatter.number(s[k].gain)} (${Formatter.number(s[k].start)} \u2192 ${Formatter.number(s[k].end)})`]);
+    return [CLIP_HEAD, '', `${sessionDateRange(sl)} |${eTxt}`, clipStatLines(rows, '')].filter((l, i) => i < 3 || l).join('\n');
 }
 
 // Reusable "Copied!" overlay: hide the element's children, show a centred overlay for 1s.
@@ -25518,56 +25497,70 @@ const BestGymController = {
         // Each copyable element carries data-lib-copy, a key into runtime._libCopy; headers also
         // list the rows to flash. Text follows the achievements copies: header, blank line, then
         // "Name:" with its details indented beneath.
-        const LIB_H = '👑BBGL Library';
+        const LIB_H = '👑Big Black Gym Log Library';
         const copyMap = {};
         runtime._libCopy = copyMap;
-        const COPY_STAT = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity' };
-        const COPY_ABBR = { str: 'Str', def: 'Def', spd: 'Spd', dex: 'Dex' };
         const nowTs = Math.floor(Date.now() / 1000);
         const fmtDay = ts => Formatter.datePretty(Formatter.dateLogical(ts * 1000));
-        const copyBlock = (name, desc, meta, d) => {
-            const lines = [name + ':', '  ' + desc];
-            if (d.state === 'reading') {
-                // A readPeriod book mid-read: nothing has paid out yet.
-                lines.push('  Started: ' + (d.start != null ? fmtDay(d.start) : 'Before log'));
-                lines.push('  Status: In progress');
-            } else if (meta.readPeriod) {
-                if (d.end != null) lines.push('  Finished: ' + fmtDay(d.end));
-                if (meta.training === 'stat') lines.push('  ' + COPY_STAT[meta.stat] + ': +' + Formatter.number(d.gain || 0));
+        const GROUP_TITLE = { stat: 'Instant Gains', gym: 'Gym Boosters', energy: 'Energy Boosters', happy: 'Happy Boosters' };
+        const groupOf = meta => GROUP_TITLE[meta.training] || (meta.readPeriod ? 'One-Time Perks' : '31-Day Buffs');
+        const libWrap = (title, body) => LIB_H + '\n— ' + title + ' —\n\n' + body;
+        // Books with no stats copy as one checklist line.
+        const checkLine = (id, name) => {
+            const d = info(id);
+            const mark = d.state === 'unread' ? '❌' : inProgress(BOOK_META[id], d) ? '⏳' : '✅';
+            return mark + ' ' + name;
+        };
+        // `sub`: the book Memories And Mammaries repeated, shown under its title.
+        const copyBlock = (name, meta, d, sub) => {
+            if (d.state === 'unread') return '❌ ' + name;
+            const head = name + ':' + (sub ? '\n🔁 Repeated ' + sub : '');
+            if (d.state === 'reading') return head + '\nStarted ' + (d.start != null ? fmtDay(d.start) : 'before log') + ' · In progress';
+            let when = '', rows = [];
+            if (meta.readPeriod) {
+                if (d.end != null) when = 'Finished ' + fmtDay(d.end);
+                if (meta.training === 'stat') rows = [[meta.stat, '+' + Formatter.number(d.gain || 0)]];
             } else {
                 const from = d.start != null ? fmtDay(d.start) : 'Before log';
                 const to = d.end == null || d.end > nowTs ? 'Current' : fmtDay(d.end);
-                if (d.start != null || d.end != null) lines.push('  ' + from + ' – ' + to);
+                if (d.start != null || d.end != null) when = from + ' – ' + to;
                 const stats = d.stats || {};
                 // Gym-gains books follow each gain with the book's share of it.
                 const fromBook = k => d.extra ? ' (+' + Formatter.number((d.extra[k]) || 0) + ' from book)' : '';
-                if (meta.training === 'gym' && meta.stat) {
-                    lines.push('  ' + COPY_STAT[meta.stat] + ': +' + Formatter.number(stats[meta.stat] || 0) + fromBook(meta.stat));
-                } else if (meta.training) {
-                    ['str', 'def', 'spd', 'dex'].filter(k => stats[k] != null).forEach(k => lines.push('  ' + COPY_ABBR[k] + ': +' + Formatter.number(stats[k]) + fromBook(k)));
-                    lines.push('  Total: +' + Formatter.number(stats.tot || 0) + fromBook('tot'));
+                if (meta.training === 'gym' && meta.stat) rows = [[meta.stat, '+' + Formatter.number(stats[meta.stat] || 0) + fromBook(meta.stat)]];
+                else if (meta.training) {
+                    rows = ['str', 'def', 'spd', 'dex'].filter(k => stats[k] != null).map(k => [k, '+' + Formatter.number(stats[k]) + fromBook(k)]);
+                    rows.push(['total', '+' + Formatter.number(stats.tot || 0) + fromBook('tot')]);
                 }
             }
-            return lines.join('\n');
+            return head + (when ? '\n' + when : '') + (rows.length ? '\n' + clipStatLines(rows) : '');
         };
         // Memories And Mammaries repeating a book with no tracked data (an Other Books book) has no row of
         // its own; its checklist entry describes the book it repeated instead, and both get the gold tint.
         const memInfo = info(MEMORIES_BOOK);
         const memOther = memInfo.repeats != null && BOOK_META[memInfo.repeats] && !BOOK_META[memInfo.repeats].training ? memInfo.repeats : null;
         const bookDesc = id => id === MEMORIES_BOOK && memOther != null ? 'Repeated ' + BOOK_META[memOther].name : (BOOK_META[id].short || BOOK_META[id].effect);
-        const bookBlock = id => copyBlock(BOOK_META[id].name, bookDesc(id), BOOK_META[id], info(id));
-        const isCopyable = id => info(id).state !== 'unread';
-        // Returns the attributes for a row: registered in the copy map once the book has been used.
+        const isStatBook = id => BOOK_META[id].training && BOOK_META[id].training !== 'repeat';
+        const bookBlock = id => isStatBook(id) ? copyBlock(BOOK_META[id].name, BOOK_META[id], info(id))
+            : checkLine(id, BOOK_META[id].name) + (id === MEMORIES_BOOK && memOther != null ? '\n  🔁 Repeated ' + BOOK_META[memOther].name : '');
+        // Unread stat books can't be clicked; checklist books always can (they copy as ❌).
+        const isCopyable = id => !isStatBook(id) || info(id).state !== 'unread';
         const rowCopyAttrs = id => {
             if (!isCopyable(id)) return '';
-            copyMap['b' + id] = LIB_H + '\n\n' + bookBlock(id);
+            copyMap['b' + id] = libWrap(groupOf(BOOK_META[id]), bookBlock(id));
             return ` data-lib-copy="b${id}"`;
         };
-        const headerCopyAttrs = (key, title, ids) => {
-            const readIds = ids.filter(isCopyable);
-            if (!readIds.length) return '';
-            copyMap[key] = LIB_H + '\n\n— ' + title + ' —\n' + readIds.map(bookBlock).join('\n\n');
-            return ` data-lib-copy="${key}" data-lib-flash="${readIds.map(id => 'b' + id).join(' ')}" data-tooltip="Click any read book or this title to copy its data to your clipboard."`;
+        // Groups copy every book, unread ones as ❌; `extra` is a Memories row: [key, block].
+        const headerCopyAttrs = (key, title, ids, extra) => {
+            const blocks = ids.map(bookBlock);
+            const flash = ids.filter(isCopyable).map(id => 'b' + id);
+            if (extra) {
+                blocks.push(extra[1]);
+                flash.push(extra[0]);
+            }
+            const stat = ids.some(isStatBook);
+            copyMap[key] = libWrap(title, blocks.join(stat ? '\n\n' : '\n'));
+            return ` data-lib-copy="${key}" data-lib-flash="${flash.join(' ')}" data-tooltip="Click any book or this title to copy its data to your clipboard."`;
         };
         if (!runtime._libCopyWired) {
             runtime._libCopyWired = true;
@@ -25577,7 +25570,8 @@ const BestGymController = {
                 const txt = runtime._libCopy[el.getAttribute('data-lib-copy')];
                 if (!txt) return;
                 const flashKeys = (el.getAttribute('data-lib-flash') || '').split(' ').filter(Boolean);
-                const targets = flashKeys.length ? flashKeys.map(k => c.querySelector(`[data-lib-copy="${k}"]`)).filter(Boolean) : [el];
+                // A group title flashes on its spine along with its books.
+                const targets = flashKeys.length ? [el, ...flashKeys.map(k => c.querySelector(`[data-lib-copy="${k}"]`)).filter(Boolean)] : [el];
                 navigator.clipboard.writeText(txt).then(() => flashCopied(targets.length ? targets : el));
             });
         }
@@ -25604,15 +25598,15 @@ const BestGymController = {
         ];
         const STAT_NAME = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity', tot: 'Total' };
         const STAT_ABBR = { str: 'Str', def: 'Def', spd: 'Spd', dex: 'Dex', tot: 'Tot' };
-        // One number with its stat label beside it. Both formats are emitted and CSS picks one: full
-        // number and label, or abbreviated (compact, or a multi-cell group that didn't fit).
-        // `extra` (gym-gains books): the book's share of `gain`, shown in parentheses beneath the cell.
+        // One number with its stat label beside it. Both label formats are emitted and CSS picks one:
+        // full, or abbreviated (compact, or a multi-cell group that didn't fit). The numbers follow the
+        // page's number step (fitLibraryCells). `extra` (gym-gains books): the book's share of `gain`,
+        // shown in parentheses beneath the cell.
         const cell = (key, gain, extra) => {
-            const full = gain == null ? '—' : '+' + Formatter.number(gain);
-            const abbr = gain == null ? '—' : '+' + Formatter.achAbbr(gain, ACH_FMT.gains);
+            const val = gain == null ? '—' : numHTML(gain, 'mid', '+');
             const extraHTML = gain != null && extra != null ?
-                `<span class="bbgl-lib-extra"><span class="x-full">(+${Formatter.number(extra)}<span class="x-word"> from book</span>)</span><span class="x-abbr">(+${Formatter.achAbbr(extra, ACH_FMT.gains)})</span></span>` : '';
-            return `<div class="bbgl-lib-cell s-${key}"><span class="bbgl-lib-val v-full">${full}</span><span class="bbgl-lib-val v-abbr">${abbr}</span><span class="bbgl-lib-stat l-full">${STAT_NAME[key]}</span><span class="bbgl-lib-stat l-abbr">${STAT_ABBR[key]}</span>${extraHTML}</div>`;
+                `<span class="bbgl-lib-extra">(${numHTML(extra, 'mid', '+')}<span class="x-word"> from book</span>)</span>` : '';
+            return `<div class="bbgl-lib-cell s-${key}"><span class="bbgl-lib-val">${val}</span><span class="bbgl-lib-stat l-full">${STAT_NAME[key]}</span><span class="bbgl-lib-stat l-abbr">${STAT_ABBR[key]}</span>${extraHTML}</div>`;
         };
         // The book's data, from computeBookData(). Stat books: the jump in their stat at payout.
         // Single-stat gym books: the extra gains on their stat. Get Hard Or Go Home, energy and happy
@@ -25727,13 +25721,15 @@ const BestGymController = {
         // its data, its date style, its read state and marker, and its copy text. A repeated readPeriod
         // book (a stat book) is still "being read" until Memories' period ends, when it pays out.
         let memHTML = '',
-            memType = null;
+            memType = null,
+            memBlock = '';
         if (memRow && GROUPS.some(([type]) => type === BOOK_META[memRow.repeats].training)) {
             const mem = BOOK_META[MEMORIES_BOOK],
                 rep = BOOK_META[memRow.repeats];
             const memD = Object.assign({}, memRow, { state: rep.readPeriod && memRow.end > nowTs ? 'reading' : 'read' });
             const memMark = inProgress(rep, memD) ? PROGRESS_MARK : READ_MARK;
-            copyMap.bMem = LIB_H + '\n\n' + copyBlock(mem.name, 'Repeated ' + rep.name, rep, memD);
+            memBlock = copyBlock(mem.name, rep, memD, rep.name);
+            copyMap.bMem = libWrap(groupOf(rep), memBlock);
             memHTML = bookHTML(` is-${memD.state} is-repeat`, MEMORIES_BOOK, ' data-lib-copy="bMem"', rep.training, achEsc(mem.name), memMark, 'Repeated ' + achEsc(rep.name), dataCell(rep, memD), dateHTML(rep, memD));
             memType = rep.training;
         }
@@ -25753,7 +25749,7 @@ const BestGymController = {
                 lastRowFrom = (pairRows - 1) * 2,
                 mem = memType === type ? memHTML : '';
             const pairs = paired.length ? `<div class="bbgl-lib-pairs" style="--bbgl-lib-pair-rows:${pairRows}">${paired.map((id, i) => row(id, i >= lastRowFrom ? ' is-last-row' : '')).join('')}</div>` : '';
-            return `<div class="bbgl-lib-section" style="--bbgl-lib-panel-rows:${pairRows + single.length + (mem ? 1 : 0)}"><div class="bbgl-lib-group" data-type="${type}"${headerCopyAttrs('g' + type, label, ids)}><span class="bbgl-lib-group-label">${label}</span></div><div class="bbgl-lib-panel">${pairs}${single.map(id => row(id)).join('')}${mem}</div></div>`;
+            return `<div class="bbgl-lib-section" style="--bbgl-lib-panel-rows:${pairRows + single.length + (mem ? 1 : 0)}"><div class="bbgl-lib-group" data-type="${type}"${headerCopyAttrs('g' + type, label, ids, mem ? ['bMem', memBlock] : null)}><span class="bbgl-lib-group-label">${label}</span></div><div class="bbgl-lib-panel">${pairs}${single.map(id => row(id)).join('')}${mem}</div></div>`;
         }).join('');
         c.innerHTML = `<div class="bbgl-lib-list">${html}</div>`;
         scheduleFitLibraryCells();
@@ -25840,10 +25836,13 @@ const BestGymController = {
             g.classList.remove('is-tight');
             g.classList.add('is-measure');
         });
-        groups.map(g => {
+        const over = g => {
             const box = g.closest('.bbgl-lib-data');
             return !!box && g.scrollWidth + 8 > box.clientWidth;
-        }).forEach((tight, i) => {
+        };
+        if (dom.panel && dom.panel.classList.contains('bbgl-compact')) setNumStep(c, 'tight');
+        else fitNumStep(c, 'mid', () => !groups.some(over) && numsFit(c));
+        groups.map(over).forEach((tight, i) => {
             if (tight) groups[i].classList.add('is-tight');
             groups[i].classList.remove('is-measure');
         });
@@ -25862,7 +25861,16 @@ const BestGymController = {
         VGAP: [8, 15],
         PAD: 3,
         PAD_MAX: 9,
-        PAD_MAX_PAGE: 12
+        PAD_MAX_PAGE: 12,
+        // Extra room page 0 keeps beside its widest figure in expanded, so it steps down a little early.
+        MAIN_SLACK: 6,
+        // Extra room the numbers keep in expanded before the page drops a number step.
+        NUM_SLACK: 8,
+        LABEL_EARLY: 8,
+        // Stat pages: the least gap between a grid section's title and its first stat label before
+        // the title shrinks, and how far it may shrink.
+        TITLE_GAP: 8,
+        TITLE_MIN: .7
     };
 
     function scheduleLedgerFit() {
@@ -25876,6 +25884,55 @@ const BestGymController = {
             runtime._ledgerFitRaf = null;
             Perf.wrap('fitLedgerExpanded', fitLedgerExpanded);
         });
+    }
+
+    // One step for every number under root: if any reaches the step's start, they all abbreviate.
+    function setNumStep(root, step) {
+        if (!root) return;
+        const els = root.querySelectorAll('.bbgl-num');
+        const start = NUM_STEPS[step];
+        let force = false;
+        for (const el of els) {
+            if (Math.abs(+el.dataset.n) >= start) { force = true; break; }
+        }
+        for (const el of els) {
+            const t = (el.dataset.s || '') + Formatter.num(+el.dataset.n, step, +el.dataset.d || 0, force);
+            if (el.textContent !== t) el.textContent = t;
+        }
+        root.dataset.numAbbr = force ? '1' : '';
+    }
+
+    // Every number inside its own cell. Cells centre their content and let it overflow both
+    // sides, which a container's scrollWidth misses, so each number's box is checked directly.
+    // Layout offsets, not client rects: the page-switch blink starts the new page at scale(0),
+    // which collapses every rect and would make anything "fit".
+    const NUM_CELL = '.bbgl-ach-stat-cell, .bbgl-ach-hh-cell, .ach-v-wrap, .bbgl-lib-cell, .l-top, .l-bot';
+    function layoutLeft(el) {
+        let x = 0;
+        for (let e = el; e; e = e.offsetParent) x += e.offsetLeft;
+        return x;
+    }
+    // slack: room each number keeps in total (half on each side) before it counts as clipped.
+    function numsFit(root, slack = 0) {
+        if (!root || !root.clientWidth) return true;
+        const rl = layoutLeft(root), rr = rl + root.clientWidth, h = slack / 2;
+        for (const el of root.querySelectorAll('.bbgl-num')) {
+            if (!el.offsetWidth) continue;
+            const cell = el.parentElement.closest(NUM_CELL) || el.parentElement;
+            const cl = layoutLeft(cell), l = layoutLeft(el);
+            if (l - h < Math.max(cl, rl) - .5 || l + el.offsetWidth + h > Math.min(cl + cell.offsetWidth, rr) + .5) return false;
+        }
+        return true;
+    }
+
+    // Tries start, then each smaller step, keeping the first where fits() holds (tight if none).
+    function fitNumStep(root, start, fits) {
+        const steps = NUM_STEP_ORDER.slice(NUM_STEP_ORDER.indexOf(start));
+        for (const s of steps) {
+            setNumStep(root, s);
+            if (s === 'tight' || fits()) return s;
+        }
+        return 'tight';
     }
 
     // Largest value in [lo, hi] for which ok(v) holds, assuming ok is monotone (true below some
@@ -25894,22 +25951,37 @@ const BestGymController = {
     // Main Ledger page, every mode: CSS cuts the box into four equal cells with the content centred.
     // In expanded the text scales down if the widest figure can't keep -pad either side in its cell.
     // Element widths are their text's own width (centred flex items, nowrap), whatever the cell width.
-    function fitLedgerMain(lv, exp) {
+    function fitLedgerMain(lv, exp, page) {
         if (!lv) return;
         lv.style.removeProperty('--bbgl-lv-col');
-        if (!exp || !lv.clientWidth) return;
+        lv.classList.remove('bbgl-lv-short');
+        if (!exp && !page) {
+            setNumStep(lv, 'tight');
+            setNumStep(dom.summaryLabel, 'tight');
+            return;
+        }
+        if (!lv.clientWidth) return;
         const cs = getComputedStyle(lv);
         const room = lv.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         const pad = parseFloat(getComputedStyle(dom.topPanel).getPropertyValue('--bbgl-rail-pad')) || 6;
-        const cap = Math.max(0, room / 4 - 2 * pad);
+        const cap = Math.max(0, room / 4 - 2 * pad - (exp ? LEDGER_FIT.MAIN_SLACK : 0));
         const els = Array.from(lv.querySelectorAll('.l-top, .l-bot'));
         const cols = Array.from(lv.querySelectorAll('.stat-column'));
         const widest = () => els.reduce((m, el) => Math.max(m, el.offsetWidth, el.scrollWidth), 0);
-        const fits = (k) => {
-            lv.style.setProperty('--bbgl-fit-k', k);
-            return widest() <= cap + .5 && cols.every(c => c.scrollHeight <= c.clientHeight + 1);
+        const fits = (k, slack = 0) => {
+            if (exp) lv.style.setProperty('--bbgl-fit-k', k);
+            return widest() <= cap - slack + .5 && cols.every(c => c.scrollHeight <= c.clientHeight + 1);
         };
-        fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
+        // The stat names go short (as in compact) whenever the page's numbers abbreviate, and a
+        // little before: once the full names leave less than LABEL_EARLY of room.
+        const step = fitNumStep(lv, page ? 'full' : 'wide', () => {
+            lv.classList.remove('bbgl-lv-short');
+            if (exp) lv.style.setProperty('--bbgl-fit-k', 1);
+            if (lv.dataset.numAbbr === '1' || widest() > cap - LEDGER_FIT.LABEL_EARLY + .5) lv.classList.add('bbgl-lv-short');
+            return fits(1, exp ? LEDGER_FIT.NUM_SLACK : 0);
+        });
+        setNumStep(dom.summaryLabel, step);
+        if (exp) fits(fitSearch(LEDGER_FIT.K_MIN, 1, fits, 6));
     }
 
     function fitLedgerExpanded() {
@@ -25927,9 +25999,10 @@ const BestGymController = {
             ac.classList.remove('bbgl-fit-2col');
         }
         if (main) {
-            fitLedgerMain(lv, exp);
+            fitLedgerMain(lv, exp, page);
             return;
         }
+        if (ac && !exp && !page) setNumStep(ac, 'tight');
         if (!on) return;
         if (!ac || !ac.clientWidth) return;
         const set = (k, g, pad) => {
@@ -25960,6 +26033,7 @@ const BestGymController = {
             return { k: fitSearch(kMin, 1, k => ok(k, 0, LEDGER_FIT.PAD), 6), g: 0 };
         };
         ac.classList.remove('bbgl-fit-2col');
+        fitNumStep(ac, 'mid', () => { set(1, 1, LEDGER_FIT.PAD); return wide() && numsFit(ac, exp ? LEDGER_FIT.NUM_SLACK : 0); });
         let best = solve();
         if (best.k < 1 && ac.querySelector('.bbgl-ach-cols:not([style*="grid-template-columns"])')) {
             ac.classList.add('bbgl-fit-2col');
@@ -25969,6 +26043,26 @@ const BestGymController = {
         }
         const pad = fitSearch(LEDGER_FIT.PAD, page ? LEDGER_FIT.PAD_MAX_PAGE : LEDGER_FIT.PAD_MAX, v => ok(best.k, best.g, v), 5);
         set(best.k, best.g, pad);
+        fitSectionTitles(ac);
+    }
+
+    // A grid section's title runs nowrap into the stat columns. Once it comes within TITLE_GAP of
+    // the first stat label, the labels switch to their short names; only if it is still that close
+    // does the title's type shrink, just enough to keep the gap.
+    function fitSectionTitles(root) {
+        const gapOf = x => layoutLeft(x.label) - (layoutLeft(x.title) + x.title.offsetWidth);
+        root.querySelectorAll('.bbgl-ach-grid-header').forEach(h => {
+            const x = { title: h.querySelector('.bbgl-ach-section-title'), label: h.querySelector('.ach-stat-header-txt') };
+            if (!x.title || !x.label) return;
+            h.classList.remove('is-short-labels');
+            x.title.style.fontSize = '';
+            if (!x.title.offsetWidth || gapOf(x) >= LEDGER_FIT.TITLE_GAP) return;
+            h.classList.add('is-short-labels');
+            const gap = gapOf(x), w = x.title.offsetWidth;
+            if (gap >= LEDGER_FIT.TITLE_GAP) return;
+            const k = Math.max(LEDGER_FIT.TITLE_MIN, (w + gap - LEDGER_FIT.TITLE_GAP) / w);
+            x.title.style.fontSize = (parseFloat(getComputedStyle(x.title).fontSize) * k).toFixed(2) + 'px';
+        });
     }
 
     function renderPanelContent() {
@@ -28053,6 +28147,7 @@ const BestGymController = {
 
     function renderLevelBar(bar, expVal) {
         const { atrophy, level, expInLevel, expToNext } = calculateLevelProgress(expVal);
+        prefetchLevelDocs(level);
         const pct = expToNext > 0 ? Math.min(100, (expInLevel / expToNext) * 100) : (level >= 100 ? 100 : 0);
         setLevelBarNumber(bar, level);
         bar.fill.style.width = ((pct / 100) * 90).toFixed(2) + '%';
@@ -28180,6 +28275,7 @@ const BestGymController = {
 
                     await new Promise(r => setTimeout(r, 200));
                     bars.forEach(b => { setLevelBarNumber(b, nextLevel); });
+                    prefetchLevelDocs(nextLevel);
                     runtime._rankDisplayExp = runtime._lastLevelExp + expNeededToFill;
                     refreshRankDisplays();
                     const bandIdx = levelBandIndex(nextLevel);
@@ -28408,9 +28504,39 @@ const BestGymController = {
     }
 
     // ── Modal ──
+    // The atrophy and Fully Bricked modal copy lives in UserDocs/levels/. All three docs are fetched
+    // once the player reaches Lv 99, kept in localStorage so the modal opens at once (and offline)
+    // when the tier ends, and refetched at most once a day after that so edited copy reaches them.
+    // REWARD_KINDS' body is the fallback if they never arrived.
+    const LEVEL_DOCS = ['atrophy-1', 'atrophy-2', 'completion'];
+    const LEVEL_DOCS_REFRESH_MS = 24 * 60 * 60 * 1000;
+    function loadLevelDocs() {
+        try { return JSON.parse(localStorage.getItem(KEYS.LEVEL_DOCS)) || {}; } catch (e) { return {}; }
+    }
+    function prefetchLevelDocs(level) {
+        if (level < 99 || runtime._levelDocsFetching) return;
+        const store = loadLevelDocs();
+        const docs = store.docs || {};
+        const stale = !(Date.now() - (store.at || 0) < LEVEL_DOCS_REFRESH_MS);
+        const want = stale ? LEVEL_DOCS : LEVEL_DOCS.filter(n => !docs[n]);
+        if (!want.length) return;
+        runtime._levelDocsFetching = true;
+        Promise.allSettled(want.map(n => {
+            delete docCache['levels/' + n];
+            return fetchDoc('levels/' + n).then(html => { docs[n] = html; });
+        })).then(results => {
+            const ok = results.every(r => r.status === 'fulfilled');
+            try { localStorage.setItem(KEYS.LEVEL_DOCS, JSON.stringify({ docs, at: ok ? Date.now() : (store.at || 0) })); } catch (e) {}
+        }).finally(() => { runtime._levelDocsFetching = false; });
+    }
+    function levelDocFor(evt) {
+        const name = evt.kind === 'bricked' ? 'completion' : evt.kind === 'atrophy' ? 'atrophy-' + evt.to : null;
+        return name ? (loadLevelDocs().docs || {})[name] || null : null;
+    }
+
     function buildRewardModalHTML(evt) {
         const kind = REWARD_KINDS[evt.kind];
-        const body = `<div class="bbgl-reward-body">${kind.body(evt)}</div>`;
+        const body = `<div class="bbgl-reward-body">${levelDocFor(evt) || kind.body(evt)}</div>`;
         return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${buildSection(kind.title, body, 'margin-bottom:8px;')}</div></div>`;
     }
 
@@ -28540,6 +28666,9 @@ const BestGymController = {
         celebrate();
     }
 
+    // The toolbar's clipboard in the label's own colour, beside each Ledger stat label.
+    const COPY_GLYPH = ICONS.CLIPBOARD.replace(ASSETS.GRADIENT, '').replace('url(#bbgl_silver_grad)', 'currentColor');
+
     function renderStats(sl, rawLbl) {
         const c = dom.ledgerView;
         if (!c) return;
@@ -28567,7 +28696,7 @@ const BestGymController = {
             dEl.innerHTML = l;
         }
         const sumEl = dom.summaryLabel;
-        if (sumEl) sumEl.innerHTML = `Total E: ${Formatter.dual(s.total.cost)} <span style="opacity:0.3; margin:0 6px">|</span> Total Gains: ${Formatter.dual(s.total.gain)}`;
+        if (sumEl) sumEl.innerHTML = `Total E: ${numHTML(s.total.cost)} <span style="opacity:0.3; margin:0 6px">|</span> Total Gains: ${numHTML(s.total.gain)}`;
         const lm = {
             'STR': 'Strength',
             'DEF': 'Defense',
@@ -28646,16 +28775,8 @@ const BestGymController = {
                 ft = lm[lc] || lc;
             let rh = '',
                 rt = '';
-            const fmtR = (n) => {
-                if (!n && n !== 0) return '0';
-                const a = Math.abs(n);
-                if (a >= 1e15) return (n / 1e15).toFixed(4) + 'q';
-                if (a >= 1e12) return (n / 1e12).toFixed(4) + 't';
-                if (a >= 1e9) return (n / 1e9).toFixed(4) + 'b';
-                if (a >= 100) return Math.round(n).toLocaleString('en-US');
-                return n.toFixed(1);
-            };
-            const mkTip = (r1, r2, pct, sg) => `<div style='text-align:center;line-height:1.6'><div style='margin-bottom:0px'>Growth Rate</div><div style='font-size:0.85em;opacity:0.35;margin-bottom:3px'>(Gains/150E)</div><div>${fmtR(r1)} \u2192 ${fmtR(r2)}</div><div style='font-size:0.85em;color:#aaa'>${sg}${Math.round(pct)}%</div></div>`;
+            const fmtR = (n) => Formatter.num(n, 'mid');
+            const mkTip = (r1, r2, pct, sg) => `<div style='text-align:center;line-height:1.6'><div style='margin-bottom:0px'>Growth Rate</div><div style='font-size:0.85em;opacity:0.35;margin-bottom:3px'>(Gains/150E)</div><div>${fmtR(r1)} \u2192 ${fmtR(r2)}</div><div style='font-size:0.85em;color:#aaa'>${sg}${Formatter.pct(pct)}%</div></div>`;
             if (isP && k !== 'total') {
                 let th = `<span style="opacity:0.3">--</span>`;
                 if (userConfig.ratesEnabled && sl._dailyList.length > 0) {
@@ -28666,7 +28787,7 @@ const BestGymController = {
                         del = r2 - r1,
                         sg = del >= 0 ? '+' : '',
                         pct = r1 > 0 ? ((r2 - r1) / r1) * 100 : 0;
-                    th = `<div class="rates-group" style="display:flex;flex-direction:column;align-items:center;line-height:1.1"><span>${sg}${Formatter.achAbbr(del, ACH_FMT.compact)}</span><span class="view-exp rate-pct" style="font-size:0.8em;opacity:0.7;margin-top:2px;margin-bottom:-2px;">(${sg}${Formatter.ratePct(pct)}%)</span></div>`;
+                    th = `<div class="rates-group" style="display:flex;flex-direction:column;align-items:center;line-height:1.1"><span>${sg}${fmtR(del)}</span><span class="view-exp rate-pct" style="font-size:0.8em;opacity:0.7;margin-top:2px;margin-bottom:-2px;">(${sg}${Formatter.pct(pct)}%)</span></div>`;
                     rt = mkTip(r1, r2, pct, sg);
                 }
                 rh = userConfig.ratesEnabled ? th : '';
@@ -28679,21 +28800,21 @@ const BestGymController = {
                         del = r2 - r1,
                         sg = del >= 0 ? '+' : '',
                         pct = r1 > 0 ? (del / r1) * 100 : 0;
-                    rh = userConfig.ratesEnabled ? Formatter.dual(d.rate, true) : '';
+                    rh = userConfig.ratesEnabled ? fmtR(d.rate) : '';
                     rt = mkTip(r1, r2, pct, sg);
                 } else {
-                    rh = userConfig.ratesEnabled ? Formatter.dual(d.rate, true) : '';
+                    rh = userConfig.ratesEnabled ? fmtR(d.rate) : '';
                     rt = `Growth Rate (Gains / 150E)`;
                 }
             }
-            return `<div class="stat-column" data-copy-stat="${k}"><div class="col-header cell-stack"><div class="l-top c-label ${cl} bbgl-copy-label" data-tooltip="Click to copy ${ft} data" style="cursor:pointer"><span class="view-std">${lc}</span><span class="view-exp">${ft}</span></div><div class="l-bot" data-tooltip="${isP ? `Energy Used on ${ft}` : `Energy Used`}">${Formatter.dual(d.cost)} E</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-gain"><div class="l-top" data-tooltip="${ft} Gained">+${Formatter.dual(d.gain)}</div><div class="l-bot" data-tooltip="${rt}">${rh}</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-total"><div class="l-top" data-tooltip="${isCurrentPeriod ? 'Current' : 'Ending'} ${ft}">${Formatter.dual(d.end)}</div><div class="l-bot" data-tooltip="Starting ${ft}">${Formatter.dual(d.start)}</div></div></div>`;
+            return `<div class="stat-column" data-copy-stat="${k}"><div class="col-header cell-stack"><div class="l-top c-label ${cl} bbgl-copy-label" data-tooltip="Click to copy ${ft} data" style="cursor:pointer"><span class="bbgl-copy-txt"><span class="view-std">${lc}</span><span class="view-exp">${ft}</span><span class="bbgl-copy-ico" aria-hidden="true">${COPY_GLYPH}</span></span></div><div class="l-bot" data-tooltip="${isP ? `Energy Used on ${ft}` : `Energy Used`}">${numHTML(d.cost)} E</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-gain"><div class="l-top" data-tooltip="${ft} Gained">+${numHTML(d.gain)}</div><div class="l-bot" data-tooltip="${rt}">${rh}</div></div><div class="bbgl-spacer"></div><div class="col-data-block cell-stack c-total"><div class="l-top" data-tooltip="${isCurrentPeriod ? 'Current' : 'Ending'} ${ft}">${numHTML(d.end)}</div><div class="l-bot" data-tooltip="Starting ${ft}">${numHTML(d.start)}</div></div></div>`;
         };
         c.innerHTML = ` ${col('STR', 'str', 't-str')} ${col('DEF', 'def', 't-def')} ${col('SPD', 'spd', 't-spd')} ${col('DEX', 'dex', 't-dex')} `;
         scheduleLedgerFit();
     }
 
     function generateRichTooltip(sl) {
-        const f = Formatter.abbr,
+        const f = n => Formatter.num(n, 'mid'),
             fg = (n) => (n > 0 ? '+' : '') + f(n),
             s = sl.stats;
         const MOS = CONSTANTS.MONTHS_SHORT;
@@ -28718,7 +28839,7 @@ const BestGymController = {
         } else {
             lbl = Formatter.datePretty(sl.label || sl.date);
         }
-        let h = `<div class="tt-header">${lbl}</div><div class="tt-energy" style="margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid #555;">Energy: ${Formatter.number(s.total.cost)}</div><div style="display:grid; grid-template-columns: 28px 1fr 1fr 1fr; column-gap:10px; row-gap:2px; font-family:'Arial', sans-serif; font-size:11px;">`;
+        let h = `<div class="tt-header">${lbl}</div><div class="tt-energy" style="margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid #555;">Energy: ${Formatter.num(s.total.cost, 'mid')}</div><div style="display:grid; grid-template-columns: 28px 1fr 1fr 1fr; column-gap:10px; row-gap:2px; font-family:'Arial', sans-serif; font-size:11px;">`;
         const hs = "color:#666; font-size:9px; text-align:right; margin-bottom:2px;";
         h += `<div style="grid-column:2; ${hs}">Start</div><div style="grid-column:3; ${hs}">Gain</div><div style="grid-column:4; ${hs}">End</div>`;
         const r = (n, c, o, t = false) => {
@@ -31999,15 +32120,15 @@ const BestGymController = {
                                 dl = cr - str,
                                 sg = dl >= 0 ? '+' : '',
                                 pc = str > 0 ? (dl / str) * 100 : 0,
-                                crStr = Math.abs(cr) > 99 ? cr.toLocaleString(undefined, { maximumFractionDigits: 0 }) : cr.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                                dlStr = Math.abs(dl) > 99 ? Math.round(dl).toLocaleString() : dl.toFixed(2);
-                            body = `<div class="tt-row"><span class="tt-label">Rate</span> <span class="tt-total">${crStr}</span></div><div class="tt-row"><span class="tt-label">Growth</span> <span style="color:${dl >= 0 ? CONSTANTS.COLORS.GAINS : '#ff5252'}; font-weight:bold;">${sg}${dlStr} <span style="font-size:10px; opacity:0.8;">(${sg}${pc.toFixed(1)}%)</span></span></div>`;
-                        } else if (graphState.mode === 'gains') body = `<div class="tt-row"><span class="tt-label">Gained</span> <span class="tt-val">+${Formatter.dual(p.y)}</span></div>`;
+                                crStr = Formatter.num(cr, 'mid'),
+                                dlStr = Formatter.num(dl, 'mid');
+                            body = `<div class="tt-row tt-row-top"><span class="tt-stack"><span class="tt-label">Rate</span><i class="tt-sub">(Gains/150E)</i></span><span class="tt-total">${crStr}</span></div><div class="tt-row tt-row-top"><span class="tt-label">Growth</span><span class="tt-stack tt-stack-r" style="color:${dl >= 0 ? CONSTANTS.COLORS.GAINS : '#ff5252'}; font-weight:bold;"><span>${sg}${dlStr}</span><span class="tt-sub-pct">(${sg}${Formatter.pct(pc)}%)</span></span></div>`;
+                        } else if (graphState.mode === 'gains') body = `<div class="tt-row"><span class="tt-label">Gained</span> <span class="tt-val">+${Formatter.num(p.y, 'mid')}</span></div>`;
                         else {
                             const cv = p.y,
                                 gv = (vt === 'YEAR' && i === 0) ? 0 : cv - prevVal,
                                 gs = gv >= 0 ? '+' : '';
-                            body = `<div class="tt-row"><span class="tt-label">Total</span> <span class="tt-total">${Formatter.number(cv)}</span></div><div class="tt-row"><span class="tt-label">Gains</span> <span class="tt-val">${gs}${Formatter.number(gv)}</span></div>`;
+                            body = `<div class="tt-row"><span class="tt-label">Total</span> <span class="tt-total">${Formatter.num(cv, 'mid')}</span></div><div class="tt-row"><span class="tt-label">Gains</span> <span class="tt-val">${gs}${Formatter.num(gv, 'mid')}</span></div>`;
                         }
                         grp.setAttribute("data-tooltip-html", `<div class="tt-header" style="border:none; margin-bottom:0; padding-bottom:0;">${tl}</div><div style="text-align:center; font-weight:bold; font-size:10px; color:${col}; margin-bottom:4px; letter-spacing:1px;">${stt}</div><div style="border-bottom:1px solid rgba(255,255,240,0.15); margin-bottom:5px;"></div>${body}`);
                         g.appendChild(grp);
@@ -33970,6 +34091,7 @@ const BestGymController = {
             tp.classList.toggle('viewing-ledger-stats', target > 0);
             if (target > 0) renderAchievements();
             updateLedgerRail();
+            scheduleLedgerFit();
         };
         if (!userConfig.animations) {
             apply();
@@ -34428,13 +34550,29 @@ const BestGymController = {
         const cpb = dom.copyBtn;
         if (cpb) cpb.onclick = (e) => {
             e.stopPropagation();
-            const cs = runtime.currentStats;
-            if (!cs) return;
-            const { sl, s } = cs;
-            const txt = buildSessionText(sl, s, ['str', 'def', 'spd', 'dex']);
+            let txt, flash;
+            if (dom.topPanel.classList.contains('viewing-library')) {
+                const c = dom.libraryContainer, map = runtime._libCopy;
+                if (!c || !map) return;
+                const groups = Array.from(c.querySelectorAll('.bbgl-lib-group[data-lib-copy]'));
+                const parts = groups.map(g => map[g.getAttribute('data-lib-copy')]).filter(Boolean);
+                if (!parts.length) return;
+                const head = parts[0].slice(0, parts[0].indexOf('\n') + 1);
+                txt = head + parts.map(p => p.slice(head.length)).join('\n\n');
+                flash = groups.flatMap(g => [g, ...(g.getAttribute('data-lib-flash') || '').split(' ').filter(Boolean).map(k => c.querySelector(`[data-lib-copy="${k}"]`))]).filter(Boolean);
+            } else if (dom.topPanel.classList.contains('viewing-ledger-stats')) {
+                const out = achPageCopyText(document.getElementById('bbgl-ledger-stats') || dom.topPanel);
+                if (!out) return;
+                txt = out.txt;
+                flash = out.flashEl;
+            } else {
+                const cs = runtime.currentStats;
+                if (!cs) return;
+                txt = buildSessionText(cs.sl, cs.s, ['str', 'def', 'spd', 'dex']);
+                flash = dom.ledgerView ? Array.from(dom.ledgerView.querySelectorAll('.stat-column')) : [];
+            }
             navigator.clipboard.writeText(txt).then(() => {
-                const cols = dom.ledgerView ? Array.from(dom.ledgerView.querySelectorAll('.stat-column')) : [];
-                if (cols.length) flashCopied(cols);
+                if (flash.length) flashCopied(flash);
                 const oH = cpb.innerHTML, oC = cpb.style.color;
                 cpb.innerHTML = ICONS.CHECK;
                 cpb.style.color = '#69f0ae';
@@ -35284,9 +35422,9 @@ const BestGymController = {
                 // tooltip here would build markup that's immediately discarded.
                 const h = TooltipController.hasHtml(t),
                     txt = t.getAttribute('data-tooltip');
-                if (h && t.classList.contains('bbgl-setting-row')) {
-                    // Settings rows: a tap on the label or empty space toggles the tooltip; a tap on
-                    // the control just works the control.
+                if (h && (t.classList.contains('bbgl-setting-row') || t.classList.contains('bbgl-bestgym-tip'))) {
+                    // Settings rows and the gym page's BB Best Gym label: a tap on the label or empty
+                    // space toggles the tooltip; a tap on the control just works the control.
                     if (TooltipController.currentTarget === t || e.target.closest('.bbgl-switch, .bbgl-seg, select, input, button')) TooltipController.hide();
                     else TooltipController.showFor(t);
                 } else if (h) {

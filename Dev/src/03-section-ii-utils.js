@@ -18,25 +18,26 @@
         return 0;
     }
 
-    const ACH_FMT = {
-        compact:   [[1e6, 2], [1e4, 1]],    // 1m+ = 2dp, 10k+ = 1dp
-        gains:     [[1e12, 4], [1e9, 3]],   // 1t+ = 4dp,  1b+ = 3dp
-        enhancers: [[1e6, 3], [1e5, 2]],    // 1m+ = 3dp, 100k+ = 2dp
-        rewards:   []                        // always full locale
-        // sexiest streaks + happy hopping reference ACH_FMT.compact directly
-    };
-
-    // Single source of truth for the k/m/b/t/q abbreviation ladder - shared by
-    // Formatter.abbr/axis here and by GraphController._calculateNiceScale
-    // (08-section-vii-graph.js), which needs the same tier magnitudes to decide
-    // gridline spacing.
+    // Abbreviation ladder: [magnitude, suffix, decimals]. The decimals depend only on the suffix.
+    // GraphController._calculateNiceScale (08) reads the magnitudes for gridline spacing.
     const ABBR_TIERS = [
-        [1e15, 'q'],
-        [1e12, 't'],
-        [1e9, 'b'],
-        [1e6, 'm'],
-        [1e3, 'k']
+        [1e15, 'q', 4],
+        [1e12, 't', 4],
+        [1e9, 'b', 3],
+        [1e6, 'm', 2],
+        [1e3, 'k', 1]
     ];
+
+    // Number steps: where each one starts abbreviating. Fitting pages (Ledger, stat pages, Library)
+    // start at their own step and drop down one at a time until nothing clips (fitNumStep, 07).
+    const NUM_STEPS = {
+        full: 1e12,
+        wide: 1e11,
+        mid: 1e9,
+        small: 1e8,
+        tight: 1e6
+    };
+    const NUM_STEP_ORDER = ['full', 'wide', 'mid', 'small', 'tight'];
 
     const Formatter = {
         number(n, d = 0) {
@@ -45,71 +46,35 @@
                 maximumFractionDigits: d
             });
         },
-        abbr(n, d = 1, strip = false) {
-            if (!n && n !== 0) return '0';
+        // Full number with commas (d decimals) below the step's start, suffixed at or above it.
+        // force suffixes anything 1k+ (a page where some other number crossed the start).
+        num(n, step = 'mid', d = 0, force = false) {
+            if (n === undefined || n === null || !Number.isFinite(n)) return '0';
             const abs = Math.abs(n);
-            if (abs < 1000) return Math.trunc(n).toString();
-            for (const [mag, suffix] of ABBR_TIERS) {
-                if (abs >= mag) {
-                    let dec = typeof d === 'function' ? d(mag, abs) : d;
-                    let s = (n / mag).toFixed(dec);
-                    if (strip) s = parseFloat(s).toString();
-                    return s + suffix; // always lowercase
-                }
-            }
-            return Math.floor(n).toString();
+            if (abs < 1000 || (!force && abs < NUM_STEPS[step])) return this.number(n, d);
+            let i = ABBR_TIERS.findIndex(t => abs >= t[0]);
+            // 999.96k rounds to 1000.0k: move up a tier instead.
+            if (i > 0 && +(abs / ABBR_TIERS[i][0]).toFixed(ABBR_TIERS[i][2]) >= 1000) i--;
+            const [mag, suffix, dec] = ABBR_TIERS[i];
+            return (n / mag).toFixed(dec) + suffix;
         },
-        rate(n, exp = false) {
-            if (!n && n !== 0) return '0';
-            if (n < 1000) return this.number(n, exp ? 2 : 1);
-            if (exp) return this.number(Math.floor(n), 0);
-            return this.abbr(n, 1);
-        },
-        achAbbr(n, tiers) {
-            if (!tiers || !tiers.length) return this.number(n);
-            const abs = Math.abs(n);
-            for (const [mag, dec] of tiers) {
-                if (abs >= mag) return this.abbr(n, dec);
-            }
-            return this.number(n);
-        },
-        achDual(val, expandedTiers = ACH_FMT.compact) {
-            const std = this.achAbbr(val, ACH_FMT.compact);
-            const exp = this.achAbbr(val, expandedTiers);
-            return `<span class="view-std">${std}</span><span class="view-exp">${exp}</span>`;
-        },
-        ratePct(v) {
-            if (Math.abs(v) < 1000) return this.number(v, 0);
-            return this.abbr(v, 2, true); // strip=true; lowercase via abbr()
-        },
-        dual(val, r = false) {
-            let std, exp;
-            if (r) {
-                std = this.rate(val, false);
-                exp = this.rate(val, true);
-            } else {
-                std = Math.abs(val) > 9999 ? this.abbr(val) : this.number(val);
-                exp = (Math.abs(val) >= 1e9) ? this.abbr(val, 4) : this.number(val);
-            }
-            return `<span class="view-std">${std}</span><span class="view-exp">${exp}</span>`;
+        pct(n) {
+            return this.num(n, 'tight', 1);
         },
         axis(n, forceWhole = false) {
             if (n === 0) return '0';
-            if (Math.abs(n) < 1000) return (Math.round(n * 10) / 10).toString();
-            if (forceWhole) return this.abbr(n, 0, false, true);
             const abs = Math.abs(n);
+            if (abs < 1000) return (Math.round(n * 10) / 10).toString();
             const tier = ABBR_TIERS.find(t => abs >= t[0]);
-            if (tier && abs / tier[0] >= 100) {
-                // 100+ units of the tier: a tenths decimal is more precision than a gridline
-                // needs, but dropping it entirely can hide a real difference between ticks.
-                // Round to the nearest half-unit instead - shows ".5" only when the value
-                // actually falls there, whole otherwise (102m, 102.5m, 103m).
-                const half = Math.round((n / tier[0]) * 2) / 2;
+            const v = n / tier[0];
+            if (forceWhole) return Math.round(v) + tier[1];
+            // 100+ units of the tier: round to the nearest half-unit, so ".5" shows only when the
+            // value falls there (102m, 102.5m, 103m). Under 100 units the tenths decimal stays.
+            if (abs / tier[0] >= 100) {
+                const half = Math.round(v * 2) / 2;
                 return (Number.isInteger(half) ? half.toString() : half.toFixed(1)) + tier[1];
             }
-            // Under 100 units of the tier (1.0k-99.9k, 1.0m-99.9m, ...), the tenths decimal
-            // is the only precision available at that scale, so keep it.
-            return this.abbr(n, 1, false, true);
+            return v.toFixed(1) + tier[1];
         },
         parse(s) {
             if (!s) return new Date();
@@ -144,6 +109,13 @@
             return `${CONSTANTS.MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
         }
     };
+    // A number on a fitting page. The raw value rides along so setNumStep (07) can rewrite it at
+    // whatever step the page settles on; the first text is the step the page starts at.
+    function numHTML(n, step = 'mid', sign = '', d = 0) {
+        if (n === undefined || n === null) n = 0;
+        return `<span class="bbgl-num" data-n="${n}"${sign ? ` data-s="${sign}"` : ''}${d ? ` data-d="${d}"` : ''}>${sign}${Formatter.num(n, step, d)}</span>`;
+    }
+
     // How long the pointer has to rest on something before its hover effects start — tooltips, the
     // calendar cells' shine/post-it peel/day-number highlight, and the weekly bar's handle/sweep. Fast
     // sweeps across the grid cross each cell in well under this, so they trigger none of that work.
