@@ -1131,11 +1131,9 @@
         saveViewState();
     }
 
-    // The Ledger's rail (arrows + dots) and its vertical paging: a vertical swipe or wheel over the
-    // Ledger's content steps one page, and is always the Ledger's (no pass-through at the first or
-    // last page; that exists for horizontal swipes only, for Torn's sidebar). Anywhere else the
-    // gesture is left alone. One page per wheel gesture: the gesture ends after
-    // WHEEL_IDLE_MS without wheel events.
+    // The Ledger's rail (arrows + dots) and its vertical paging: a vertical swipe over the Ledger's
+    // content steps one page, and is always the Ledger's (no pass-through at the first or last page;
+    // that exists for horizontal swipes only, for Torn's sidebar). Anywhere else the gesture is left alone.
     function bindLedgerPaging(root) {
         const tp = root.querySelector('#bbgl-top-panel'),
             rail = root.querySelector('#bbgl-ledger-rail');
@@ -1155,28 +1153,6 @@
         // The whole top panel below the toolbar, not just the page elements: a CRT blink squashes
         // the page mid-change, and a quick second swipe lands on the panel behind it.
         const inLedger = (t) => !topPanelView(tp) && !!(t && t.closest && t.closest('#bbgl-top-panel') && !t.closest('#bbgl-toolbar'));
-        const WHEEL_IDLE_MS = 200,
-            WHEEL_STEP = 30;
-        let wheelHeld = false,
-            wheelAcc = 0,
-            wheelTimer = null;
-        tp.addEventListener('wheel', (e) => {
-            if (e.ctrlKey || !inLedger(e.target) || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-            const dir = e.deltaY > 0 ? 1 : -1;
-            e.preventDefault();
-            clearTimeout(wheelTimer);
-            wheelTimer = setTimeout(() => {
-                wheelHeld = false;
-                wheelAcc = 0;
-            }, WHEEL_IDLE_MS);
-            if (wheelHeld) return;
-            wheelAcc += e.deltaMode ? dir * WHEEL_STEP : e.deltaY;
-            if (Math.abs(wheelAcc) < WHEEL_STEP) return;
-            wheelHeld = true;
-            step(dir);
-        }, {
-            passive: false
-        });
         // Decided on the first few px of travel: vertical takes the gesture (preventDefault stops
         // the page scrolling under it); anything else is left to the browser.
         let tx = 0,
