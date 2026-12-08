@@ -3545,7 +3545,7 @@
                     /* The size lives on the stamp so the ✓ / In progress marker matches its date exactly. */
                     .bbgl-lib-stamp {
                         font-family: var(--bbgl-lib-font);
-                        font-size: clamp(7.5px, min(1.75cqh, 2.19cqi), 11px);
+                        font-size: clamp(7.5px, 1.75cqh, 11px);
                         line-height: 1.1;
                     }
 
@@ -3640,7 +3640,7 @@
                     }
 
                     .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word,
-                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-word,
+                    #bbgl-library-container.is-abbr .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word,
                     #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-word {
                         display: none;
                     }
@@ -3668,6 +3668,13 @@
 
                     .bbgl-lib-cells.is-multi .bbgl-lib-cell + .bbgl-lib-cell {
                         border-left: 1px solid rgba(255, 255, 255, .12);
+                    }
+
+                    /* Every wide strip on the page stacks its labels under the numbers together (.is-stack,
+                       fitLibraryCells()); otherwise a label never wraps on its own. */
+                    #bbgl-library-container.is-stack .bbgl-lib-cells.is-multi .bbgl-lib-stat {
+                        flex-basis: 100%;
+                        text-align: center;
                     }
 
                     .bbgl-lib-cells.is-multi.is-measure {
@@ -3702,13 +3709,13 @@
                         display: none;
                     }
 
-                    /* A multi-cell group that didn't fit (see fitLibraryCells()) abbreviates its labels. */
-                    .bbgl-lib-cells.is-tight .l-full,
+                    /* A page where any label didn't fit (fitLibraryCells()) abbreviates every label. */
+                    #bbgl-library-container.is-abbr .bbgl-lib-cell .l-full,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-full {
                         display: none;
                     }
 
-                    .bbgl-lib-cells.is-tight .l-abbr,
+                    #bbgl-library-container.is-abbr .bbgl-lib-cell .l-abbr,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-abbr {
                         display: inline;
                     }
@@ -3764,10 +3771,38 @@
                         --bbgl-lib-title-w: 999;
                     }
 
-                    /* Their numbers are the one thing that can still outgrow a full row, so they keep a width
-                       term — but a gentle one: it only bites under ~420px and bottoms out at 11px. */
+                    /* Expanded's two-across cards: full-size type sized by height alone, scaled down only by
+                       fitLibraryPairCards() once the room beside the text runs out:
+                       --bbgl-lib-tk for the title and effect, gentler --bbgl-lib-sk for the stats and --bbgl-lib-dk for the date. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row {
+                        --bbgl-lib-title-w: 999;
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-name {
+                        font-size: calc(clamp(10px, 2.8cqh, 15px) * var(--bbgl-lib-tk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-effect {
+                        font-size: calc(clamp(8px, 1.9cqh, 11px) * var(--bbgl-lib-tk, 1));
+                        line-height: calc(clamp(7.5px, 1.7cqh, 10px) * 1.1 * var(--bbgl-lib-tk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-val {
+                        font-size: calc(clamp(9.5px, 2.2cqh, 13px) * var(--bbgl-lib-sk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-stat {
+                        font-size: calc(clamp(7.5px, 1.6cqh, 10px) * var(--bbgl-lib-sk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-extra {
+                        font-size: calc(clamp(7.5px, 1.75cqh, 11px) * var(--bbgl-lib-sk, 1));
+                    }
+
+                    /* Their stats are sized by height alone too; a strip that runs out of width switches to
+                       short labels and numbers (fitLibraryCells()) instead of shrinking. */
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-val {
-                        font-size: clamp(11px, min(2.2cqh, 3.1cqi), 13px);
+                        font-size: clamp(9.5px, 2.2cqh, 13px);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-stat {
@@ -3778,10 +3813,14 @@
                         font-size: clamp(8px, 1.9cqh, 11px);
                     }
 
-                    /* The corner stamp gets the same gentle width term as the numbers: a full timestamp is
-                       long, so it eases down from ~420px to 9px rather than holding its full size. */
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-stamp {
-                        font-size: clamp(9px, min(1.75cqh, 2.6cqi), 11px);
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-stamp {
+                        font-size: calc(clamp(7.5px, 1.75cqh, 11px) * var(--bbgl-lib-dk, 1));
+                    }
+
+                    /* Page 2 is all wide cards, each with a full-size date over its title: the title eases down
+                       a little as the panel narrows so the date doesn't crowd it. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-library-container[data-lib-page="1"] .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-name {
+                        font-size: clamp(12px, min(2.8cqh, 3.4cqi), 15px);
                     }
 
                     /* Cards with no numbers on them — every Other Books entry, and any book not yet read —

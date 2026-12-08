@@ -529,6 +529,7 @@
             }
         }
         retryToolbarPaginationLayout(() => dom.topPanel && dom.topPanel.classList.contains('viewing-library'));
+        c.dataset.libPage = String(page);
         // Page 3: every non-training book as a two-column checklist, filled top-to-bottom.
         const GROUPS = page === 0 ? [
             ['stat', 'Instant Gains'],
@@ -540,7 +541,7 @@
         const STAT_NAME = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity', tot: 'Total' };
         const STAT_ABBR = { str: 'Str', def: 'Def', spd: 'Spd', dex: 'Dex', tot: 'Tot' };
         // One number with its stat label beside it. Both label formats are emitted and CSS picks one:
-        // full, or abbreviated (compact, or a multi-cell group that didn't fit). The numbers follow the
+        // full, or abbreviated (compact, or a page where any label didn't fit). The numbers follow the
         // page's number step (fitLibraryCells). `extra` (gym-gains books): the book's share of `gain`,
         // shown in parentheses beneath the cell.
         const cell = (key, gain, extra) => {
@@ -744,49 +745,71 @@
             items[i].classList.add('is-stamp-offset');
             items[i].style.setProperty('--bbgl-lib-date-h', h);
         });
-        // The corner stamp runs as far left as the card allows; once its date no longer fits that width,
-        // the stamp's type shrinks to fit rather than ellipsising, down to 70% of its size.
-        // The marker is measured directly each pass: the stamp's own scrollWidth is clipped along with
-        // the date, so deriving the marker's width from it reported more room than there is and the
-        // shrink never ran. Two passes, because shrinking the type shrinks the marker with it.
-        const stamps = Array.from(c.querySelectorAll('.bbgl-lib-stamp'));
-        stamps.forEach(st => { st.style.fontSize = ''; });
-        let pending = stamps.map(st => {
-            const date = st.querySelector('.bbgl-lib-date');
-            if (!date || date.classList.contains('is-placeholder')) return null;
-            return { st, date, mark: st.querySelector('.bbgl-lib-check, .bbgl-lib-reading'), floor: parseFloat(getComputedStyle(st).fontSize) * .7 };
-        }).filter(Boolean);
-        for (let pass = 0; pass < 2 && pending.length; pass++) {
-            const writes = pending.map(p => {
-                const markW = p.mark ? p.mark.getBoundingClientRect().width + (parseFloat(getComputedStyle(p.mark).marginLeft) || 0) : 0;
-                const avail = p.st.clientWidth - markW,
-                    need = p.date.scrollWidth;
-                if (!(avail > 0) || need <= avail + .5) return null;
-                const base = parseFloat(getComputedStyle(p.st).fontSize),
-                    next = Math.max(base * (avail / need), p.floor);
-                return next >= base - .1 ? null : next.toFixed(2) + 'px';
-            });
-            pending = pending.filter((p, i) => {
-                if (writes[i] == null) return false;
-                p.st.style.fontSize = writes[i];
-                return true;
-            });
-        }
+        // Stat labels, decided for the whole page so every card matches: full labels beside their
+        // numbers; if any card runs out of room, every label abbreviates; if a wide card still doesn't
+        // fit, every wide card's labels stack under their numbers. A wide strip gives each stat an equal
+        // share, so it fits only if its widest cell fits a share. Measured with the strips collapsed to
+        // their natural widths (.is-measure), so the decision doesn't feed back on itself.
         const groups = Array.from(c.querySelectorAll('.bbgl-lib-cells.is-multi'));
-        groups.forEach(g => {
-            g.classList.remove('is-tight');
-            g.classList.add('is-measure');
-        });
+        const singles = Array.from(c.querySelectorAll('.bbgl-lib-cells:not(.is-multi):not(.is-placeholder)'));
+        c.classList.remove('is-abbr', 'is-stack');
+        groups.forEach(g => g.classList.add('is-measure'));
+        const SLACK = 8;
         const over = g => {
             const box = g.closest('.bbgl-lib-data');
-            return !!box && g.scrollWidth + 8 > box.clientWidth;
+            if (!box || !g.children.length) return false;
+            let widest = 0;
+            for (const cell of g.children) widest = Math.max(widest, cell.offsetWidth);
+            return widest * g.children.length + SLACK > box.clientWidth;
         };
-        if (dom.panel && dom.panel.classList.contains('bbgl-compact')) setNumStep(c, 'tight');
-        else fitNumStep(c, 'mid', () => !groups.some(over) && numsFit(c));
-        groups.map(over).forEach((tight, i) => {
-            if (tight) groups[i].classList.add('is-tight');
-            groups[i].classList.remove('is-measure');
+        const singleOver = g => {
+            const box = g.closest('.bbgl-lib-data');
+            return !!box && g.scrollWidth > box.clientWidth;
+        };
+        const compact = dom.panel && dom.panel.classList.contains('bbgl-compact');
+        if (compact) setNumStep(c, 'tight');
+        else {
+            setNumStep(c, 'wide');
+            if (groups.some(over) || singles.some(singleOver)) c.classList.add('is-abbr');
+            if (groups.some(over)) c.classList.add('is-stack');
+            fitNumStep(c, 'wide', () => !groups.some(over) && !singles.some(singleOver) && numsFit(c));
+        }
+        groups.forEach(g => g.classList.remove('is-measure'));
+        fitLibraryPairCards(c);
+    }
+
+    // Expanded's two-across cards keep full-size type (CSS sizes them by height alone) while the
+    // space beside their text shrinks; once that reaches PAD a side, the titles scale down, and the
+    // stats (STAT_SHARE) and date (DATE_SHARE) ease down by a share of the titles' shrink so the card
+    // stays balanced. One scale per kind for the whole page, so the cards stay matched.
+    const LIB_PAIR_FIT = { PAD: 5, TITLE_MIN: .6, STAT_SHARE: .5, DATE_SHARE: .25 };
+    function fitLibraryPairCards(c) {
+        const rows = Array.from(c.querySelectorAll('.bbgl-lib-pairs > .bbgl-lib-row'));
+        const parts = rows.map(r => ({
+            r,
+            title: r.querySelector('.bbgl-lib-title-text'),
+            mark: r.querySelector('.bbgl-lib-name .bbgl-lib-check, .bbgl-lib-name .bbgl-lib-reading')
+        }));
+        c.style.removeProperty('--bbgl-lib-tk');
+        c.style.removeProperty('--bbgl-lib-sk');
+        c.style.removeProperty('--bbgl-lib-dk');
+        if (!dom.panel || !dom.panel.classList.contains('bbgl-expanded') || dom.panel.classList.contains('bbgl-mode-page') || !rows.length) return;
+        const { PAD, TITLE_MIN, STAT_SHARE, DATE_SHARE } = LIB_PAIR_FIT;
+        // A title sits centred with its marker hanging off one side, so it needs the marker's width on both.
+        let tk = 1;
+        parts.forEach(p => {
+            const room = p.r.clientWidth - 2 * PAD;
+            if (!p.title || !(room > 0)) return;
+            const markW = p.mark ? p.mark.getBoundingClientRect().width + (parseFloat(getComputedStyle(p.mark).marginLeft) || 0) : 0;
+            const need = p.title.scrollWidth + 2 * markW;
+            if (need > room) tk = Math.min(tk, room / need);
         });
+        tk = Math.max(TITLE_MIN, tk);
+        if (tk < .999) {
+            c.style.setProperty('--bbgl-lib-tk', tk.toFixed(3));
+            c.style.setProperty('--bbgl-lib-sk', (1 - (1 - tk) * STAT_SHARE).toFixed(3));
+            c.style.setProperty('--bbgl-lib-dk', (1 - (1 - tk) * DATE_SHARE).toFixed(3));
+        }
     }
 
     // Expanded's width varies while the top panel's height stays fixed, so a narrow panel has

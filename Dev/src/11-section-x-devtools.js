@@ -21,6 +21,15 @@
 
     let widgetEl = null;
     let toggleBtn = null;
+    // Minimized hides the widget while dev mode stays on; kept for the session.
+    const MIN_KEY = 'bbgldev_minimized';
+    let minimized = sessionStorage.getItem(MIN_KEY) === '1';
+
+    function setMinimized(on) {
+        minimized = !!on;
+        sessionStorage.setItem(MIN_KEY, minimized ? '1' : '0');
+        renderDevToggleUI();
+    }
     let refreshTimer = null;
     // Section refreshers run on a short tick while the widget is open, so every readout tracks what
     // the level bar is actually showing (including mid-animation and real syncs).
@@ -29,16 +38,23 @@
     function setDevMode(on) {
         runtime.devMode = !!on;
         sessionStorage.setItem(KEYS.DEV_MODE, String(runtime.devMode));
+        if (!runtime.devMode && clearBooksPreview) clearBooksPreview();
+        if (runtime.devMode) { minimized = false; sessionStorage.setItem(MIN_KEY, '0'); }
         renderDevToggleUI();
         Log.info(`Developer mode ${runtime.devMode ? 'ENABLED' : 'DISABLED'}`);
     }
 
     function renderDevToggleUI() {
-        if (widgetEl) widgetEl.style.display = runtime.devMode ? 'flex' : 'none';
-        if (toggleBtn) toggleBtn.style.background = runtime.devMode ? ACTIVE_BG : '#444';
+        const shown = runtime.devMode && !minimized;
+        if (widgetEl) widgetEl.style.display = shown ? 'flex' : 'none';
+        if (toggleBtn) {
+            toggleBtn.style.background = runtime.devMode ? ACTIVE_BG : '#444';
+            toggleBtn.style.outline = runtime.devMode && minimized ? '2px dashed #ce93d8' : 'none';
+            toggleBtn.title = runtime.devMode && minimized ? 'Restore the BBGL dev widget' : 'Toggle BBGL dev mode';
+        }
         clearInterval(refreshTimer);
         refreshTimer = null;
-        if (runtime.devMode && widgetEl) {
+        if (shown) {
             runRefreshers();
             refreshTimer = setInterval(runRefreshers, 300);
         }
@@ -720,9 +736,19 @@
         return { books, memories };
     }
 
+    // The picked mode and Memories page are kept in localStorage (outside the bbgl_ namespace), so
+    // they survive page loads and widget rebuilds; leaving dev mode or clicking the active mode clears them.
+    const BOOKS_DEV_KEY = 'bbgldev_books';
+    let clearBooksPreview = null;
+
     function buildBooksSection() {
         let mode = null;
         let memPage = 1;
+        try {
+            const saved = JSON.parse(localStorage.getItem(BOOKS_DEV_KEY));
+            if (saved && (saved.mode === 'clip' || saved.mode === 'mixed')) mode = saved.mode;
+            if (saved && [1, 2, 3].includes(saved.memPage)) memPage = saved.memPage;
+        } catch (e) { }
         const openPage = p => {
             if (!dom.topPanel || !dom.topPanel.classList.contains('viewing-library')) toggleLibraryView();
             gotoLibraryPage(p);
@@ -731,12 +757,16 @@
         let modeBtns = [], memBtns = [];
         const apply = () => {
             runtime._devBookOverride = mode ? buildFakeBookData(mode, memPage) : null;
+            try {
+                if (mode) localStorage.setItem(BOOKS_DEV_KEY, JSON.stringify({ mode, memPage }));
+                else localStorage.removeItem(BOOKS_DEV_KEY);
+            } catch (e) { }
             modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
             memBtns.forEach((b, i) => setActive(b, !!mode && i + 1 === memPage));
             if (dom.topPanel && dom.topPanel.classList.contains('viewing-library')) renderLibrary();
         };
         modeBtns = modes.map(([m, label]) => buildDevButton(label, () => {
-            mode = m;
+            mode = (m && m === mode) ? null : m;
             apply();
         }, smallBtn));
 
@@ -750,7 +780,12 @@
             apply();
             openPage(p - 1);
         }, smallBtn));
-        modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
+        clearBooksPreview = () => {
+            mode = null;
+            apply();
+        };
+        if (mode) setTimeout(apply, 0);
+        else modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
 
         return buildDevSection('Books', [buildRow(modeBtns), buildRow(pageBtns), buildRow(memBtns)]);
     }
@@ -1217,6 +1252,13 @@
         closeBtn.onclick = () => setDevMode(false);
         w.appendChild(closeBtn);
 
+        const minBtn = document.createElement('button');
+        minBtn.textContent = '–';
+        minBtn.title = 'Minimize (dev mode stays on)';
+        minBtn.style.cssText = 'position:absolute;top:4px;right:22px;background:transparent;color:#aaa;border:none;cursor:pointer;font-size:12px;font-weight:bold;line-height:1;padding:2px 4px;';
+        minBtn.onclick = () => setMinimized(true);
+        w.appendChild(minBtn);
+
         const title = document.createElement('div');
         title.textContent = '⠿ BBGL Dev';
         title.title = 'Drag to move';
@@ -1251,7 +1293,11 @@
         btn.textContent = 'DEV';
         btn.title = 'Toggle BBGL dev mode';
         btn.style.cssText = 'position:fixed;top:8px;left:8px;background:#444;color:#fff;border:1px solid #666;padding:4px 8px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:11px;font-weight:bold;z-index:1000006;';
-        btn.onclick = () => setDevMode(!runtime.devMode);
+        // While minimized, DEV restores the widget instead of turning dev mode off.
+        btn.onclick = () => {
+            if (runtime.devMode && minimized) setMinimized(false);
+            else setDevMode(!runtime.devMode);
+        };
         document.body.appendChild(btn);
         return btn;
     }

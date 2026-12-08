@@ -9333,7 +9333,7 @@ ${diamondCSS()}
                     /* The size lives on the stamp so the ✓ / In progress marker matches its date exactly. */
                     .bbgl-lib-stamp {
                         font-family: var(--bbgl-lib-font);
-                        font-size: clamp(7.5px, min(1.75cqh, 2.19cqi), 11px);
+                        font-size: clamp(7.5px, 1.75cqh, 11px);
                         line-height: 1.1;
                     }
 
@@ -9428,7 +9428,7 @@ ${diamondCSS()}
                     }
 
                     .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word,
-                    .bbgl-lib-cells.is-tight .bbgl-lib-extra .x-word,
+                    #bbgl-library-container.is-abbr .bbgl-lib-cells.is-multi .bbgl-lib-extra .x-word,
                     #bbgl-panel.bbgl-compact .bbgl-lib-extra .x-word {
                         display: none;
                     }
@@ -9456,6 +9456,13 @@ ${diamondCSS()}
 
                     .bbgl-lib-cells.is-multi .bbgl-lib-cell + .bbgl-lib-cell {
                         border-left: 1px solid rgba(255, 255, 255, .12);
+                    }
+
+                    /* Every wide strip on the page stacks its labels under the numbers together (.is-stack,
+                       fitLibraryCells()); otherwise a label never wraps on its own. */
+                    #bbgl-library-container.is-stack .bbgl-lib-cells.is-multi .bbgl-lib-stat {
+                        flex-basis: 100%;
+                        text-align: center;
                     }
 
                     .bbgl-lib-cells.is-multi.is-measure {
@@ -9490,13 +9497,13 @@ ${diamondCSS()}
                         display: none;
                     }
 
-                    /* A multi-cell group that didn't fit (see fitLibraryCells()) abbreviates its labels. */
-                    .bbgl-lib-cells.is-tight .l-full,
+                    /* A page where any label didn't fit (fitLibraryCells()) abbreviates every label. */
+                    #bbgl-library-container.is-abbr .bbgl-lib-cell .l-full,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-full {
                         display: none;
                     }
 
-                    .bbgl-lib-cells.is-tight .l-abbr,
+                    #bbgl-library-container.is-abbr .bbgl-lib-cell .l-abbr,
                     #bbgl-panel.bbgl-compact .bbgl-lib-cell .l-abbr {
                         display: inline;
                     }
@@ -9552,10 +9559,38 @@ ${diamondCSS()}
                         --bbgl-lib-title-w: 999;
                     }
 
-                    /* Their numbers are the one thing that can still outgrow a full row, so they keep a width
-                       term — but a gentle one: it only bites under ~420px and bottoms out at 11px. */
+                    /* Expanded's two-across cards: full-size type sized by height alone, scaled down only by
+                       fitLibraryPairCards() once the room beside the text runs out:
+                       --bbgl-lib-tk for the title and effect, gentler --bbgl-lib-sk for the stats and --bbgl-lib-dk for the date. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row {
+                        --bbgl-lib-title-w: 999;
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-name {
+                        font-size: calc(clamp(10px, 2.8cqh, 15px) * var(--bbgl-lib-tk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-effect {
+                        font-size: calc(clamp(8px, 1.9cqh, 11px) * var(--bbgl-lib-tk, 1));
+                        line-height: calc(clamp(7.5px, 1.7cqh, 10px) * 1.1 * var(--bbgl-lib-tk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-val {
+                        font-size: calc(clamp(9.5px, 2.2cqh, 13px) * var(--bbgl-lib-sk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-stat {
+                        font-size: calc(clamp(7.5px, 1.6cqh, 10px) * var(--bbgl-lib-sk, 1));
+                    }
+
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-extra {
+                        font-size: calc(clamp(7.5px, 1.75cqh, 11px) * var(--bbgl-lib-sk, 1));
+                    }
+
+                    /* Their stats are sized by height alone too; a strip that runs out of width switches to
+                       short labels and numbers (fitLibraryCells()) instead of shrinking. */
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-val {
-                        font-size: clamp(11px, min(2.2cqh, 3.1cqi), 13px);
+                        font-size: clamp(9.5px, 2.2cqh, 13px);
                     }
 
                     #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-stat {
@@ -9566,10 +9601,14 @@ ${diamondCSS()}
                         font-size: clamp(8px, 1.9cqh, 11px);
                     }
 
-                    /* The corner stamp gets the same gentle width term as the numbers: a full timestamp is
-                       long, so it eases down from ~420px to 9px rather than holding its full size. */
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-stamp {
-                        font-size: clamp(9px, min(1.75cqh, 2.6cqi), 11px);
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) .bbgl-lib-pairs > .bbgl-lib-row .bbgl-lib-stamp {
+                        font-size: calc(clamp(7.5px, 1.75cqh, 11px) * var(--bbgl-lib-dk, 1));
+                    }
+
+                    /* Page 2 is all wide cards, each with a full-size date over its title: the title eases down
+                       a little as the panel narrows so the date doesn't crowd it. */
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-library-container[data-lib-page="1"] .bbgl-lib-panel > .bbgl-lib-row .bbgl-lib-name {
+                        font-size: clamp(12px, min(2.8cqh, 3.4cqi), 15px);
                     }
 
                     /* Cards with no numbers on them — every Other Books entry, and any book not yet read —
@@ -25588,6 +25627,7 @@ const BestGymController = {
             }
         }
         retryToolbarPaginationLayout(() => dom.topPanel && dom.topPanel.classList.contains('viewing-library'));
+        c.dataset.libPage = String(page);
         // Page 3: every non-training book as a two-column checklist, filled top-to-bottom.
         const GROUPS = page === 0 ? [
             ['stat', 'Instant Gains'],
@@ -25599,7 +25639,7 @@ const BestGymController = {
         const STAT_NAME = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity', tot: 'Total' };
         const STAT_ABBR = { str: 'Str', def: 'Def', spd: 'Spd', dex: 'Dex', tot: 'Tot' };
         // One number with its stat label beside it. Both label formats are emitted and CSS picks one:
-        // full, or abbreviated (compact, or a multi-cell group that didn't fit). The numbers follow the
+        // full, or abbreviated (compact, or a page where any label didn't fit). The numbers follow the
         // page's number step (fitLibraryCells). `extra` (gym-gains books): the book's share of `gain`,
         // shown in parentheses beneath the cell.
         const cell = (key, gain, extra) => {
@@ -25803,49 +25843,71 @@ const BestGymController = {
             items[i].classList.add('is-stamp-offset');
             items[i].style.setProperty('--bbgl-lib-date-h', h);
         });
-        // The corner stamp runs as far left as the card allows; once its date no longer fits that width,
-        // the stamp's type shrinks to fit rather than ellipsising, down to 70% of its size.
-        // The marker is measured directly each pass: the stamp's own scrollWidth is clipped along with
-        // the date, so deriving the marker's width from it reported more room than there is and the
-        // shrink never ran. Two passes, because shrinking the type shrinks the marker with it.
-        const stamps = Array.from(c.querySelectorAll('.bbgl-lib-stamp'));
-        stamps.forEach(st => { st.style.fontSize = ''; });
-        let pending = stamps.map(st => {
-            const date = st.querySelector('.bbgl-lib-date');
-            if (!date || date.classList.contains('is-placeholder')) return null;
-            return { st, date, mark: st.querySelector('.bbgl-lib-check, .bbgl-lib-reading'), floor: parseFloat(getComputedStyle(st).fontSize) * .7 };
-        }).filter(Boolean);
-        for (let pass = 0; pass < 2 && pending.length; pass++) {
-            const writes = pending.map(p => {
-                const markW = p.mark ? p.mark.getBoundingClientRect().width + (parseFloat(getComputedStyle(p.mark).marginLeft) || 0) : 0;
-                const avail = p.st.clientWidth - markW,
-                    need = p.date.scrollWidth;
-                if (!(avail > 0) || need <= avail + .5) return null;
-                const base = parseFloat(getComputedStyle(p.st).fontSize),
-                    next = Math.max(base * (avail / need), p.floor);
-                return next >= base - .1 ? null : next.toFixed(2) + 'px';
-            });
-            pending = pending.filter((p, i) => {
-                if (writes[i] == null) return false;
-                p.st.style.fontSize = writes[i];
-                return true;
-            });
-        }
+        // Stat labels, decided for the whole page so every card matches: full labels beside their
+        // numbers; if any card runs out of room, every label abbreviates; if a wide card still doesn't
+        // fit, every wide card's labels stack under their numbers. A wide strip gives each stat an equal
+        // share, so it fits only if its widest cell fits a share. Measured with the strips collapsed to
+        // their natural widths (.is-measure), so the decision doesn't feed back on itself.
         const groups = Array.from(c.querySelectorAll('.bbgl-lib-cells.is-multi'));
-        groups.forEach(g => {
-            g.classList.remove('is-tight');
-            g.classList.add('is-measure');
-        });
+        const singles = Array.from(c.querySelectorAll('.bbgl-lib-cells:not(.is-multi):not(.is-placeholder)'));
+        c.classList.remove('is-abbr', 'is-stack');
+        groups.forEach(g => g.classList.add('is-measure'));
+        const SLACK = 8;
         const over = g => {
             const box = g.closest('.bbgl-lib-data');
-            return !!box && g.scrollWidth + 8 > box.clientWidth;
+            if (!box || !g.children.length) return false;
+            let widest = 0;
+            for (const cell of g.children) widest = Math.max(widest, cell.offsetWidth);
+            return widest * g.children.length + SLACK > box.clientWidth;
         };
-        if (dom.panel && dom.panel.classList.contains('bbgl-compact')) setNumStep(c, 'tight');
-        else fitNumStep(c, 'mid', () => !groups.some(over) && numsFit(c));
-        groups.map(over).forEach((tight, i) => {
-            if (tight) groups[i].classList.add('is-tight');
-            groups[i].classList.remove('is-measure');
+        const singleOver = g => {
+            const box = g.closest('.bbgl-lib-data');
+            return !!box && g.scrollWidth > box.clientWidth;
+        };
+        const compact = dom.panel && dom.panel.classList.contains('bbgl-compact');
+        if (compact) setNumStep(c, 'tight');
+        else {
+            setNumStep(c, 'wide');
+            if (groups.some(over) || singles.some(singleOver)) c.classList.add('is-abbr');
+            if (groups.some(over)) c.classList.add('is-stack');
+            fitNumStep(c, 'wide', () => !groups.some(over) && !singles.some(singleOver) && numsFit(c));
+        }
+        groups.forEach(g => g.classList.remove('is-measure'));
+        fitLibraryPairCards(c);
+    }
+
+    // Expanded's two-across cards keep full-size type (CSS sizes them by height alone) while the
+    // space beside their text shrinks; once that reaches PAD a side, the titles scale down, and the
+    // stats (STAT_SHARE) and date (DATE_SHARE) ease down by a share of the titles' shrink so the card
+    // stays balanced. One scale per kind for the whole page, so the cards stay matched.
+    const LIB_PAIR_FIT = { PAD: 5, TITLE_MIN: .6, STAT_SHARE: .5, DATE_SHARE: .25 };
+    function fitLibraryPairCards(c) {
+        const rows = Array.from(c.querySelectorAll('.bbgl-lib-pairs > .bbgl-lib-row'));
+        const parts = rows.map(r => ({
+            r,
+            title: r.querySelector('.bbgl-lib-title-text'),
+            mark: r.querySelector('.bbgl-lib-name .bbgl-lib-check, .bbgl-lib-name .bbgl-lib-reading')
+        }));
+        c.style.removeProperty('--bbgl-lib-tk');
+        c.style.removeProperty('--bbgl-lib-sk');
+        c.style.removeProperty('--bbgl-lib-dk');
+        if (!dom.panel || !dom.panel.classList.contains('bbgl-expanded') || dom.panel.classList.contains('bbgl-mode-page') || !rows.length) return;
+        const { PAD, TITLE_MIN, STAT_SHARE, DATE_SHARE } = LIB_PAIR_FIT;
+        // A title sits centred with its marker hanging off one side, so it needs the marker's width on both.
+        let tk = 1;
+        parts.forEach(p => {
+            const room = p.r.clientWidth - 2 * PAD;
+            if (!p.title || !(room > 0)) return;
+            const markW = p.mark ? p.mark.getBoundingClientRect().width + (parseFloat(getComputedStyle(p.mark).marginLeft) || 0) : 0;
+            const need = p.title.scrollWidth + 2 * markW;
+            if (need > room) tk = Math.min(tk, room / need);
         });
+        tk = Math.max(TITLE_MIN, tk);
+        if (tk < .999) {
+            c.style.setProperty('--bbgl-lib-tk', tk.toFixed(3));
+            c.style.setProperty('--bbgl-lib-sk', (1 - (1 - tk) * STAT_SHARE).toFixed(3));
+            c.style.setProperty('--bbgl-lib-dk', (1 - (1 - tk) * DATE_SHARE).toFixed(3));
+        }
     }
 
     // Expanded's width varies while the top panel's height stays fixed, so a narrow panel has
@@ -35567,6 +35629,15 @@ const BestGymController = {
 
     let widgetEl = null;
     let toggleBtn = null;
+    // Minimized hides the widget while dev mode stays on; kept for the session.
+    const MIN_KEY = 'bbgldev_minimized';
+    let minimized = sessionStorage.getItem(MIN_KEY) === '1';
+
+    function setMinimized(on) {
+        minimized = !!on;
+        sessionStorage.setItem(MIN_KEY, minimized ? '1' : '0');
+        renderDevToggleUI();
+    }
     let refreshTimer = null;
     // Section refreshers run on a short tick while the widget is open, so every readout tracks what
     // the level bar is actually showing (including mid-animation and real syncs).
@@ -35575,16 +35646,23 @@ const BestGymController = {
     function setDevMode(on) {
         runtime.devMode = !!on;
         sessionStorage.setItem(KEYS.DEV_MODE, String(runtime.devMode));
+        if (!runtime.devMode && clearBooksPreview) clearBooksPreview();
+        if (runtime.devMode) { minimized = false; sessionStorage.setItem(MIN_KEY, '0'); }
         renderDevToggleUI();
         Log.info(`Developer mode ${runtime.devMode ? 'ENABLED' : 'DISABLED'}`);
     }
 
     function renderDevToggleUI() {
-        if (widgetEl) widgetEl.style.display = runtime.devMode ? 'flex' : 'none';
-        if (toggleBtn) toggleBtn.style.background = runtime.devMode ? ACTIVE_BG : '#444';
+        const shown = runtime.devMode && !minimized;
+        if (widgetEl) widgetEl.style.display = shown ? 'flex' : 'none';
+        if (toggleBtn) {
+            toggleBtn.style.background = runtime.devMode ? ACTIVE_BG : '#444';
+            toggleBtn.style.outline = runtime.devMode && minimized ? '2px dashed #ce93d8' : 'none';
+            toggleBtn.title = runtime.devMode && minimized ? 'Restore the BBGL dev widget' : 'Toggle BBGL dev mode';
+        }
         clearInterval(refreshTimer);
         refreshTimer = null;
-        if (runtime.devMode && widgetEl) {
+        if (shown) {
             runRefreshers();
             refreshTimer = setInterval(runRefreshers, 300);
         }
@@ -36266,9 +36344,19 @@ const BestGymController = {
         return { books, memories };
     }
 
+    // The picked mode and Memories page are kept in localStorage (outside the bbgl_ namespace), so
+    // they survive page loads and widget rebuilds; leaving dev mode or clicking the active mode clears them.
+    const BOOKS_DEV_KEY = 'bbgldev_books';
+    let clearBooksPreview = null;
+
     function buildBooksSection() {
         let mode = null;
         let memPage = 1;
+        try {
+            const saved = JSON.parse(localStorage.getItem(BOOKS_DEV_KEY));
+            if (saved && (saved.mode === 'clip' || saved.mode === 'mixed')) mode = saved.mode;
+            if (saved && [1, 2, 3].includes(saved.memPage)) memPage = saved.memPage;
+        } catch (e) { }
         const openPage = p => {
             if (!dom.topPanel || !dom.topPanel.classList.contains('viewing-library')) toggleLibraryView();
             gotoLibraryPage(p);
@@ -36277,12 +36365,16 @@ const BestGymController = {
         let modeBtns = [], memBtns = [];
         const apply = () => {
             runtime._devBookOverride = mode ? buildFakeBookData(mode, memPage) : null;
+            try {
+                if (mode) localStorage.setItem(BOOKS_DEV_KEY, JSON.stringify({ mode, memPage }));
+                else localStorage.removeItem(BOOKS_DEV_KEY);
+            } catch (e) { }
             modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
             memBtns.forEach((b, i) => setActive(b, !!mode && i + 1 === memPage));
             if (dom.topPanel && dom.topPanel.classList.contains('viewing-library')) renderLibrary();
         };
         modeBtns = modes.map(([m, label]) => buildDevButton(label, () => {
-            mode = m;
+            mode = (m && m === mode) ? null : m;
             apply();
         }, smallBtn));
 
@@ -36296,7 +36388,12 @@ const BestGymController = {
             apply();
             openPage(p - 1);
         }, smallBtn));
-        modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
+        clearBooksPreview = () => {
+            mode = null;
+            apply();
+        };
+        if (mode) setTimeout(apply, 0);
+        else modeBtns.forEach((b, i) => setActive(b, modes[i][0] === mode));
 
         return buildDevSection('Books', [buildRow(modeBtns), buildRow(pageBtns), buildRow(memBtns)]);
     }
@@ -36763,6 +36860,13 @@ const BestGymController = {
         closeBtn.onclick = () => setDevMode(false);
         w.appendChild(closeBtn);
 
+        const minBtn = document.createElement('button');
+        minBtn.textContent = '–';
+        minBtn.title = 'Minimize (dev mode stays on)';
+        minBtn.style.cssText = 'position:absolute;top:4px;right:22px;background:transparent;color:#aaa;border:none;cursor:pointer;font-size:12px;font-weight:bold;line-height:1;padding:2px 4px;';
+        minBtn.onclick = () => setMinimized(true);
+        w.appendChild(minBtn);
+
         const title = document.createElement('div');
         title.textContent = '⠿ BBGL Dev';
         title.title = 'Drag to move';
@@ -36797,7 +36901,11 @@ const BestGymController = {
         btn.textContent = 'DEV';
         btn.title = 'Toggle BBGL dev mode';
         btn.style.cssText = 'position:fixed;top:8px;left:8px;background:#444;color:#fff;border:1px solid #666;padding:4px 8px;border-radius:4px;cursor:pointer;font-family:sans-serif;font-size:11px;font-weight:bold;z-index:1000006;';
-        btn.onclick = () => setDevMode(!runtime.devMode);
+        // While minimized, DEV restores the widget instead of turning dev mode off.
+        btn.onclick = () => {
+            if (runtime.devMode && minimized) setMinimized(false);
+            else setDevMode(!runtime.devMode);
+        };
         document.body.appendChild(btn);
         return btn;
     }
