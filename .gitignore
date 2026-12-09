@@ -10,6 +10,9 @@
 # Builds
 !/BBGL.user.js
 !/BBGL.meta.js
+# Bridge copies of BBGL under the pre-rename names, so testers' old installs auto-update. Remove once they've moved.
+!/BigBlackGymLog.js
+!/BigBlackGymLog.meta.js
 !/Dev/BBGLmin.user.js
 !/Dev/BBGLmin.meta.js
 !/Dev/
