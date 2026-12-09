@@ -81,6 +81,8 @@
     // CDN_PINS bump changes every URL). Normally empty: before a release, bump CDN_PINS to a commit
     // that has them all and clear it. Per-file pins apply wherever a full file URL is known:
     // cdnize() of a file, or pinAsset() on a pinned root plus a file name.
+    // Keys are paths on the assets branch (no Assets/ prefix). To try art pushed on dev before
+    // publishing it, pin it as '<dev commit>/Assets': dev keeps the same files under Assets/.
     const CDN_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': '0bb3e66ca0b0335ab23cffd45c2af2fee2e9bd98'
     };
@@ -98,7 +100,8 @@
     // Docs stay on raw GitHub rather than jsDelivr: a branch URL there can serve a stale changelog
     // for up to 12h after a release, and each doc is fetched at most once per page session.
     // The assets branch holds images and docs at its root (Calendar/, UserDocs/, ...).
-    // The dev build reads the same docs, with a cache-buster, through runtime._devDocsBase.
+    // The dev build reads dev's own copy (Assets/UserDocs/ on dev), with a cache-buster, through
+    // runtime._devDocsBase, so unpublished docs can be tried on Torn.
     const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/assets/UserDocs/';
     // Messages from the Dev: UserDocs/messages/messages.json lists the messages, each in its own
     // .html file beside it. Checked at 00:00 and 12:00 TCT; a new install waits for the first of

@@ -1,5 +1,6 @@
-# dev branch. Allowlist: ignore everything, then un-ignore only what the playground needs on GitHub.
-# Assets/ (assets branch) and BBGL/ (main) are their own branch checkouts and stay ignored here.
+# dev branch: the playground. Allowlist: ignore everything, then un-ignore what dev keeps on GitHub.
+# main and assets are publish-only: Dev/publish-*.bat copy into their checkouts under
+# Dev/Storage & Tools/Publish/ (local-only) and push them.
 
 /*
 /Dev/*
@@ -15,3 +16,11 @@
 !/Dev/BBGLDev.meta.js
 !/Dev/BBGLmin.user.js
 !/Dev/BBGLmin.meta.js
+
+# Images and UserDocs. Local only: working files, and the full-size masters (only web/ is served).
+# jsDelivr refuses to serve any commit whose tree is over 50 MB.
+!/Assets/
+/Assets/WorkingAssets-temp/
+/Assets/Achievements/*
+!/Assets/Achievements/web/
+desktop.ini
