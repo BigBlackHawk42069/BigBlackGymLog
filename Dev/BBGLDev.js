@@ -14804,6 +14804,73 @@ ${diamondCSS()}
                         text-align: center;
                     }
 
+                    /* Atrophy: the welcome card in place of a titled section. The story scrolls and the
+                       verdict stays pinned under it. .lvl-* are used by UserDocs/levels/. */
+                    .bbgl-modal-window.bbgl-modal-story {
+                        display: flex;
+                        flex-direction: column;
+                        overflow: hidden;
+                    }
+
+                    @supports (height: 1dvh) {
+                        .bbgl-modal-window.bbgl-modal-story { max-height: 90dvh; }
+                    }
+
+                    .bbgl-modal-story .bbgl-welcome-card {
+                        container-type: inline-size;
+                        display: flex;
+                        flex-direction: column;
+                        min-height: 0;
+                        margin: 0;
+                        padding: 30px 0 0;
+                        font-family: Arial, sans-serif;
+                        line-height: 1.5;
+                        color: #ddd;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body {
+                        display: flex;
+                        flex-direction: column;
+                        min-height: 0;
+                        padding: 0;
+                        font-size: clamp(12.5px, 2.6cqi + 4px, 14px);
+                        line-height: 1.5;
+                        color: #ddd;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body > p {
+                        margin: 0;
+                        padding: 0 14px 14px;
+                    }
+
+                    .bbgl-modal-story .lvl-story {
+                        min-height: 0;
+                        overflow-y: auto;
+                        padding: 0 clamp(12px, 9cqi - 26px, 64px) 6px;
+                        text-align: left;
+                        scrollbar-width: thin;
+                        scrollbar-color: #555 transparent;
+                    }
+
+                    .bbgl-modal-story .lvl-story p { margin: 0 0 10px; }
+                    .bbgl-modal-story .lvl-story i { font-style: italic !important; color: #c9c9c9; }
+
+                    .bbgl-modal-story .lvl-story .lvl-note {
+                        text-align: center;
+                        font-weight: bold;
+                        color: #fff;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body > .lvl-verdict {
+                        flex-shrink: 0;
+                        padding: 12px clamp(12px, 5cqi - 4px, 40px) 14px;
+                        border-top: 1px solid rgba(185, 140, 255, .35);
+                        font-size: clamp(16px, 3.4cqi + 5px, 19px);
+                        line-height: 1.35;
+                        font-weight: bold;
+                        color: #fff;
+                    }
+
                     .bbgl-modal-overlay {
                         position: fixed;
                         inset: 0;
@@ -28527,7 +28594,9 @@ const BestGymController = {
     const REWARD_KINDS = {
         rank: { surface: 'toast', tone: 'rank', title: 'Rank Up', body: () => 'New rank unlocked!' },
         title: { surface: 'toast', tone: 'unlock', title: 'New Title', body: () => 'New title unlocked!' },
-        atrophy: { surface: 'modal', tone: 'atrophy', title: 'Atrophied', body: a => `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
+        atrophy: { surface: 'modal', tone: 'atrophy', story: true, body: a => a.to === 1
+            ? '<p class="lvl-verdict">You have suffered from acute muscle atrophy resulting in severe shrinkage. Your level has been reset to 0, and getting Fully Bricked just got harder.</p>'
+            : `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
         bricked: { surface: 'modal', tone: 'bricked', title: 'Fully Bricked', body: () => 'The last tier is finished. There is nothing left above this.' }
     };
     const TOAST_MS = 8000; // longer than a plain toast: these carry View/Close buttons
@@ -28694,7 +28763,7 @@ const BestGymController = {
         const want = stale ? LEVEL_DOCS : LEVEL_DOCS.filter(n => !docs[n]);
         if (!want.length) return;
         runtime._levelDocsFetching = true;
-        Promise.allSettled(want.map(n => {
+        return Promise.allSettled(want.map(n => {
             delete docCache['levels/' + n];
             return fetchDoc('levels/' + n).then(html => { docs[n] = html; });
         })).then(results => {
@@ -28710,7 +28779,8 @@ const BestGymController = {
     function buildRewardModalHTML(evt) {
         const kind = REWARD_KINDS[evt.kind];
         const body = `<div class="bbgl-reward-body">${levelDocFor(evt) || kind.body(evt)}</div>`;
-        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${buildSection(kind.title, body, 'margin-bottom:8px;')}</div></div>`;
+        const content = kind.story ? `<div class="bbgl-welcome-card">${body}</div>` : buildSection(kind.title, body, 'margin-bottom:8px;');
+        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${content}</div></div>`;
     }
 
     function closeRewardModal() {
@@ -36332,7 +36402,12 @@ const BestGymController = {
             ['Title', { kind: 'title', id: 'dev:title', label: 'The Dripping Wet Colossus' }],
             ['Atrophy', { kind: 'atrophy', id: 'dev:atrophy', from: 0, to: 1 }],
             ['Bricked', { kind: 'bricked', id: 'dev:bricked' }]
-        ].map(([label, evt]) => buildDevButton(label, () => emitReward(evt, true), smallBtn));
+        ].map(([label, evt]) => buildDevButton(label, async () => {
+            // Fresh docs first, so the preview shows the current copy at any level.
+            localStorage.removeItem(KEYS.LEVEL_DOCS);
+            await prefetchLevelDocs(99);
+            emitReward(evt, true);
+        }, smallBtn));
         popupBtns.forEach(b => { b.title = 'Show this popup'; });
 
         // Forgets every popup already shown, so the real ones fire again on the next climb.

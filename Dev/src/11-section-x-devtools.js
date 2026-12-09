@@ -663,7 +663,12 @@
             ['Title', { kind: 'title', id: 'dev:title', label: 'The Dripping Wet Colossus' }],
             ['Atrophy', { kind: 'atrophy', id: 'dev:atrophy', from: 0, to: 1 }],
             ['Bricked', { kind: 'bricked', id: 'dev:bricked' }]
-        ].map(([label, evt]) => buildDevButton(label, () => emitReward(evt, true), smallBtn));
+        ].map(([label, evt]) => buildDevButton(label, async () => {
+            // Fresh docs first, so the preview shows the current copy at any level.
+            localStorage.removeItem(KEYS.LEVEL_DOCS);
+            await prefetchLevelDocs(99);
+            emitReward(evt, true);
+        }, smallBtn));
         popupBtns.forEach(b => { b.title = 'Show this popup'; });
 
         // Forgets every popup already shown, so the real ones fire again on the next climb.

@@ -8988,6 +8988,73 @@
                         text-align: center;
                     }
 
+                    /* Atrophy: the welcome card in place of a titled section. The story scrolls and the
+                       verdict stays pinned under it. .lvl-* are used by UserDocs/levels/. */
+                    .bbgl-modal-window.bbgl-modal-story {
+                        display: flex;
+                        flex-direction: column;
+                        overflow: hidden;
+                    }
+
+                    @supports (height: 1dvh) {
+                        .bbgl-modal-window.bbgl-modal-story { max-height: 90dvh; }
+                    }
+
+                    .bbgl-modal-story .bbgl-welcome-card {
+                        container-type: inline-size;
+                        display: flex;
+                        flex-direction: column;
+                        min-height: 0;
+                        margin: 0;
+                        padding: 30px 0 0;
+                        font-family: Arial, sans-serif;
+                        line-height: 1.5;
+                        color: #ddd;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body {
+                        display: flex;
+                        flex-direction: column;
+                        min-height: 0;
+                        padding: 0;
+                        font-size: clamp(12.5px, 2.6cqi + 4px, 14px);
+                        line-height: 1.5;
+                        color: #ddd;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body > p {
+                        margin: 0;
+                        padding: 0 14px 14px;
+                    }
+
+                    .bbgl-modal-story .lvl-story {
+                        min-height: 0;
+                        overflow-y: auto;
+                        padding: 0 clamp(12px, 9cqi - 26px, 64px) 6px;
+                        text-align: left;
+                        scrollbar-width: thin;
+                        scrollbar-color: #555 transparent;
+                    }
+
+                    .bbgl-modal-story .lvl-story p { margin: 0 0 10px; }
+                    .bbgl-modal-story .lvl-story i { font-style: italic !important; color: #c9c9c9; }
+
+                    .bbgl-modal-story .lvl-story .lvl-note {
+                        text-align: center;
+                        font-weight: bold;
+                        color: #fff;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body > .lvl-verdict {
+                        flex-shrink: 0;
+                        padding: 12px clamp(12px, 5cqi - 4px, 40px) 14px;
+                        border-top: 1px solid rgba(185, 140, 255, .35);
+                        font-size: clamp(16px, 3.4cqi + 5px, 19px);
+                        line-height: 1.35;
+                        font-weight: bold;
+                        color: #fff;
+                    }
+
                     .bbgl-modal-overlay {
                         position: fixed;
                         inset: 0;

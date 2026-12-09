@@ -3318,7 +3318,9 @@
     const REWARD_KINDS = {
         rank: { surface: 'toast', tone: 'rank', title: 'Rank Up', body: () => 'New rank unlocked!' },
         title: { surface: 'toast', tone: 'unlock', title: 'New Title', body: () => 'New title unlocked!' },
-        atrophy: { surface: 'modal', tone: 'atrophy', title: 'Atrophied', body: a => `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
+        atrophy: { surface: 'modal', tone: 'atrophy', story: true, body: a => a.to === 1
+            ? '<p class="lvl-verdict">You have suffered from acute muscle atrophy resulting in severe shrinkage. Your level has been reset to 0, and getting Fully Bricked just got harder.</p>'
+            : `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
         bricked: { surface: 'modal', tone: 'bricked', title: 'Fully Bricked', body: () => 'The last tier is finished. There is nothing left above this.' }
     };
     const TOAST_MS = 8000; // longer than a plain toast: these carry View/Close buttons
@@ -3485,7 +3487,7 @@
         const want = stale ? LEVEL_DOCS : LEVEL_DOCS.filter(n => !docs[n]);
         if (!want.length) return;
         runtime._levelDocsFetching = true;
-        Promise.allSettled(want.map(n => {
+        return Promise.allSettled(want.map(n => {
             delete docCache['levels/' + n];
             return fetchDoc('levels/' + n).then(html => { docs[n] = html; });
         })).then(results => {
@@ -3501,7 +3503,8 @@
     function buildRewardModalHTML(evt) {
         const kind = REWARD_KINDS[evt.kind];
         const body = `<div class="bbgl-reward-body">${levelDocFor(evt) || kind.body(evt)}</div>`;
-        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${buildSection(kind.title, body, 'margin-bottom:8px;')}</div></div>`;
+        const content = kind.story ? `<div class="bbgl-welcome-card">${body}</div>` : buildSection(kind.title, body, 'margin-bottom:8px;');
+        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${content}</div></div>`;
     }
 
     function closeRewardModal() {
