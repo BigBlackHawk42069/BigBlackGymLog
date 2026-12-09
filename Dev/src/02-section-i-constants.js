@@ -81,8 +81,8 @@
     // CDN_PINS bump changes every URL). Normally empty: before a release, bump CDN_PINS to a commit
     // that has them all and clear it. Per-file pins apply wherever a full file URL is known:
     // cdnize() of a file, or pinAsset() on a pinned root plus a file name.
-    // dev and main keep Assets/ at the same path, so a pin can be a commit on either; it must be
-    // pushed before jsDelivr can serve it.
+    // dev and the assets branch keep Assets/ at the same path, so a pin can be a commit on either;
+    // release pins should be assets commits. A pin must be pushed before jsDelivr can serve it.
     const CDN_PINS = {
         'BigBlackHawk42069/BigBlackGymLog': '77c45ebddb24392c053304e38a6eda161a030357'
     };
@@ -96,7 +96,12 @@
         /^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/,
         (m, head, repo, path) => ASSET_PINS[repo]?.[path] ? `${head}${ASSET_PINS[repo][path]}/${path}` : m
     );
-    const cdnize = u => pinAsset(u.replace(
+    // The dev build (build-root.js --keep-devtools flips DEV_ASSETS) skips the CDN and pins and
+    // reads every image straight from the dev branch, so art pushed on dev shows on Torn at once.
+    const DEV_ASSETS = false;
+    const cdnize = u => DEV_ASSETS ? u.replace(
+        /^(https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/)(?:refs\/heads\/)?[^/]+\//, '$1dev/'
+    ) : pinAsset(u.replace(
         /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(?:refs\/heads\/)?([^/]+)\//,
         (m, owner, repo, ref) => `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${CDN_PINS[owner + '/' + repo] || ref}/`
     ));
@@ -104,7 +109,7 @@
     // for up to 12h after a release, and each doc is fetched at most once per page session.
     // The dev build reads dev's own copy, with a cache-buster, through runtime._devDocsBase, so
     // unpublished docs can be tried on Torn.
-    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/main/Assets/UserDocs/';
+    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/assets/Assets/UserDocs/';
     // Messages from the Dev: UserDocs/messages/messages.json lists the messages, each in its own
     // .html file beside it. Checked at 00:00 and 12:00 TCT; a new install waits for the first of
     // those at least FIRST_WAIT_MS after it first ran. SCHEMA is the manifest version this build

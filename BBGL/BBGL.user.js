@@ -142,11 +142,14 @@
         /^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/,
         (m, head, repo, path) => ASSET_PINS[repo]?.[path] ? `${head}${ASSET_PINS[repo][path]}/${path}` : m
     );
-    const cdnize = u => pinAsset(u.replace(
+    const DEV_ASSETS = false;
+    const cdnize = u => DEV_ASSETS ? u.replace(
+        /^(https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/)(?:refs\/heads\/)?[^/]+\//, '$1dev/'
+    ) : pinAsset(u.replace(
         /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(?:refs\/heads\/)?([^/]+)\//,
         (m, owner, repo, ref) => `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${CDN_PINS[owner + '/' + repo] || ref}/`
     ));
-    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/main/Assets/UserDocs/';
+    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/assets/Assets/UserDocs/';
     const MESSAGES = {
         DIR: 'messages/',
         MANIFEST: 'messages.json',
@@ -1458,7 +1461,7 @@
         return steps.map(d => (prev = { ...prev, ...d }));
     })();
     const PLAQUE_VB_H = 186;    const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
-    const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/Achievements/web/');
+    const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/assets/Assets/Achievements/web/');
     const PLAQUE_BOARD_ART = { pineRaw: 'board-pine-raw', pine: 'board-pine', oak: 'board-oak', walnut: 'board-walnut' };
     const PLAQUE_DRAPE_ART = { sheet: 'drape-sheet', canvas: 'drape-canvas', twill: 'drape-twill', felt: 'drape-felt', velvet: 'drape-velvet' };
     const plaqueArtSrc = name => pinAsset(`${PLAQUE_ART_ROOT}${name}.webp`);
@@ -4894,7 +4897,7 @@ ${diamondCSS()}
         face._plqBakeKey = fullKey;
         face.classList.add('has-baked-title');
     }
-    const ASSET_ROOT = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/';
+    const ASSET_ROOT = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/assets/Assets/';
     const CAL_IMG_BASE = cdnize(ASSET_ROOT + 'Calendar/');
     const CUSTOM_STICKERS = [
         { id: 1, name: "Just Checking the Mirror", art: 'Gym/jst-chk-mirrr' },

@@ -1,6 +1,6 @@
     // Every remote image lives under the repo's Assets/ folder and goes through cdnize (02), so a
     // CDN_PINS bump covers all of it.
-    const ASSET_ROOT = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/';
+    const ASSET_ROOT = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/assets/Assets/';
     const CAL_IMG_BASE = cdnize(ASSET_ROOT + 'Calendar/');
     // art is the path under Assets/Stickerbook/. thumbUrl is a 192px copy under Calendar/Stickers/
     // for the calendar cells and the sticker book grid; url stays full size for the sticker viewer.

@@ -68,7 +68,7 @@
     // The valance runs on below the sign to y = 190 for the hanging cloth, so the ::before hangs that far
     // past the sign's 96-unit box and nothing rescales.
     const PLAQUE_VB_H = 186;    const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
-    const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/Achievements/web/');
+    const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/assets/Assets/Achievements/web/');
     const PLAQUE_BOARD_ART = { pineRaw: 'board-pine-raw', pine: 'board-pine', oak: 'board-oak', walnut: 'board-walnut' };
     const PLAQUE_DRAPE_ART = { sheet: 'drape-sheet', canvas: 'drape-canvas', twill: 'drape-twill', felt: 'drape-felt', velvet: 'drape-velvet' };
     // One art file by name, at its own pin if it has one (ASSET_PINS, 02).

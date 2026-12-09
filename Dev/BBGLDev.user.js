@@ -36,8 +36,9 @@
     const CDN_PINS = { 'BigBlackHawk42069/BigBlackGymLog': '77c45ebddb24392c053304e38a6eda161a030357' };
     const ASSET_PINS = { 'BigBlackHawk42069/BigBlackGymLog': { 'Assets/Achievements/web/drape-sheet.webp': '998da55c26e92a03785e910a351da55aa872b6cb', 'Assets/Achievements/web/R5T3-CoBr.webp': 'c330a182fb0c5f164554b0579c0e65adeb8eaaf9' } };
     const pinAsset = u => u.replace(/^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/, (m, head, repo, path) => ASSET_PINS[repo]?.[path] ? `${head}${ASSET_PINS[repo][path]}/${path}` : m);
-    const cdnize = u => pinAsset(u.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(?:refs\/heads\/)?([^/]+)\//, (m, owner, repo, ref) => `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${CDN_PINS[owner + '/' + repo] || ref}/`));
-    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/main/Assets/UserDocs/';
+    const DEV_ASSETS = true;
+    const cdnize = u => DEV_ASSETS ? u.replace(/^(https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/)(?:refs\/heads\/)?[^/]+\//, '$1dev/') : pinAsset(u.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(?:refs\/heads\/)?([^/]+)\//, (m, owner, repo, ref) => `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${CDN_PINS[owner + '/' + repo] || ref}/`));
+    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/assets/Assets/UserDocs/';
     const MESSAGES = { DIR: 'messages/', MANIFEST: 'messages.json', SCHEMA: 1, SLOT_MS: 12 * 3600000, FIRST_WAIT_MS: 12 * 3600000, JITTER_MS: 5 * 60000, RETRY_MS: 3600000 };
     const CONSTANTS = { MONTHS: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], MONTHS_SHORT: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], COLORS: { STR: '#3264c6', DEF: '#dc3912', SPD: '#ff9900', DEX: '#109618', TOT: '#9d039d', GAINS: '#69f0ae' } };
     const GAME = { GOLD_WEEK_JUMPS: 3, HJ_QUARTER_SECONDS: 900, STAT_MAP: { 5300: 'strength', 5301: 'defense', 5302: 'speed', 5303: 'dexterity' } };
@@ -183,7 +184,7 @@
     function getInstallWeekKey() { const rewardStartDate = getActiveHistory().meta.rewardStartDate; if (!rewardStartDate) return null; return getWeekKey(Formatter.dateLogical(rewardStartDate * 1000)); }
     function getInstallDateKey() { const rewardStartDate = getActiveHistory().meta.rewardStartDate; if (!rewardStartDate) return null; return Formatter.dateLogical(rewardStartDate * 1000); }
 
-    /**
+   /**
      *  [SECTION III] THE PHYSIQUE (Assets & Styles)
      *  ========================================================================
      *  The Big & Black Part of the script.
@@ -236,7 +237,7 @@
         return steps.map(d => (prev = { ...prev, ...d }));
     })();
     const PLAQUE_VB_H = 186;    const PLAQUE_VALANCE_INSET = `0 0 -${+((PLAQUE_VB_H / 96 - 1) * 100).toFixed(2)}% 0`;
-    const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/Achievements/web/');
+    const PLAQUE_ART_ROOT = cdnize('https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/assets/Assets/Achievements/web/');
     const PLAQUE_BOARD_ART = { pineRaw: 'board-pine-raw', pine: 'board-pine', oak: 'board-oak', walnut: 'board-walnut' };
     const PLAQUE_DRAPE_ART = { sheet: 'drape-sheet', canvas: 'drape-canvas', twill: 'drape-twill', felt: 'drape-felt', velvet: 'drape-velvet' };
     const plaqueArtSrc = name => pinAsset(`${PLAQUE_ART_ROOT}${name}.webp`);
@@ -3673,7 +3674,7 @@ ${diamondCSS()}
         face.classList.add('has-baked-title');
     }
 
-    const ASSET_ROOT = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/main/Assets/';
+    const ASSET_ROOT = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/refs/heads/assets/Assets/';
     const CAL_IMG_BASE = cdnize(ASSET_ROOT + 'Calendar/');
     const CUSTOM_STICKERS = [
         { id: 1, name: "Just Checking the Mirror", art: 'Gym/jst-chk-mirrr' },
@@ -13592,7 +13593,7 @@ ${TITLE_PLAQUE_CSS}
         if (!dom.gymTab) dom.gymTab = document.getElementById('bbgl-gym-tab');
     }
 
-    /**
+   /**
      *  [SECTION IV] THE CHECK-IN COUNTER (Data Storage & Network)
      *  ========================================================================
      *  Though the last section was a lot to take in, this section
@@ -15311,6 +15312,8 @@ ${TITLE_PLAQUE_CSS}
         // Dev builds bypass the cache and check on every page load.
         checkMessages(!!runtime._devDocsBase);
     }
+
+/
 
     /**
  *  [SECTION V] THE EXERCISE (Data Logic)
