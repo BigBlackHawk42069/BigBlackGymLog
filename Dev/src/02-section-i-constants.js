@@ -82,13 +82,10 @@
     // that has them all and clear it. Per-file pins apply wherever a full file URL is known:
     // cdnize() of a file, or pinAsset() on a pinned root plus a file name.
     const CDN_PINS = {
-        'BigBlackHawk42069/BigBlackGymLog': '77c45ebddb24392c053304e38a6eda161a030357'
+        'BigBlackHawk42069/BigBlackGymLog': '0bb3e66ca0b0335ab23cffd45c2af2fee2e9bd98'
     };
     const ASSET_PINS = {
-        'BigBlackHawk42069/BigBlackGymLog': {
-            'Assets/Achievements/web/drape-sheet.webp': '998da55c26e92a03785e910a351da55aa872b6cb',
-            'Assets/Achievements/web/R5T3-CoBr.webp': 'c330a182fb0c5f164554b0579c0e65adeb8eaaf9'
-        }
+        'BigBlackHawk42069/BigBlackGymLog': {}
     };
     const pinAsset = u => u.replace(
         /^(https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+\/[^/@]+)@)[^/]+\/(.+)$/,
@@ -100,8 +97,9 @@
     ));
     // Docs stay on raw GitHub rather than jsDelivr: a branch URL there can serve a stale changelog
     // for up to 12h after a release, and each doc is fetched at most once per page session.
-    // The dev build points this at DevBranch through runtime._devDocsBase.
-    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/main/UserDocs/';
+    // The assets branch holds images and docs at its root (Calendar/, UserDocs/, ...).
+    // The dev build reads the same docs, with a cache-buster, through runtime._devDocsBase.
+    const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/assets/UserDocs/';
     // Messages from the Dev: UserDocs/messages/messages.json lists the messages, each in its own
     // .html file beside it. Checked at 00:00 and 12:00 TCT; a new install waits for the first of
     // those at least FIRST_WAIT_MS after it first ran. SCHEMA is the manifest version this build

@@ -17,7 +17,7 @@
     const SIZE_KEY = 'bbgl_dev_widget_size';
 
     // Set at load rather than in initDevTools(), so it's in place before any doc can be fetched.
-    runtime._devDocsBase = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/DevBranch/UserDocs/';
+    runtime._devDocsBase = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/assets/UserDocs/';
 
     let widgetEl = null;
     let toggleBtn = null;

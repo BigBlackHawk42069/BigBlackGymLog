@@ -9,6 +9,6 @@
 // @connect      raw.githubusercontent.com
 // @connect      cdn.jsdelivr.net
 // @run-at       document-start
-// @updateURL    https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/DevBranch/Dev/BBGLDev.meta.js
-// @downloadURL  https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/DevBranch/Dev/BBGLDev.user.js
+// @updateURL    https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/dev/Dev/BBGLDev.meta.js
+// @downloadURL  https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/dev/Dev/BBGLDev.user.js
 // ==/UserScript==

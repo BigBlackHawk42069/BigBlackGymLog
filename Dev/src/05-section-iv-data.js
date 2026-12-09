@@ -1714,7 +1714,7 @@
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') checkMessages();
         });
-        // Dev builds read DevBranch and check on every page load.
+        // Dev builds bypass the cache and check on every page load.
         checkMessages(!!runtime._devDocsBase);
     }
 
