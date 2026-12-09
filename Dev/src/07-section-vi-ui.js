@@ -5175,7 +5175,8 @@
 
     function buildWelcomeIntroSection() {
         const body = `<div id="bbgl-welcome-intro-text">${DOC_LOADING_HTML}</div>${buildButton('init-privacy-btn', 'PRIVACY DISCLOSURE', '', `margin:0 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('top')}`)}${buildButton('init-demo-btn', 'DEMO', 'purple', `margin:0 10px 8px 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('bottom')}`)}`;
-        return `<div class="bbgl-prefs-tab-title" style="border-radius:5px 5px 0 0; margin-top:0;">Welcome to Big Black Gym Log</div><div class="bbgl-settings-body" style="margin-bottom:5px; padding:4px 0;">${body}</div>`;
+        // Its own card with no title bar, so the welcome text gets the room; the doc styles the text.
+        return `<div class="bbgl-welcome-card">${body}</div>`;
     }
 
     function buildWelcomeInitSection() {

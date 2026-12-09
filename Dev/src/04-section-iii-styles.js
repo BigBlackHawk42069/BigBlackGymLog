@@ -8358,6 +8358,30 @@
                         display: flex;
                     }
 
+                    /* The welcome intro: one card (no title bar) holding the fetched welcome text and the
+                       Privacy/Demo stack. Same body colour and edges as the sections below it, with a
+                       purple top edge so it reads as the heading of the screen. */
+                    .bbgl-welcome-card {
+                        position: relative;
+                        background-color: #333;
+                        border: 1px solid #111;
+                        border-radius: 5px;
+                        margin-bottom: 5px;
+                        padding: 0 0 2px;
+                        overflow: hidden;
+                        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 0 #444;
+                    }
+
+                    .bbgl-welcome-card::before {
+                        content: '';
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                        right: 0;
+                        height: 2px;
+                        background: linear-gradient(90deg, transparent, #8e24aa 20%, #b98cff 50%, #8e24aa 80%, transparent);
+                    }
+
                     /* Used only by the fetched docs (UserDocs/welcome.html), so a search of src finds no users. */
                     .bbgl-author-block {
                         margin: 8px 10px 10px;
