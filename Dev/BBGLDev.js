@@ -14804,8 +14804,8 @@ ${diamondCSS()}
                         text-align: center;
                     }
 
-                    /* Atrophy: the welcome card in place of a titled section. The story scrolls and the
-                       verdict stays pinned under it. .lvl-* are used by UserDocs/levels/. */
+                    /* Atrophy: the story scrolls; the verdict and buttons stay pinned under it.
+                       .lvl-* are used by UserDocs/levels/. */
                     .bbgl-modal-window.bbgl-modal-story {
                         display: flex;
                         flex-direction: column;
@@ -14816,59 +14816,161 @@ ${diamondCSS()}
                         .bbgl-modal-window.bbgl-modal-story { max-height: 90dvh; }
                     }
 
-                    .bbgl-modal-story .bbgl-welcome-card {
+                    .bbgl-modal-story .bbgl-settings-body {
+                        min-height: 0;
+                        margin-bottom: 0;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body {
                         container-type: inline-size;
                         display: flex;
                         flex-direction: column;
                         min-height: 0;
-                        margin: 0;
-                        padding: 30px 0 0;
-                        font-family: Arial, sans-serif;
-                        line-height: 1.5;
-                        color: #ddd;
-                    }
-
-                    .bbgl-modal-story .bbgl-reward-body {
-                        display: flex;
-                        flex-direction: column;
-                        min-height: 0;
                         padding: 0;
-                        font-size: clamp(12.5px, 2.6cqi + 4px, 14px);
                         line-height: 1.5;
                         color: #ddd;
                     }
 
                     .bbgl-modal-story .bbgl-reward-body > p {
                         margin: 0;
-                        padding: 0 14px 14px;
+                        padding: 14px;
                     }
 
+                    /* Also carries .bbgl-modal-scrollbox (openRewardModal) for the inset box. */
                     .bbgl-modal-story .lvl-story {
                         min-height: 0;
-                        overflow-y: auto;
-                        padding: 0 clamp(12px, 9cqi - 26px, 64px) 6px;
+                        max-height: none;
+                        padding: 10px clamp(10px, 5cqi - 12px, 28px) 2px;
+                        font-size: clamp(12px, 2.4cqi + 4px, 14px);
                         text-align: left;
-                        scrollbar-width: thin;
-                        scrollbar-color: #555 transparent;
                     }
 
-                    .bbgl-modal-story .lvl-story p { margin: 0 0 10px; }
+                    .bbgl-modal-story .lvl-story p { margin: 0 0 .9em; line-height: 1.65; }
                     .bbgl-modal-story .lvl-story i { font-style: italic !important; color: #c9c9c9; }
 
+                    .bbgl-modal-story .lvl-story p:first-child::first-letter {
+                        float: left;
+                        margin: .06em .12em 0 0;
+                        font-family: 'Rye', 'Rockwell', serif;
+                        font-size: 2.9em;
+                        line-height: .95;
+                        color: #b98cff;
+                    }
+
+                    /* The handwritten note: a slip of paper with a strip of tape. */
                     .bbgl-modal-story .lvl-story .lvl-note {
+                        position: relative;
+                        width: fit-content;
+                        max-width: 90%;
+                        margin: 1.3em auto 1.5em;
+                        padding: .9em 1.8em .7em;
+                        background: linear-gradient(170deg, #f4eedb, #e3dabd);
+                        box-shadow: 0 4px 10px rgba(0, 0, 0, .55);
+                        transform: rotate(-1.8deg);
                         text-align: center;
+                        color: #2b2420;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-note::before {
+                        content: '';
+                        position: absolute;
+                        top: -.6em;
+                        left: 50%;
+                        width: 4.6em;
+                        height: 1.25em;
+                        transform: translateX(-50%) rotate(2.5deg);
+                        background: rgba(214, 205, 170, .62);
+                        box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+                    }
+
+                    .bbgl-modal-story .lvl-note-title {
+                        display: block;
+                        font-family: 'Patrick Hand', 'Segoe Print', cursive;
+                        font-size: 1.55em;
+                        line-height: 1.25;
+                    }
+
+                    .bbgl-modal-story .lvl-note-free {
+                        display: block;
+                        font-family: 'Rock Salt', 'Segoe Print', cursive;
+                        font-size: 1.15em;
+                        line-height: 2;
+                        color: #a3141c;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-word {
                         font-weight: bold;
+                        color: #ff7b72;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-thought {
+                        margin: 1.2em 0;
+                        text-align: center;
+                        font-size: 1.15em;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-thought i { color: #fff; }
+
+                    .bbgl-modal-story .lvl-story .lvl-black {
+                        margin-top: 1.2em;
+                        padding-top: 1em;
+                        background: linear-gradient(90deg, transparent, rgba(185, 140, 255, .55), transparent) top / 100% 1px no-repeat;
+                        text-align: center;
+                        font-size: 1.15em;
+                        font-weight: bold;
+                        letter-spacing: .04em;
                         color: #fff;
                     }
 
                     .bbgl-modal-story .bbgl-reward-body > .lvl-verdict {
                         flex-shrink: 0;
-                        padding: 12px clamp(12px, 5cqi - 4px, 40px) 14px;
-                        border-top: 1px solid rgba(185, 140, 255, .35);
-                        font-size: clamp(16px, 3.4cqi + 5px, 19px);
-                        line-height: 1.35;
+                        margin: 0 10px;
+                        padding: 4px clamp(2px, 5cqi - 14px, 30px) 12px;
+                        font-size: clamp(14px, 3cqi + 4.5px, 18px);
+                        line-height: 1.4;
                         font-weight: bold;
                         color: #fff;
+                        text-wrap: balance;
+                    }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-bad {
+                        font-weight: bold;
+                        color: #ff6b6b;
+                        text-shadow: 0 0 8px rgba(255, 80, 80, .35);
+                    }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-cost {
+                        display: block;
+                        margin-top: .6em;
+                        font-size: .82em;
+                        color: #bbb;
+                    }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-cost b { font-weight: bold; color: #fff; }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-cost .lvl-brick {
+                        color: #c9a5ff;
+                        text-shadow: 0 0 8px rgba(185, 140, 255, .45);
+                        white-space: nowrap;
+                    }
+
+                    .bbgl-reward-actions {
+                        display: flex;
+                        flex-shrink: 0;
+                        justify-content: flex-end;
+                        margin: 0 10px 10px;
+                    }
+
+                    .bbgl-reward-actions .bbgl-btn {
+                        width: 100px;
+                        margin: 0;
+                    }
+
+                    .bbgl-reward-actions .bbgl-btn:disabled {
+                        opacity: .4;
+                        filter: grayscale(1);
+                        cursor: default;
+                        pointer-events: none;
                     }
 
                     .bbgl-modal-overlay {
@@ -28594,8 +28696,8 @@ const BestGymController = {
     const REWARD_KINDS = {
         rank: { surface: 'toast', tone: 'rank', title: 'Rank Up', body: () => 'New rank unlocked!' },
         title: { surface: 'toast', tone: 'unlock', title: 'New Title', body: () => 'New title unlocked!' },
-        atrophy: { surface: 'modal', tone: 'atrophy', story: true, body: a => a.to === 1
-            ? '<p class="lvl-verdict">You have suffered from acute muscle atrophy resulting in severe shrinkage. Your level has been reset to 0, and getting Fully Bricked just got harder.</p>'
+        atrophy: { surface: 'modal', tone: 'atrophy', story: true, title: a => a.to === 1 ? 'You are not Fully Bricked.' : 'You are still not Fully Bricked.', body: a => a.to === 1
+            ? '<p class="lvl-verdict">You have suffered from <b class="lvl-bad">acute muscle atrophy</b> resulting in <b class="lvl-bad">severe shrinkage</b>.<span class="lvl-cost">Your level has been reset to <b>0</b>, and getting <b class="lvl-brick">Fully Bricked</b> just got harder.</span></p>'
             : `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
         bricked: { surface: 'modal', tone: 'bricked', title: 'Fully Bricked', body: () => 'The last tier is finished. There is nothing left above this.' }
     };
@@ -28779,8 +28881,11 @@ const BestGymController = {
     function buildRewardModalHTML(evt) {
         const kind = REWARD_KINDS[evt.kind];
         const body = `<div class="bbgl-reward-body">${levelDocFor(evt) || kind.body(evt)}</div>`;
-        const content = kind.story ? `<div class="bbgl-welcome-card">${body}</div>` : buildSection(kind.title, body, 'margin-bottom:8px;');
-        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${content}</div></div>`;
+        // Story modals have no X: ACCEPT is the only way out.
+        const top = kind.story ? '' : `<div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>`;
+        const actions = kind.story ? `<div class="bbgl-reward-actions">${buildButton('bbgl-reward-reject', 'REJECT', '', 'border-radius:4px 0 0 4px;')}${buildButton('bbgl-reward-accept', 'ACCEPT', 'purple', 'border-radius:0 4px 4px 0;')}</div>` : '';
+        const title = typeof kind.title === 'function' ? kind.title(evt) : kind.title;
+        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}">${top}${buildSection(title, body + actions, kind.story ? '' : 'margin-bottom:8px;')}</div></div>`;
     }
 
     function closeRewardModal() {
@@ -28795,6 +28900,17 @@ const BestGymController = {
         document.body.insertAdjacentHTML('beforeend', buildRewardModalHTML(evt));
         const overlay = document.getElementById('bbgl-reward-modal');
         if (!overlay) return;
+        if (REWARD_KINDS[evt.kind].story) {
+            const story = overlay.querySelector('.lvl-story');
+            if (story) story.classList.add('bbgl-modal-scrollbox');
+            overlay.querySelector('#bbgl-reward-accept').addEventListener('click', closeRewardModal);
+            overlay.querySelector('#bbgl-reward-reject').addEventListener('click', e => {
+                e.currentTarget.disabled = true;
+                const msg = overlay.querySelector('.lvl-verdict') || overlay.querySelector('.bbgl-reward-body');
+                msg.textContent = 'This may be hard to accept, but you have to.';
+            });
+            return;
+        }
         overlay.querySelector('#bbgl-reward-close').addEventListener('click', closeRewardModal);
         overlay.addEventListener('click', e => { if (e.target === overlay) closeRewardModal(); });
     }
@@ -36401,6 +36517,7 @@ const BestGymController = {
             ['Rank', { kind: 'rank', id: 'dev:rank', atrophy: 0, band: 2, label: 'Hand-Stroked Clay' }],
             ['Title', { kind: 'title', id: 'dev:title', label: 'The Dripping Wet Colossus' }],
             ['Atrophy', { kind: 'atrophy', id: 'dev:atrophy', from: 0, to: 1 }],
+            ['Atrophy 2', { kind: 'atrophy', id: 'dev:atrophy2', from: 1, to: 2 }],
             ['Bricked', { kind: 'bricked', id: 'dev:bricked' }]
         ].map(([label, evt]) => buildDevButton(label, async () => {
             // Fresh docs first, so the preview shows the current copy at any level.

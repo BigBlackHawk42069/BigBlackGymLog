@@ -8988,8 +8988,8 @@
                         text-align: center;
                     }
 
-                    /* Atrophy: the welcome card in place of a titled section. The story scrolls and the
-                       verdict stays pinned under it. .lvl-* are used by UserDocs/levels/. */
+                    /* Atrophy: the story scrolls; the verdict and buttons stay pinned under it.
+                       .lvl-* are used by UserDocs/levels/. */
                     .bbgl-modal-window.bbgl-modal-story {
                         display: flex;
                         flex-direction: column;
@@ -9000,59 +9000,161 @@
                         .bbgl-modal-window.bbgl-modal-story { max-height: 90dvh; }
                     }
 
-                    .bbgl-modal-story .bbgl-welcome-card {
+                    .bbgl-modal-story .bbgl-settings-body {
+                        min-height: 0;
+                        margin-bottom: 0;
+                    }
+
+                    .bbgl-modal-story .bbgl-reward-body {
                         container-type: inline-size;
                         display: flex;
                         flex-direction: column;
                         min-height: 0;
-                        margin: 0;
-                        padding: 30px 0 0;
-                        font-family: Arial, sans-serif;
-                        line-height: 1.5;
-                        color: #ddd;
-                    }
-
-                    .bbgl-modal-story .bbgl-reward-body {
-                        display: flex;
-                        flex-direction: column;
-                        min-height: 0;
                         padding: 0;
-                        font-size: clamp(12.5px, 2.6cqi + 4px, 14px);
                         line-height: 1.5;
                         color: #ddd;
                     }
 
                     .bbgl-modal-story .bbgl-reward-body > p {
                         margin: 0;
-                        padding: 0 14px 14px;
+                        padding: 14px;
                     }
 
+                    /* Also carries .bbgl-modal-scrollbox (openRewardModal) for the inset box. */
                     .bbgl-modal-story .lvl-story {
                         min-height: 0;
-                        overflow-y: auto;
-                        padding: 0 clamp(12px, 9cqi - 26px, 64px) 6px;
+                        max-height: none;
+                        padding: 10px clamp(10px, 5cqi - 12px, 28px) 2px;
+                        font-size: clamp(12px, 2.4cqi + 4px, 14px);
                         text-align: left;
-                        scrollbar-width: thin;
-                        scrollbar-color: #555 transparent;
                     }
 
-                    .bbgl-modal-story .lvl-story p { margin: 0 0 10px; }
+                    .bbgl-modal-story .lvl-story p { margin: 0 0 .9em; line-height: 1.65; }
                     .bbgl-modal-story .lvl-story i { font-style: italic !important; color: #c9c9c9; }
 
+                    .bbgl-modal-story .lvl-story p:first-child::first-letter {
+                        float: left;
+                        margin: .06em .12em 0 0;
+                        font-family: 'Rye', 'Rockwell', serif;
+                        font-size: 2.9em;
+                        line-height: .95;
+                        color: #b98cff;
+                    }
+
+                    /* The handwritten note: a slip of paper with a strip of tape. */
                     .bbgl-modal-story .lvl-story .lvl-note {
+                        position: relative;
+                        width: fit-content;
+                        max-width: 90%;
+                        margin: 1.3em auto 1.5em;
+                        padding: .9em 1.8em .7em;
+                        background: linear-gradient(170deg, #f4eedb, #e3dabd);
+                        box-shadow: 0 4px 10px rgba(0, 0, 0, .55);
+                        transform: rotate(-1.8deg);
                         text-align: center;
+                        color: #2b2420;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-note::before {
+                        content: '';
+                        position: absolute;
+                        top: -.6em;
+                        left: 50%;
+                        width: 4.6em;
+                        height: 1.25em;
+                        transform: translateX(-50%) rotate(2.5deg);
+                        background: rgba(214, 205, 170, .62);
+                        box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+                    }
+
+                    .bbgl-modal-story .lvl-note-title {
+                        display: block;
+                        font-family: 'Patrick Hand', 'Segoe Print', cursive;
+                        font-size: 1.55em;
+                        line-height: 1.25;
+                    }
+
+                    .bbgl-modal-story .lvl-note-free {
+                        display: block;
+                        font-family: 'Rock Salt', 'Segoe Print', cursive;
+                        font-size: 1.15em;
+                        line-height: 2;
+                        color: #a3141c;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-word {
                         font-weight: bold;
+                        color: #ff7b72;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-thought {
+                        margin: 1.2em 0;
+                        text-align: center;
+                        font-size: 1.15em;
+                    }
+
+                    .bbgl-modal-story .lvl-story .lvl-thought i { color: #fff; }
+
+                    .bbgl-modal-story .lvl-story .lvl-black {
+                        margin-top: 1.2em;
+                        padding-top: 1em;
+                        background: linear-gradient(90deg, transparent, rgba(185, 140, 255, .55), transparent) top / 100% 1px no-repeat;
+                        text-align: center;
+                        font-size: 1.15em;
+                        font-weight: bold;
+                        letter-spacing: .04em;
                         color: #fff;
                     }
 
                     .bbgl-modal-story .bbgl-reward-body > .lvl-verdict {
                         flex-shrink: 0;
-                        padding: 12px clamp(12px, 5cqi - 4px, 40px) 14px;
-                        border-top: 1px solid rgba(185, 140, 255, .35);
-                        font-size: clamp(16px, 3.4cqi + 5px, 19px);
-                        line-height: 1.35;
+                        margin: 0 10px;
+                        padding: 4px clamp(2px, 5cqi - 14px, 30px) 12px;
+                        font-size: clamp(14px, 3cqi + 4.5px, 18px);
+                        line-height: 1.4;
                         font-weight: bold;
                         color: #fff;
+                        text-wrap: balance;
+                    }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-bad {
+                        font-weight: bold;
+                        color: #ff6b6b;
+                        text-shadow: 0 0 8px rgba(255, 80, 80, .35);
+                    }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-cost {
+                        display: block;
+                        margin-top: .6em;
+                        font-size: .82em;
+                        color: #bbb;
+                    }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-cost b { font-weight: bold; color: #fff; }
+
+                    .bbgl-modal-story .lvl-verdict .lvl-cost .lvl-brick {
+                        color: #c9a5ff;
+                        text-shadow: 0 0 8px rgba(185, 140, 255, .45);
+                        white-space: nowrap;
+                    }
+
+                    .bbgl-reward-actions {
+                        display: flex;
+                        flex-shrink: 0;
+                        justify-content: flex-end;
+                        margin: 0 10px 10px;
+                    }
+
+                    .bbgl-reward-actions .bbgl-btn {
+                        width: 100px;
+                        margin: 0;
+                    }
+
+                    .bbgl-reward-actions .bbgl-btn:disabled {
+                        opacity: .4;
+                        filter: grayscale(1);
+                        cursor: default;
+                        pointer-events: none;
                     }
 
                     .bbgl-modal-overlay {

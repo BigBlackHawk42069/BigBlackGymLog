@@ -3318,8 +3318,8 @@
     const REWARD_KINDS = {
         rank: { surface: 'toast', tone: 'rank', title: 'Rank Up', body: () => 'New rank unlocked!' },
         title: { surface: 'toast', tone: 'unlock', title: 'New Title', body: () => 'New title unlocked!' },
-        atrophy: { surface: 'modal', tone: 'atrophy', story: true, body: a => a.to === 1
-            ? '<p class="lvl-verdict">You have suffered from acute muscle atrophy resulting in severe shrinkage. Your level has been reset to 0, and getting Fully Bricked just got harder.</p>'
+        atrophy: { surface: 'modal', tone: 'atrophy', story: true, title: a => a.to === 1 ? 'You are not Fully Bricked.' : 'You are still not Fully Bricked.', body: a => a.to === 1
+            ? '<p class="lvl-verdict">You have suffered from <b class="lvl-bad">acute muscle atrophy</b> resulting in <b class="lvl-bad">severe shrinkage</b>.<span class="lvl-cost">Your level has been reset to <b>0</b>, and getting <b class="lvl-brick">Fully Bricked</b> just got harder.</span></p>'
             : `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
         bricked: { surface: 'modal', tone: 'bricked', title: 'Fully Bricked', body: () => 'The last tier is finished. There is nothing left above this.' }
     };
@@ -3503,8 +3503,11 @@
     function buildRewardModalHTML(evt) {
         const kind = REWARD_KINDS[evt.kind];
         const body = `<div class="bbgl-reward-body">${levelDocFor(evt) || kind.body(evt)}</div>`;
-        const content = kind.story ? `<div class="bbgl-welcome-card">${body}</div>` : buildSection(kind.title, body, 'margin-bottom:8px;');
-        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}"><div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>${content}</div></div>`;
+        // Story modals have no X: ACCEPT is the only way out.
+        const top = kind.story ? '' : `<div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>`;
+        const actions = kind.story ? `<div class="bbgl-reward-actions">${buildButton('bbgl-reward-reject', 'REJECT', '', 'border-radius:4px 0 0 4px;')}${buildButton('bbgl-reward-accept', 'ACCEPT', 'purple', 'border-radius:0 4px 4px 0;')}</div>` : '';
+        const title = typeof kind.title === 'function' ? kind.title(evt) : kind.title;
+        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}">${top}${buildSection(title, body + actions, kind.story ? '' : 'margin-bottom:8px;')}</div></div>`;
     }
 
     function closeRewardModal() {
@@ -3519,6 +3522,17 @@
         document.body.insertAdjacentHTML('beforeend', buildRewardModalHTML(evt));
         const overlay = document.getElementById('bbgl-reward-modal');
         if (!overlay) return;
+        if (REWARD_KINDS[evt.kind].story) {
+            const story = overlay.querySelector('.lvl-story');
+            if (story) story.classList.add('bbgl-modal-scrollbox');
+            overlay.querySelector('#bbgl-reward-accept').addEventListener('click', closeRewardModal);
+            overlay.querySelector('#bbgl-reward-reject').addEventListener('click', e => {
+                e.currentTarget.disabled = true;
+                const msg = overlay.querySelector('.lvl-verdict') || overlay.querySelector('.bbgl-reward-body');
+                msg.textContent = 'This may be hard to accept, but you have to.';
+            });
+            return;
+        }
         overlay.querySelector('#bbgl-reward-close').addEventListener('click', closeRewardModal);
         overlay.addEventListener('click', e => { if (e.target === overlay) closeRewardModal(); });
     }

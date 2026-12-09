@@ -662,6 +662,7 @@
             ['Rank', { kind: 'rank', id: 'dev:rank', atrophy: 0, band: 2, label: 'Hand-Stroked Clay' }],
             ['Title', { kind: 'title', id: 'dev:title', label: 'The Dripping Wet Colossus' }],
             ['Atrophy', { kind: 'atrophy', id: 'dev:atrophy', from: 0, to: 1 }],
+            ['Atrophy 2', { kind: 'atrophy', id: 'dev:atrophy2', from: 1, to: 2 }],
             ['Bricked', { kind: 'bricked', id: 'dev:bricked' }]
         ].map(([label, evt]) => buildDevButton(label, async () => {
             // Fresh docs first, so the preview shows the current copy at any level.
