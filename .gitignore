@@ -8,13 +8,13 @@
 !/.gitignore
 
 # Builds
-!/BigBlackGymLog.js
-!/BigBlackGymLog.meta.js
+!/BBGL.user.js
+!/BBGL.meta.js
+!/Dev/BBGLmin.user.js
+!/Dev/BBGLmin.meta.js
 !/Dev/
-!/Dev/BBGLDev.js
+!/Dev/BBGLDev.user.js
 !/Dev/BBGLDev.meta.js
-!/Dev/BBGLRelease.js
-!/Dev/BBGLRelease.meta.js
 
 # Source
 !/Dev/src/

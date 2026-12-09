@@ -234,9 +234,12 @@
 
         // Snaps to Lv 99, then adds the last level's EXP normally (like Level ▲) so the real
         // sequence plays for the current tier: atrophy on A0/A1, Fully Bricked on A2.
-        const atrophyBtn = buildDevButton('Play Atrophy', () => {
+        const atrophyBtn = buildDevButton('Play Atrophy', async () => {
             const { atrophy, level } = shownProgress();
             if (isFullyBricked(atrophy, level)) return;
+            // Fresh docs first: the saved copy is otherwise kept for a day.
+            localStorage.removeItem(KEYS.LEVEL_DOCS);
+            await prefetchLevelDocs(99);
             // So the modal at the end plays every time you test the sequence.
             clearRewardMemory(['atrophy:', 'bricked']);
             jumpToLevel(atrophy, LEVEL_CAP - 1);

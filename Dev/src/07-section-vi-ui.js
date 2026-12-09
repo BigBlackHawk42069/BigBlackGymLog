@@ -3318,7 +3318,7 @@
     const REWARD_KINDS = {
         rank: { surface: 'toast', tone: 'rank', title: 'Rank Up', body: () => 'New rank unlocked!' },
         title: { surface: 'toast', tone: 'unlock', title: 'New Title', body: () => 'New title unlocked!' },
-        atrophy: { surface: 'modal', tone: 'atrophy', story: true, title: a => a.to === 1 ? 'You are not Fully Bricked.' : 'You are still not Fully Bricked.', body: a => a.to === 1
+        atrophy: { surface: 'modal', tone: 'atrophy', story: true, title: a => a.to === 1 ? 'You are not Fully Bricked.' : 'You are still not Fully Bricked.', refuse: a => a.to === 1 ? { label: 'REJECT', reply: 'This may be hard to accept, but you have to.' } : { label: 'COMPLAIN', reply: "I'm really, really, really sorry." }, body: a => a.to === 1
             ? '<p class="lvl-verdict">You have suffered from <b class="lvl-bad">acute muscle atrophy</b> resulting in <b class="lvl-bad">severe shrinkage</b>.<span class="lvl-cost">Your level has been reset to <b>0</b>, and getting <b class="lvl-brick">Fully Bricked</b> just got harder.</span></p>'
             : `Tier ${a.from} complete. Everything resets — you start again at Lv 0, and the climb is longer this time.` },
         bricked: { surface: 'modal', tone: 'bricked', title: 'Fully Bricked', body: () => 'The last tier is finished. There is nothing left above this.' }
@@ -3505,7 +3505,7 @@
         const body = `<div class="bbgl-reward-body">${levelDocFor(evt) || kind.body(evt)}</div>`;
         // Story modals have no X: ACCEPT is the only way out.
         const top = kind.story ? '' : `<div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>`;
-        const actions = kind.story ? `<div class="bbgl-reward-actions">${buildButton('bbgl-reward-reject', 'REJECT', '', 'border-radius:4px 0 0 4px;')}${buildButton('bbgl-reward-accept', 'ACCEPT', 'purple', 'border-radius:0 4px 4px 0;')}</div>` : '';
+        const actions = kind.story ? `<div class="bbgl-reward-actions">${buildButton('bbgl-reward-reject', kind.refuse(evt).label, '', 'border-radius:4px 0 0 4px;')}${buildButton('bbgl-reward-accept', 'ACCEPT', 'purple', 'border-radius:0 4px 4px 0;')}</div>` : '';
         const title = typeof kind.title === 'function' ? kind.title(evt) : kind.title;
         return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}">${top}${buildSection(title, body + actions, kind.story ? '' : 'margin-bottom:8px;')}</div></div>`;
     }
@@ -3536,7 +3536,7 @@
                 msg.insertBefore(head, cost);
                 head.style.display = 'block';
                 const height = head.offsetHeight;
-                head.textContent = 'This may be hard to accept, but you have to.';
+                head.textContent = REWARD_KINDS[evt.kind].refuse(evt).reply;
                 head.style.cssText = `display:flex; align-items:center; justify-content:center; min-height:${height}px;`;
             });
             return;
