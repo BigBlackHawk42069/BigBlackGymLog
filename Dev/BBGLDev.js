@@ -14848,77 +14848,18 @@ ${diamondCSS()}
                     .bbgl-modal-story .lvl-story p { margin: 0 0 .9em; line-height: 1.65; }
                     .bbgl-modal-story .lvl-story i { font-style: italic !important; color: #c9c9c9; }
 
-                    .bbgl-modal-story .lvl-story p:first-child::first-letter {
-                        float: left;
-                        margin: .06em .12em 0 0;
-                        font-family: 'Rye', 'Rockwell', serif;
-                        font-size: 2.9em;
-                        line-height: .95;
-                        color: #b98cff;
-                    }
-
-                    /* The handwritten note: a slip of paper with a strip of tape. */
-                    .bbgl-modal-story .lvl-story .lvl-note {
-                        position: relative;
-                        width: fit-content;
-                        max-width: 90%;
-                        margin: 1.3em auto 1.5em;
-                        padding: .9em 1.8em .7em;
-                        background: linear-gradient(170deg, #f4eedb, #e3dabd);
-                        box-shadow: 0 4px 10px rgba(0, 0, 0, .55);
-                        transform: rotate(-1.8deg);
-                        text-align: center;
-                        color: #2b2420;
-                    }
-
-                    .bbgl-modal-story .lvl-story .lvl-note::before {
-                        content: '';
-                        position: absolute;
-                        top: -.6em;
-                        left: 50%;
-                        width: 4.6em;
-                        height: 1.25em;
-                        transform: translateX(-50%) rotate(2.5deg);
-                        background: rgba(214, 205, 170, .62);
-                        box-shadow: 0 1px 2px rgba(0, 0, 0, .25);
-                    }
-
-                    .bbgl-modal-story .lvl-note-title {
-                        display: block;
-                        font-family: 'Patrick Hand', 'Segoe Print', cursive;
-                        font-size: 1.55em;
-                        line-height: 1.25;
-                    }
-
-                    .bbgl-modal-story .lvl-note-free {
-                        display: block;
-                        font-family: 'Rock Salt', 'Segoe Print', cursive;
-                        font-size: 1.15em;
-                        line-height: 2;
-                        color: #a3141c;
-                    }
-
-                    .bbgl-modal-story .lvl-story .lvl-word {
-                        font-weight: bold;
-                        color: #ff7b72;
-                    }
-
-                    .bbgl-modal-story .lvl-story .lvl-thought {
+                    /* The note and the punch lines: centred text, so the story isn't one solid block. */
+                    .bbgl-modal-story .lvl-story .lvl-note,
+                    .bbgl-modal-story .lvl-story .lvl-beat {
                         margin: 1.2em 0;
                         text-align: center;
-                        font-size: 1.15em;
+                        font-size: 1.12em;
+                        line-height: 1.5;
                     }
 
-                    .bbgl-modal-story .lvl-story .lvl-thought i { color: #fff; }
-
+                    .bbgl-modal-story .lvl-story .lvl-note,
                     .bbgl-modal-story .lvl-story .lvl-black {
-                        margin-top: 1.2em;
-                        padding-top: 1em;
-                        background: linear-gradient(90deg, transparent, rgba(185, 140, 255, .55), transparent) top / 100% 1px no-repeat;
-                        text-align: center;
-                        font-size: 1.15em;
                         font-weight: bold;
-                        letter-spacing: .04em;
                         color: #fff;
                     }
 
@@ -14936,7 +14877,6 @@ ${diamondCSS()}
                     .bbgl-modal-story .lvl-verdict .lvl-bad {
                         font-weight: bold;
                         color: #ff6b6b;
-                        text-shadow: 0 0 8px rgba(255, 80, 80, .35);
                     }
 
                     .bbgl-modal-story .lvl-verdict .lvl-cost {
@@ -14950,7 +14890,6 @@ ${diamondCSS()}
 
                     .bbgl-modal-story .lvl-verdict .lvl-cost .lvl-brick {
                         color: #c9a5ff;
-                        text-shadow: 0 0 8px rgba(185, 140, 255, .45);
                         white-space: nowrap;
                     }
 
@@ -14971,6 +14910,14 @@ ${diamondCSS()}
                         filter: grayscale(1);
                         cursor: default;
                         pointer-events: none;
+                    }
+
+                    @media (max-width: 480px) {
+                        .bbgl-modal-overlay:has(.bbgl-modal-story) { padding: 8px; }
+                        .bbgl-modal-window.bbgl-modal-story { width: 100%; padding: 5px; }
+                        .bbgl-modal-story .lvl-story { margin: 5px 5px 8px; }
+                        .bbgl-modal-story .bbgl-reward-body > .lvl-verdict { margin: 0 5px; padding-bottom: 10px; }
+                        .bbgl-reward-actions { margin: 0 5px 5px; }
                     }
 
                     .bbgl-modal-overlay {
