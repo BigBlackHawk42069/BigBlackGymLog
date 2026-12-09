@@ -1,34 +1,17 @@
-# Allowlist: ignore everything by default, then un-ignore only what belongs on GitHub.
-# Anything new you create stays local unless you add it below.
+# dev branch. Allowlist: ignore everything, then un-ignore only what the playground needs on GitHub.
+# Assets/ (assets branch) and BBGL/ (main) are their own branch checkouts and stay ignored here.
 
 /*
 /Dev/*
 
-# Repo config
 !/.gitignore
 
-# Builds
-!/BBGL.user.js
-!/BBGL.meta.js
-# Bridge copies of BBGL under the pre-rename names, so testers' old installs auto-update. Remove once they've moved.
-!/BigBlackGymLog.js
-!/BigBlackGymLog.meta.js
-!/Dev/BBGLmin.user.js
-!/Dev/BBGLmin.meta.js
-!/Dev/
-!/Dev/BBGLDev.user.js
-!/Dev/BBGLDev.meta.js
-
 # Source
+!/Dev/
 !/Dev/src/
 
-# Docs
-!/UserDocs/
-
-# Images
-!/Assets/
-# Local only: working files, and the full-size masters (only web/ is served). jsDelivr refuses
-# to serve any commit whose tree is over 50 MB, and the masters alone were ~67 MB.
-/Assets/WorkingAssets-temp/
-/Assets/Achievements/*
-!/Assets/Achievements/web/
+# Builds installable from a raw GitHub link
+!/Dev/BBGLDev.user.js
+!/Dev/BBGLDev.meta.js
+!/Dev/BBGLmin.user.js
+!/Dev/BBGLmin.meta.js
