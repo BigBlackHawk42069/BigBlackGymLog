@@ -3529,7 +3529,15 @@
             overlay.querySelector('#bbgl-reward-reject').addEventListener('click', e => {
                 e.currentTarget.disabled = true;
                 const msg = overlay.querySelector('.lvl-verdict') || overlay.querySelector('.bbgl-reward-body');
-                msg.textContent = 'This may be hard to accept, but you have to.';
+                // Only the part above .lvl-cost is swapped, holding its height so the modal doesn't resize.
+                const cost = msg.querySelector('.lvl-cost');
+                const head = document.createElement('span');
+                while (msg.firstChild && msg.firstChild !== cost) head.appendChild(msg.firstChild);
+                msg.insertBefore(head, cost);
+                head.style.display = 'block';
+                const height = head.offsetHeight;
+                head.textContent = 'This may be hard to accept, but you have to.';
+                head.style.cssText = `display:flex; align-items:center; justify-content:center; min-height:${height}px;`;
             });
             return;
         }
