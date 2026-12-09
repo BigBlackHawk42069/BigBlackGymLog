@@ -1,0 +1,114 @@
+{
+ "R1T1-DrCl": {
+  "w": 187,
+  "h": 71,
+  "top": 50,
+  "box": 125,
+  "baseline": 99
+ },
+ "R1T2-PaCl": {
+  "w": 172,
+  "h": 117,
+  "top": 4,
+  "box": 125,
+  "baseline": 99
+ },
+ "R1T3-CrCl": {
+  "w": 182,
+  "h": 114,
+  "top": 4,
+  "box": 125,
+  "baseline": 99
+ },
+ "R2T1-MoCl": {
+  "w": 200,
+  "h": 93,
+  "top": 7,
+  "box": 125,
+  "baseline": 99
+ },
+ "R2T2-SaCl": {
+  "w": 194,
+  "h": 92,
+  "top": 8,
+  "box": 125,
+  "baseline": 99
+ },
+ "R2T3-DrWeCl": {
+  "w": 180,
+  "h": 91,
+  "top": 8,
+  "box": 125,
+  "baseline": 99
+ },
+ "R3T1-HaStCl": {
+  "w": 310,
+  "h": 109,
+  "top": 6,
+  "box": 125,
+  "baseline": 99
+ },
+ "R3T2-FoPuCl": {
+  "w": 309,
+  "h": 111,
+  "top": 3,
+  "box": 125,
+  "baseline": 99
+ },
+ "R3T3-VaSuCl": {
+  "w": 339,
+  "h": 111,
+  "top": 4,
+  "box": 125,
+  "baseline": 99
+ },
+ "R4T1-PiFiCl": {
+  "w": 191,
+  "h": 103,
+  "top": 6,
+  "box": 125,
+  "baseline": 99
+ },
+ "R4T2-ScFiCl": {
+  "w": 217,
+  "h": 103,
+  "top": 6,
+  "box": 125,
+  "baseline": 99
+ },
+ "R4T3-KiFiCl": {
+  "w": 224,
+  "h": 103,
+  "top": 6,
+  "box": 125,
+  "baseline": 99
+ },
+ "R5T1-HaBr": {
+  "w": 201,
+  "h": 94,
+  "top": 5,
+  "box": 125,
+  "baseline": 99
+ },
+ "R5T2-MoBr": {
+  "w": 191,
+  "h": 95,
+  "top": 4,
+  "box": 125,
+  "baseline": 99
+ },
+ "R5T3-CoBr": {
+  "w": 269,
+  "h": 94,
+  "top": 6,
+  "box": 125,
+  "baseline": 99
+ },
+ "R6T3-FuBr": {
+  "w": 232,
+  "h": 96,
+  "top": 4,
+  "box": 125,
+  "baseline": 99
+ }
+}

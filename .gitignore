@@ -1,0 +1,7 @@
+# assets branch: images and UserDocs the script loads at runtime.
+# Local only: working files, and the full-size masters (only Achievements/web/ is served).
+# jsDelivr refuses to serve any commit whose tree is over 50 MB.
+/WorkingAssets-temp/
+/Achievements/*
+!/Achievements/web/
+desktop.ini
