@@ -61,15 +61,15 @@
     const ICONS = {
         LOGO_PATH: `M193.636 22.044 C 182.529 27.985,180.338 45.621,189.593 54.592 C 193.384 58.266,193.325 58.939,188.176 70.810 C 163.707 127.227,143.908 132.713,103.872 94.170 C 97.232 87.778,97.187 87.704,98.234 84.744 C 102.964 71.365,85.668 57.225,74.917 65.683 C 65.274 73.267,71.102 91.707,83.674 93.393 C 86.535 93.777,87.611 94.407,88.243 96.069 C 89.543 99.488,100.349 139.625,104.966 158.182 C 107.267 167.432,109.322 175.494,109.532 176.099 C 109.800 176.869,111.627 176.423,115.639 174.608 C 154.845 156.875,247.090 156.878,286.205 174.613 C 293.432 177.890,291.721 180.896,299.107 151.950 C 311.947 101.626,314.454 93.636,317.401 93.636 C 326.599 93.636,334.579 79.275,330.342 70.347 C 322.578 53.985,297.084 68.675,303.582 85.767 C 305.874 91.794,271.086 117.463,258.740 118.855 C 242.368 120.700,226.759 103.733,212.306 68.380 L 208.113 58.124 211.323 55.097 C 226.571 40.716,211.474 12.503,193.636 22.044 M138.379 65.055 C 132.851 68.927,132.526 85.309,137.973 85.475 C 138.338 85.486,139.582 86.223,140.738 87.112 L 142.839 88.729 139.512 98.673 C 137.682 104.142,135.612 109.726,134.911 111.082 C 133.185 114.418,133.200 114.456,136.789 115.955 C 146.318 119.937,155.721 116.589,165.869 105.601 L 168.556 102.692 162.196 96.119 C 152.170 85.755,152.287 85.936,154.000 83.490 C 160.757 73.843,147.749 58.492,138.379 65.055 M254.135 66.447 C 249.029 70.930,247.780 79.527,251.606 83.864 C 253.281 85.763,253.294 85.744,242.310 97.108 L 235.000 104.671 239.263 108.569 C 247.293 115.913,255.483 117.954,264.959 114.973 C 271.221 113.003,271.405 112.722,269.230 108.440 C 267.406 104.849,262.723 90.706,262.733 88.817 C 262.736 88.218,263.983 87.019,265.504 86.154 C 267.186 85.196,268.997 82.935,270.127 80.379 C 275.243 68.813,263.295 58.404,254.135 66.447 M190.909 167.921 C 145.964 169.201,105.455 180.299,105.455 191.333 C 105.455 199.464,110.615 201.124,121.309 196.434 C 161.535 178.793,239.237 178.622,279.896 196.086 C 290.951 200.834,296.364 199.296,296.364 191.407 C 296.364 181.127,258.823 169.956,219.545 168.547 C 212.545 168.296,204.773 168.009,202.273 167.909 C 199.773 167.809,194.659 167.815,190.909 167.921`,
         get LOGO() {
-            return `<svg id="bbgl-header-icon" xmlns="http://www.w3.org/2000/svg" viewBox="60 20 280 215" width="28" height="28" style="margin-right: 4px;">${ASSETS.GRADIENT}<g transform="scale(1, 1.15)"><path fill="url(#bbgl_silver_grad)" d="${this.LOGO_PATH}"></path></g></svg>`;
+            return `<svg id="bbgl-header-icon" xmlns="http://www.w3.org/2000/svg" viewBox="60 20 280 215" width="28" height="28" style="margin-right: 4px;"><g transform="scale(1, 1.15)"><path fill="url(#bbgl_silver_grad)" d="${this.LOGO_PATH}"></path></g></svg>`;
         },
-        CLIPBOARD: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="100%" height="100%">${ASSETS.GRADIENT}<path fill="url(#bbgl_silver_grad)" d="M17,2.25V18H2V2.25H5.5l-2,2.106V16.5h12V4.356L13.543,2.25H17Zm-2.734,3L11.781,2.573V2.266A2.266,2.266,0,0,0,7.25,2.25v.323L4.777,5.25ZM9.5,1.5a.75.75,0,1,1-.75.75A.75.75,0,0,1,9.5,1.5ZM5.75,12.75h7.5v.75H5.75Zm0-.75h7.5v-.75H5.75Zm0-1.5h7.5V9.75H5.75Zm0-1.5h7.5V8.25H5.75Z"></path></svg>`,
-        MINIMIZE: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" class="bbgl-native-icon" aria-label="Minimize">${ASSETS.GRADIENT}<rect fill="url(#bbgl_silver_grad)" x="0" y="21" width="24" height="3"></rect></svg>`,
-        POPOUT: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="24" height="24" class="bbgl-native-icon">${ASSETS.GRADIENT}<path fill="url(#bbgl_silver_grad)" d="M12,12H6V6h6ZM4.5,6.621V4.5H6.621L4.061,1.939,6,0H0V6L1.939,4.061ZM6.621,13.5H4.5V11.379L1.939,13.94,0,12v6H6L4.061,16.06ZM13.5,11.379V13.5H11.379l2.561,2.56L12,18h6V12l-1.94,1.94L13.5,11.379ZM12,0l1.94,1.939L11.379,4.5H13.5V6.621l2.56-2.561L18,6V0Z"></path></svg>`,
-        COMPRESS: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="24" height="24" class="bbgl-native-icon">${ASSETS.GRADIENT}<g transform="translate(1290 304)"><path fill="url(#bbgl_silver_grad)" d="M-1277-291h6l-1.939,1.939,1.561,1.561-2.121,2.12-1.561-1.561L-1277-285Zm-9.94,4.06-1.561,1.561-2.12-2.12,1.561-1.561L-1291-291h6v6ZM-1284-292v-6h6v6Zm7-7v-6l1.939,1.94,1.561-1.561,2.121,2.121-1.561,1.561L-1271-299Zm-14,0,1.939-1.939-1.561-1.561,2.12-2.121,1.561,1.561L-1285-305v6Z"></path></g></svg>`,
+        CLIPBOARD: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="100%" height="100%"><path fill="url(#bbgl_silver_grad)" d="M17,2.25V18H2V2.25H5.5l-2,2.106V16.5h12V4.356L13.543,2.25H17Zm-2.734,3L11.781,2.573V2.266A2.266,2.266,0,0,0,7.25,2.25v.323L4.777,5.25ZM9.5,1.5a.75.75,0,1,1-.75.75A.75.75,0,0,1,9.5,1.5ZM5.75,12.75h7.5v.75H5.75Zm0-.75h7.5v-.75H5.75Zm0-1.5h7.5V9.75H5.75Zm0-1.5h7.5V8.25H5.75Z"></path></svg>`,
+        MINIMIZE: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" class="bbgl-native-icon" aria-label="Minimize"><rect fill="url(#bbgl_silver_grad)" x="0" y="21" width="24" height="3"></rect></svg>`,
+        POPOUT: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="24" height="24" class="bbgl-native-icon"><path fill="url(#bbgl_silver_grad)" d="M12,12H6V6h6ZM4.5,6.621V4.5H6.621L4.061,1.939,6,0H0V6L1.939,4.061ZM6.621,13.5H4.5V11.379L1.939,13.94,0,12v6H6L4.061,16.06ZM13.5,11.379V13.5H11.379l2.561,2.56L12,18h6V12l-1.94,1.94L13.5,11.379ZM12,0l1.94,1.939L11.379,4.5H13.5V6.621l2.56-2.561L18,6V0Z"></path></svg>`,
+        COMPRESS: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="24" height="24" class="bbgl-native-icon"><g transform="translate(1290 304)"><path fill="url(#bbgl_silver_grad)" d="M-1277-291h6l-1.939,1.939,1.561,1.561-2.121,2.12-1.561-1.561L-1277-285Zm-9.94,4.06-1.561,1.561-2.12-2.12,1.561-1.561L-1291-291h6v6ZM-1284-292v-6h6v6Zm7-7v-6l1.939,1.94,1.561-1.561,2.121,2.121-1.561,1.561L-1271-299Zm-14,0,1.939-1.939-1.561-1.561,2.12-2.121,1.561,1.561L-1285-305v6Z"></path></g></svg>`,
         CHART_ALL: `<svg viewBox="0 -0.5 46 60" fill="none"><line x1="8" y1="40" x2="8" y2="30" stroke="#536e8c" stroke-width="9" stroke-linecap="round"/><line x1="18" y1="40" x2="18" y2="30" stroke="#a64d42" stroke-width="9" stroke-linecap="round"/><line x1="29" y1="40" x2="29" y2="30" stroke="#b88645" stroke-width="9" stroke-linecap="round"/><line x1="39" y1="40" x2="39" y2="30" stroke="#547d51" stroke-width="9" stroke-linecap="round"/><text x="23" y="57" text-anchor="middle" font-family="'Fjalla One', Arial Narrow, sans-serif" font-size="12" fill="#e6e6e6">All-Time</text></svg>`,
-        LEDGER: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="18" height="20" rx="2" fill="none"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>`,
-        GRAPH: `<svg viewBox="1.5 0 22 22"><path d="M3,12 L7,16 L13,6 L18,14 L22,8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        LEDGER: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="none" d="M2 2V22H22"/><path fill="none" d="M2 22L8.5 11.5L13.5 15.5L21 4"/><path fill="none" d="M16.8 5L21 4L21.6 8.4"/></svg>`,
+        STATS: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path fill="none" d="M6.7 12H17.3M6.7 5V19M17.3 5V19M2.4 8.8V15.2M21.6 8.8V15.2"/></svg>`,
         STICKERBOOK: `<svg viewBox="1.5 0.75 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5" fill="none"/><circle cx="12" cy="5.5" r="3.5" fill="none"/><circle cx="18" cy="10" r="3.5" fill="none"/><circle cx="16" cy="17" r="3.5" fill="none"/><circle cx="8" cy="17" r="3.5" fill="none"/><circle cx="6" cy="10" r="3.5" fill="none"/></svg>`,
         LIBRARY: `<svg viewBox="18.7 19.7 474 474" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path fill="none" d="M149.688 85.625c-1.234.005-2.465.033-3.72.063-33.913.806-75.48 10.704-127.25 33.718V362.78c60.77-28.82 106.718-37.067 144.22-33.092 33.502 3.55 59.685 16.66 83.562 31.187v-242.97c-23.217-17.744-50.195-30.04-85.97-32a184.47 184.47 0 0 0-10.843-.28zm211.968 0c-3.7-.016-7.322.088-10.844.28-35.773 1.96-62.75 14.256-85.968 32v242.97c23.876-14.527 50.06-27.637 83.562-31.188 37.502-3.974 83.45 4.272 144.22 33.094V119.407c-51.77-23.014-93.337-32.912-127.25-33.72-1.255-.028-2.486-.056-3.72-.06zm5.72 261.78c-1.038-.002-2.074.017-3.095.033-4.808.075-9.43.37-13.905.843-33.932 3.597-59.603 17.976-85.53 34.44v.28c-6.554-1.99-13.02-2.37-19.408-.97-25.566-16.177-51.003-30.202-84.468-33.75-5.595-.592-11.44-.883-17.564-.842-32.04.213-71.833 9.778-124.687 35.937v42.53c60.77-28.823 106.714-37.067 144.218-33.092 18.545 1.965 34.837 6.845 49.75 13.28-4.682 6.064-9.308 13.268-13.875 21.688h117.156c-5.93-8.22-11.798-15.414-17.626-21.56 14.996-6.503 31.39-11.43 50.062-13.408 37.503-3.974 83.448 4.27 144.22 33.094v-42.53c-53.16-26.31-93.115-35.863-125.25-35.97z"/></svg>`,
         ACHIEVEMENTS: `<svg viewBox="1 1 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" fill="none"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" fill="none"></path><path d="M4 22h16" fill="none"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" fill="none"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" fill="none"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="none"></path></svg>`,
@@ -2606,7 +2606,7 @@
                     /* Shared look for every toolbar control. Position deliberately isn't here any
                        more - see the two rules above. */
                     #bbgl-ledger-toggle,
-                    #bbgl-graph-toggle,
+                    #bbgl-stats-toggle,
                     #bbgl-achievements-toggle,
                     #bbgl-library-toggle,
                     #bbgl-sticker-toggle,
@@ -2621,7 +2621,7 @@
                     }
 
                     #bbgl-ledger-toggle:hover,
-                    #bbgl-graph-toggle:hover,
+                    #bbgl-stats-toggle:hover,
                     #bbgl-achievements-toggle:hover,
                     #bbgl-library-toggle:hover,
                     #bbgl-sticker-toggle:hover,
@@ -2630,7 +2630,7 @@
                     }
 
                     #bbgl-ledger-toggle,
-                    #bbgl-graph-toggle,
+                    #bbgl-stats-toggle,
                     #bbgl-achievements-toggle,
                     #bbgl-library-toggle,
                     #bbgl-sticker-toggle,
@@ -2647,7 +2647,7 @@
                     }
 
                     #bbgl-ledger-toggle svg,
-                    #bbgl-graph-toggle svg,
+                    #bbgl-stats-toggle svg,
                     #bbgl-achievements-toggle svg,
                     #bbgl-library-toggle svg,
                     #bbgl-sticker-toggle svg,
@@ -2664,14 +2664,14 @@
 
                     /* The cropped viewBoxes end exactly at the strokes' outer edge, so let the edge
                        pixels paint past it instead of being clipped. */
-                    :is(#bbgl-ledger-toggle, #bbgl-graph-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle) svg {
+                    :is(#bbgl-ledger-toggle, #bbgl-stats-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle) svg {
                         overflow: visible;
                     }
 
                     #bbgl-ledger-toggle,
                     #bbgl-ledger-toggle svg,
-                    #bbgl-graph-toggle,
-                    #bbgl-graph-toggle svg,
+                    #bbgl-stats-toggle,
+                    #bbgl-stats-toggle svg,
                     #bbgl-achievements-toggle,
                     #bbgl-achievements-toggle svg,
                     #bbgl-library-toggle,
@@ -2688,12 +2688,13 @@
                         height: 13.5px;
                     }
 
-                    .viewing-graph #bbgl-graph-toggle,
+                    .viewing-ledger-stats #bbgl-stats-toggle,
                     .viewing-achievements #bbgl-achievements-toggle,
                     .viewing-library #bbgl-library-toggle,
                     .viewing-stickers #bbgl-sticker-toggle,
                     [data-nav-target="ledger"] #bbgl-ledger-toggle,
-                    [data-nav-target="graph"] #bbgl-graph-toggle,
+                    [data-nav-target="stats"] #bbgl-stats-toggle,
+                    [data-nav-target="graph"] #bbgl-ledger-toggle,
                     [data-nav-target="achievements"] #bbgl-achievements-toggle,
                     [data-nav-target="stickers"] #bbgl-sticker-toggle {
                         color: #fff !important;
@@ -2703,7 +2704,7 @@
 
                     /* data-nav-target is set while the top panel resizes out of the Library, before the
                        destination view's class is applied; the icon it names stays lit instead. */
-                    #bbgl-top-panel:not(.viewing-graph):not(.viewing-stickers):not(.viewing-achievements):not(.viewing-library):not([data-nav-target]) #bbgl-ledger-toggle {
+                    #bbgl-top-panel:not(.viewing-ledger-stats):not(.viewing-stickers):not(.viewing-achievements):not(.viewing-library):not([data-nav-target]) #bbgl-ledger-toggle {
                         color: #fff !important;
                         filter: drop-shadow(0 0 5px rgba(255, 255, 255, .7));
                         transform: scale(1.15);
@@ -2727,7 +2728,7 @@
                     }
 
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-toggle,
-                    #bbgl-panel.bbgl-mode-page #bbgl-graph-toggle,
+                    #bbgl-panel.bbgl-mode-page #bbgl-stats-toggle,
                     #bbgl-panel.bbgl-mode-page #bbgl-achievements-toggle,
                     #bbgl-panel.bbgl-mode-page #bbgl-library-toggle,
                     #bbgl-panel.bbgl-mode-page #bbgl-sticker-toggle {
@@ -2745,13 +2746,13 @@
                     }
 
                     .bbgl-expanded #bbgl-ledger-toggle svg,
-                    .bbgl-expanded #bbgl-graph-toggle svg,
+                    .bbgl-expanded #bbgl-stats-toggle svg,
                     .bbgl-expanded #bbgl-achievements-toggle svg,
                     .bbgl-expanded #bbgl-library-toggle svg,
                     .bbgl-expanded #bbgl-sticker-toggle svg,
                     .bbgl-expanded #bbgl-copy-btn svg,
                     .bbgl-mode-page #bbgl-ledger-toggle svg,
-                    .bbgl-mode-page #bbgl-graph-toggle svg,
+                    .bbgl-mode-page #bbgl-stats-toggle svg,
                     .bbgl-mode-page #bbgl-achievements-toggle svg,
                     .bbgl-mode-page #bbgl-library-toggle svg,
                     .bbgl-mode-page #bbgl-sticker-toggle svg,
@@ -2907,8 +2908,8 @@
                         display: none !important;
                     }
 
-                    /* The Ledger: page 0 (#bbgl-ledger-view), stat pages 1-5 (#bbgl-ledger-stats) and the
-                       rail. Grouping only: its children lay out as #bbgl-top-panel's own. */
+                    /* The Ledger's page 0 (#bbgl-ledger-view), the Stats view's pages (#bbgl-ledger-stats)
+                       and the rail they share. Grouping only: its children lay out as #bbgl-top-panel's own. */
                     #bbgl-ledger {
                         display: contents;
                     }
@@ -2998,7 +2999,7 @@
                         padding-right: 8px;
                     }
 
-                    /* The Ledger's stat pages share the main page's left and right edges. */
+                    /* The stat pages share the Ledger page's left and right edges. */
                     .viewing-ledger-stats #bbgl-ledger-stats {
                         padding-left: var(--bbgl-rail-w);
                         padding-right: var(--bbgl-rail-right);
@@ -3984,8 +3985,9 @@
                         opacity: .7;
                     }
 
+                    /* Left padding clears the Ledger rail's dots (the graph is the Ledger's second page). */
                     .viewing-graph #bbgl-graph-container {
-                        padding: calc(var(--bbgl-toolbar-h) - var(--bbgl-top-pt) + 4px) calc(var(--bbgl-toolbar-pad) + 2px) 12px var(--bbgl-toolbar-pad);
+                        padding: calc(var(--bbgl-toolbar-h) - var(--bbgl-top-pt) + 4px) calc(var(--bbgl-toolbar-pad) + 2px) 12px calc(var(--bbgl-rail-inset) + 1.05 * var(--bbgl-rail-dot) + 4px);
                         z-index: 40;
                         transform-origin: center;
                         touch-action: none;
@@ -9317,7 +9319,7 @@
                             height: 15.5px !important;
                         }
 
-                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-graph-toggle,
+                        #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-stats-toggle,
                         #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-library-toggle,
                         #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) #bbgl-sticker-toggle {
                             width: 16px !important;
@@ -9391,8 +9393,8 @@
                         height: 15.5px;
                     }
 
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) :is(#bbgl-ledger-toggle, #bbgl-graph-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle),
-                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) :is(#bbgl-ledger-toggle, #bbgl-graph-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle) svg {
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) :is(#bbgl-ledger-toggle, #bbgl-stats-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle),
+                    #bbgl-panel.bbgl-expanded:not(.bbgl-mode-page) :is(#bbgl-ledger-toggle, #bbgl-stats-toggle, #bbgl-achievements-toggle, #bbgl-library-toggle, #bbgl-sticker-toggle) svg {
                         width: var(--bbgl-view-icon) !important;
                         height: var(--bbgl-view-icon) !important;
                     }
@@ -9863,8 +9865,8 @@
                     }
 
                     /* The Ledger's page rail: arrows and dots stacked down the left edge, centred on
-                       the band between the toolbar and the footer row. Shown on every Ledger page,
-                       hidden on the other views. The same controls as the Library's bar
+                       the band between the toolbar and the footer row. Shown on the Ledger (both
+                       pages, the graph included) and the Stats view, hidden on the other views. The same controls as the Library's bar
                        (#bbgl-lib-pagination-bar), turned vertical: the arrows' padding swaps axes, so
                        -nav-px runs along the rail. Expanded at full width uses the Library bar's own
                        sizes, which span the ledger columns from the top of the stat label to the
@@ -9890,7 +9892,7 @@
                         box-sizing: border-box;
                     }
 
-                    #bbgl-top-panel:not(.viewing-graph):not(.viewing-stickers):not(.viewing-achievements):not(.viewing-library):not([data-nav-target]) #bbgl-ledger-rail {
+                    #bbgl-top-panel:not(.viewing-stickers):not(.viewing-achievements):not(.viewing-library):not([data-nav-target]) #bbgl-ledger-rail {
                         display: flex;
                     }
 
@@ -13402,6 +13404,16 @@ ${TITLE_PLAQUE_CSS}
         style.id = 'bbgl-styles';
         style.textContent = CSS_STYLES;
         root.appendChild(style);
+        // One shared copy of the icon gradient. Per-icon copies duplicated the id, and url(#id)
+        // resolves to the first copy in the document; inside a hidden element that paints nothing.
+        if (!document.getElementById('bbgl-svg-defs')) {
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            defs.id = 'bbgl-svg-defs';
+            defs.setAttribute('aria-hidden', 'true');
+            defs.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden');
+            defs.innerHTML = ASSETS.GRADIENT;
+            (document.body || document.documentElement).appendChild(defs);
+        }
     }
 
     function cacheDOM(root) {

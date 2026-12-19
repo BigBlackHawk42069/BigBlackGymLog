@@ -656,6 +656,7 @@
         const _hasData = _historyCache && (_historyCache.history.length > 0 || (_historyCache.meta && _historyCache.meta.logStartDate));
         if (viewState.subView === 'settings') switchView('settings', true);
         else if (viewState.subView === 'welcome' || (!runtime.demoMode && !_hasData && !localStorage.getItem('bbgl_initialized'))) switchView('welcome', true);
+        else if (viewState.subView === 'stats') switchView('stats', true, true);
         else if (viewState.subView === 'graph') {
             switchView('graph', true);
             setTimeout(() => window.requestAnimationFrame(() => GraphController.draw()), 350);
@@ -679,8 +680,9 @@
     // Top-panel views, each shown by a `viewing-<name>` class on #bbgl-top-panel (the ledger is the
     // absence of all of them). Listed in the order they're checked when reading the current view.
     const TOP_PANEL_VIEWS = ['graph', 'stickers', 'achievements', 'library'];
-    // viewing-ledger-stats isn't a view of its own: it marks the Ledger while one of its stat pages
-    // (1-5) is up, cleared with the view classes on every switch.
+    // viewing-ledger-stats is the Stats view (the stat pages). It isn't listed above because it shares
+    // the Ledger's layout and rail, so topPanelView() reads it as no view, like the Ledger; use
+    // currentTopView() for the name. Cleared with the view classes on every switch.
     const TOP_PANEL_VIEW_CLASSES = TOP_PANEL_VIEWS.map(v => 'viewing-' + v).concat('viewing-ledger-stats');
 
     // Views that grow #bbgl-top-panel over the calendar (resizeLibraryPanel()).
@@ -692,6 +694,10 @@
 
     function topPanelView(tp) {
         return TOP_PANEL_VIEWS.find(v => tp.classList.contains('viewing-' + v)) || null;
+    }
+
+    function currentTopView(tp) {
+        return topPanelView(tp) || (tp.classList.contains('viewing-ledger-stats') ? 'stats' : 'ledger');
     }
 
     // calendarFresh: the caller rendered the calendar immediately before this call (restoreInternalState()
@@ -709,7 +715,7 @@
         let cm = 'ledger';
         if (wv && wv.classList.contains('active-view')) cm = 'welcome';
         else if (sp.classList.contains('active-view')) cm = 'settings';
-        else cm = topPanelView(tp) || 'ledger';
+        else cm = currentTopView(tp);
         if (cm === tgt && !inst) return;
         if (cm === 'achievements' && tgt !== 'achievements') resetTitlesPageAnimationClock();
         if (cm === 'stickers' && tgt !== 'stickers' && !inst) {
@@ -730,7 +736,8 @@
                 if (m === 'stickers') return dom.stickerContainer;
                 if (m === 'achievements') return dom.titlesContainer;
                 if (m === 'library') return dom.libraryContainer;
-                return ledgerPage() > 0 ? dom.ledgerStats : dom.ledgerView;
+                if (m === 'stats') return dom.ledgerStats;
+                return dom.ledgerView;
             },
             cel = gel(cm),
             nel = gel(tgt);
@@ -906,6 +913,7 @@
                 GraphController.autoSelectStats();
                 GraphController.restoreUi();
                 GraphController.draw();
+                updateLedgerRail();
                 requestAnimationFrame(() => requestAnimationFrame(() => {
                     if (dom.topPanel && dom.topPanel.classList.contains('viewing-graph')) GraphController.draw();
                 }));
@@ -931,9 +939,9 @@
                 if (!fullCm) resizeLibraryPanel(true, false);
                 tp.classList.add('viewing-library');
                 renderLibrary();
-            } else if (tgt === 'ledger') {
+            } else if (tgt === 'ledger' || tgt === 'stats') {
                 // On a stat page, renderPanelContent() draws it too (it follows viewing-ledger-stats).
-                const stats = ledgerPage() > 0;
+                const stats = tgt === 'stats';
                 if (stats) tp.classList.add('viewing-ledger-stats');
                 if (!calendarFresh) renderPanelContent();
                 else if (stats) renderAchievements();
@@ -1073,7 +1081,7 @@
         exitDemo(null);
         viewState.isOpen = false;
         viewState.subView = 'ledger';
-        viewState.ledgerPage = 0;
+        viewState.statsPage = 0;
         viewState.activeViewLabel = null;
         viewState.achEnhPeriodMode = false;
         viewState.graphStats = undefined;
@@ -1131,22 +1139,40 @@
         }
     }
 
+    // Already on the Ledger's graph page, the icon goes back to its first page.
     function toggleLedgerView() {
-        // Already on the Ledger, the icon goes back to its first page.
-        if (dom.topPanel && !topPanelView(dom.topPanel) && !dom.settingsView.classList.contains('active-view') &&
-            !(dom.welcomeView && dom.welcomeView.classList.contains('active-view'))) gotoLedgerPage(0);
-        else switchView('ledger');
+        switchView('ledger');
         saveViewState();
     }
 
-    // The Ledger's rail (arrows + dots) and its vertical paging: a vertical swipe over the Ledger's
-    // content steps one page, and is always the Ledger's (no pass-through at the first or last page;
-    // that exists for horizontal swipes only, for Torn's sidebar). Anywhere else the gesture is left alone.
+    // Already on the Stats view, the icon goes back to its first page.
+    function toggleStatsView() {
+        if (dom.topPanel && currentTopView(dom.topPanel) === 'stats' && !dom.settingsView.classList.contains('active-view') &&
+            !(dom.welcomeView && dom.welcomeView.classList.contains('active-view'))) gotoLedgerPage(0);
+        else switchView('stats');
+        saveViewState();
+    }
+
+    // The rail's sections: the Ledger (page 0 and the graph) and the Stats view.
+    function onRailSection(tp) {
+        const v = topPanelView(tp);
+        return !v || v === 'graph';
+    }
+
+    // The rail (arrows + dots) and its vertical paging, on the Ledger and the Stats view: a vertical
+    // swipe or wheel over the content steps one page, and is always the rail's (no pass-through at the first
+    // or last page; that exists for horizontal swipes only, for Torn's sidebar). A swipe that ends
+    // while a hold-to-scrub is running (the graph's, or the tooltip scrub) doesn't page. Anywhere
+    // else the gesture is left alone. One page per wheel gesture: the gesture ends after
+    // WHEEL_IDLE_MS without wheel events.
     function bindLedgerPaging(root) {
         const tp = root.querySelector('#bbgl-top-panel'),
             rail = root.querySelector('#bbgl-ledger-rail');
         if (!tp || !rail) return;
-        const step = (dir) => gotoLedgerPage(ledgerPage() + dir);
+        // The pointer can be on a graph point or stat row as its page leaves, so its tooltip goes too.
+        const step = (dir) => {
+            if (gotoLedgerPage(railState().cur + dir)) TooltipController.hide();
+        };
         const prev = rail.querySelector('.bbgl-ach-prev'),
             next = rail.querySelector('.bbgl-ach-next');
         if (prev) prev.onclick = (e) => {
@@ -1160,7 +1186,29 @@
         updateLedgerRail();
         // The whole top panel below the toolbar, not just the page elements: a CRT blink squashes
         // the page mid-change, and a quick second swipe lands on the panel behind it.
-        const inLedger = (t) => !topPanelView(tp) && !!(t && t.closest && t.closest('#bbgl-top-panel') && !t.closest('#bbgl-toolbar'));
+        const inLedger = (t) => onRailSection(tp) && !!(t && t.closest && t.closest('#bbgl-top-panel') && !t.closest('#bbgl-toolbar'));
+        const WHEEL_IDLE_MS = 200,
+            WHEEL_STEP = 30;
+        let wheelHeld = false,
+            wheelAcc = 0,
+            wheelTimer = null;
+        tp.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || !inLedger(e.target) || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+            const dir = e.deltaY > 0 ? 1 : -1;
+            e.preventDefault();
+            clearTimeout(wheelTimer);
+            wheelTimer = setTimeout(() => {
+                wheelHeld = false;
+                wheelAcc = 0;
+            }, WHEEL_IDLE_MS);
+            if (wheelHeld) return;
+            wheelAcc += e.deltaMode ? dir * WHEEL_STEP : e.deltaY;
+            if (Math.abs(wheelAcc) < WHEEL_STEP) return;
+            wheelHeld = true;
+            step(dir);
+        }, {
+            passive: false
+        });
         // Decided on the first few px of travel: vertical takes the gesture (preventDefault stops
         // the page scrolling under it); anything else is left to the browser.
         let tx = 0,
@@ -1189,7 +1237,7 @@
         tp.addEventListener('touchend', (e) => {
             const mode = tMode;
             tMode = 'off';
-            if (mode !== 'page' || window._bbglScrubbing) return;
+            if (mode !== 'page' || window._bbglScrubbing || graphState.touchHeld) return;
             const dy = e.changedTouches[0].clientY - ty;
             if (Math.abs(dy) > 30) step(dy < 0 ? 1 : -1);
         }, {
@@ -1197,25 +1245,26 @@
         });
     }
 
-    // Steps the Ledger to page p with the same CRT blink as a view switch. Page 0 is
-    // #bbgl-ledger-view, 1-5 are stat pages in #bbgl-ledger-stats, so the blink can
-    // cross from one element to the other. Returns whether a page change is happening.
+    // Steps the rail's section to page p with the same CRT blink as a view switch. On the Ledger,
+    // page 1 is the graph view, so stepping there is a view switch. The Stats view's pages all draw
+    // into #bbgl-ledger-stats. Returns whether a page change is happening.
     function gotoLedgerPage(p) {
         const tp = dom.topPanel;
-        if (!tp || topPanelView(tp)) return false;
-        const target = Math.max(0, Math.min(LEDGER_PAGE_COUNT - 1, p)),
-            cur = ledgerPage();
+        if (!tp || !onRailSection(tp)) return false;
+        const { count, cur } = railState(),
+            target = Math.max(0, Math.min(count - 1, p));
         if (target === cur || runtime._achAnimating || runtime.isViewAnimating) return false;
-        const elFor = (n) => n > 0 ? dom.ledgerStats : dom.ledgerView,
-            curEl = elFor(cur),
-            nextEl = elFor(target);
+        if (!tp.classList.contains('viewing-ledger-stats')) {
+            switchView(target === 1 ? 'graph' : 'ledger');
+            return true;
+        }
+        const el = dom.ledgerStats;
         const apply = () => {
-            viewState.ledgerPage = target;
+            viewState.statsPage = target;
             saveViewState();
             // A view switch that landed mid-blink owns the panel now; the page is just saved.
-            if (topPanelView(tp)) return;
-            tp.classList.toggle('viewing-ledger-stats', target > 0);
-            if (target > 0) renderAchievements();
+            if (!tp.classList.contains('viewing-ledger-stats')) return;
+            renderAchievements();
             updateLedgerRail();
             scheduleLedgerFit();
         };
@@ -1224,22 +1273,17 @@
             return true;
         }
         runtime._achAnimating = true;
-        curEl.classList.add('bbgl-crt-out');
+        el.classList.add('bbgl-crt-out');
         setTimeout(() => {
-            curEl.classList.remove('bbgl-crt-out');
+            el.classList.remove('bbgl-crt-out');
             apply();
-            nextEl.classList.add('bbgl-crt-in');
+            el.classList.add('bbgl-crt-in');
             setTimeout(() => {
-                nextEl.classList.remove('bbgl-crt-in');
+                el.classList.remove('bbgl-crt-in');
                 runtime._achAnimating = false;
             }, 300);
         }, 280);
         return true;
-    }
-
-    function toggleGraphView() {
-        switchView('graph');
-        saveViewState();
     }
 
     function toggleStickerView() {
@@ -1320,7 +1364,7 @@
             }
         } else {
             if (vp && vp.classList.contains('active')) runtime.returnView = 'viewer';
-            else runtime.returnView = topPanelView(tp) || 'ledger';
+            else runtime.returnView = currentTopView(tp);
             switchView('settings');
             viewState.subView = 'settings';
         }
@@ -1728,8 +1772,8 @@
                 navigator.clipboard.writeText(txt).then(() => flashCopied(col));
             });
         }
-        const gt = get('bbgl-graph-toggle');
-        if (gt) gt.onclick = toggleGraphView;
+        const stt = get('bbgl-stats-toggle');
+        if (stt) stt.onclick = toggleStatsView;
         const act = get('bbgl-achievements-toggle');
         if (act) act.onclick = toggleAchievementsView;
         const lib = get('bbgl-library-toggle');
@@ -2385,7 +2429,7 @@
             _scrubMode = false,
             _scrubMoveBound = null,
             _toolbarTipTimer = null;
-        const _TOOLBAR_TOGGLE_IDS = new Set(['bbgl-ledger-toggle', 'bbgl-graph-toggle', 'bbgl-achievements-toggle', 'bbgl-library-toggle', 'bbgl-sticker-toggle']);
+        const _TOOLBAR_TOGGLE_IDS = new Set(['bbgl-ledger-toggle', 'bbgl-stats-toggle', 'bbgl-achievements-toggle', 'bbgl-library-toggle', 'bbgl-sticker-toggle']);
         // Anything that acts on tap keeps its plain-text tooltip for tap-and-hold only (the 400ms
         // timer in touchstart); a tap tooltip would just pop up over whatever the tap did.
         const _isTapAction = (target, tipEl) => !!target.closest('button, a[href], input, select, textarea, [role="button"]') ||

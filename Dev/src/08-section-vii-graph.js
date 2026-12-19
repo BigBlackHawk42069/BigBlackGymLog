@@ -1446,6 +1446,7 @@
                 // #bbgl-graph-container, so every redraw stacked another live mouseleave listener
                 // on it, each doing its own DOM sweep. Detach what was actually attached.
                 c.removeEventListener('mouseleave', graphState.handlers.leave);
+                if (graphState.handlers.cancelHold) graphState.handlers.cancelHold();
             }
             // A frame queued against the previous draw's point cache would highlight nodes that
             // are no longer in the tree.
@@ -1519,15 +1520,35 @@
                 }
                 TooltipController.hide();
             };
-            const os = (e) => {
-                if (e.type === 'touchstart') e.preventDefault();
-                const p = gp(e),
+            const grab = (cx, cy) => {
+                const p = gpFromClient(cx, cy),
                     cl = f(p.x, p.y);
                 if (cl.g && cl.d < 15) {
                     graphState.isDragging = true;
                     graphState.lockedStat = cl.g.getAttribute('data-stat');
                     uh(cl.g);
                 }
+            };
+            // Touch scrubs only after a 400ms hold (graphState.touchHeld), so a quick swipe stays
+            // free to page the Ledger rail (bindLedgerPaging). A tap still shows the nearest point.
+            let holdTimer = null,
+                holdX = 0,
+                holdY = 0;
+            const os = (e) => {
+                if (e.type !== 'touchstart') {
+                    const [cx, cy] = clientXY(e);
+                    grab(cx, cy);
+                    return;
+                }
+                e.preventDefault();
+                clearTimeout(holdTimer);
+                graphState.touchHeld = false;
+                [holdX, holdY] = clientXY(e);
+                holdTimer = setTimeout(() => {
+                    holdTimer = null;
+                    graphState.touchHeld = true;
+                    grab(holdX, holdY);
+                }, 400);
             };
             // Coalesced to one hit-test per frame. The global tooltip mousemove handler
             // (10-section-ix-init.js) has always been rAF-throttled; this one wasn't, so a
@@ -1550,14 +1571,30 @@
                 }
             };
             const om = (e) => {
-                if (e.type === 'touchmove') e.preventDefault();
                 const [cx, cy] = clientXY(e);
+                if (e.type === 'touchmove') {
+                    e.preventDefault();
+                    if (!graphState.touchHeld) {
+                        if (holdTimer && Math.hypot(cx - holdX, cy - holdY) > 10) {
+                            clearTimeout(holdTimer);
+                            holdTimer = null;
+                        }
+                        return;
+                    }
+                }
                 scrubX = cx;
                 scrubY = cy;
                 if (graphState.scrubRaf) return;
                 graphState.scrubRaf = requestAnimationFrame(omFrame);
             };
             const oe = () => {
+                // A touch that ended before the hold, without moving, is a tap.
+                if (holdTimer) {
+                    clearTimeout(holdTimer);
+                    holdTimer = null;
+                    grab(holdX, holdY);
+                }
+                graphState.touchHeld = false;
                 graphState.isDragging = false;
                 graphState.lockedStat = null;
             };
@@ -1565,7 +1602,11 @@
                 start: os,
                 scrub: om,
                 end: oe,
-                leave: ch
+                leave: ch,
+                cancelHold: () => {
+                    clearTimeout(holdTimer);
+                    holdTimer = null;
+                }
             };
             c.addEventListener('mousedown', os);
             c.addEventListener('mousemove', om);

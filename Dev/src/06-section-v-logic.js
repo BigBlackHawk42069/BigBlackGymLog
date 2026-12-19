@@ -2025,28 +2025,37 @@ function renderAchievementsBody() {
             Perf.wrap('computeAchievements', () => computeAchievements(s));
     }
     if (!runtime._achCache) return;
-    // The Achievements view shows the Titles page (buildAchievementsPage(0)); the Ledger's stat
+    // The Achievements view shows the Titles page (buildAchievementsPage(0)); the Stats view's
     // pages are 1-5.
-    runtime._achPage = dom.topPanel && dom.topPanel.classList.contains('viewing-ledger-stats') ? ledgerPage() : 0;
+    runtime._achPage = dom.topPanel && dom.topPanel.classList.contains('viewing-ledger-stats') ? statsPage() + 1 : 0;
     achRefreshPageDom();
 }
 
-// The Ledger's pages: 0 is the ledger columns (#bbgl-ledger-view), 1-5 are the stat pages drawn
-// into #bbgl-ledger-stats. A saved value out of range falls back to the ledger.
-const LEDGER_PAGE_COUNT = 6;
+// One rail (#bbgl-ledger-rail) serves two sections. The Ledger has two pages: the ledger columns
+// (#bbgl-ledger-view) and the graph (the 'graph' view). The Stats view (viewing-ledger-stats) has
+// the five stat pages, drawn into #bbgl-ledger-stats as buildAchievementsPage(1-5). A saved stat
+// page out of range falls back to the first.
+const STATS_PAGE_COUNT = 5;
 
-function ledgerPage() {
-    const p = Number(viewState.ledgerPage);
-    return Number.isInteger(p) && p >= 0 && p < LEDGER_PAGE_COUNT ? p : 0;
+function statsPage() {
+    const p = Number(viewState.statsPage);
+    return Number.isInteger(p) && p >= 0 && p < STATS_PAGE_COUNT ? p : 0;
+}
+
+// { count, cur } for whichever section the rail is showing.
+function railState() {
+    const tp = dom.topPanel;
+    if (tp && tp.classList.contains('viewing-ledger-stats')) return { count: STATS_PAGE_COUNT, cur: statsPage() };
+    return { count: 2, cur: tp && tp.classList.contains('viewing-graph') ? 1 : 0 };
 }
 
 function updateLedgerRail() {
     const ind = document.getElementById('bbgl-ledger-rail-dots');
     if (!ind) return;
-    const cur = ledgerPage();
-    if (ind.childElementCount !== LEDGER_PAGE_COUNT) {
+    const { count, cur } = railState();
+    if (ind.childElementCount !== count) {
         ind.innerHTML = '';
-        for (let i = 0; i < LEDGER_PAGE_COUNT; i++) {
+        for (let i = 0; i < count; i++) {
             const d = document.createElement('div');
             d.className = 'pg-dot';
             d.onclick = (e) => {
@@ -4206,7 +4215,7 @@ async function factoryReset() {
     runtime.stickerSlots = [];
     runtime.currentStats = null;
     runtime._achPage = 0;
-    viewState.ledgerPage = 0;
+    viewState.statsPage = 0;
     const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true };
     ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
     saveConfig();

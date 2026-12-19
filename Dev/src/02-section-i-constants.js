@@ -447,6 +447,7 @@
         activeStats: ['str', 'spd'],
         mode: 'values',
         isDragging: false,
+        touchHeld: false,
         lockedStat: null,
         scrubRaf: null,
         handlers: {
@@ -468,7 +469,7 @@
         calMonth: null,
         activeViewLabel: null,
         currentStickerPage: 0,
-        ledgerPage: 0,
+        statsPage: 0,
         achEnhPeriodMode: false
     };
     let calendarState = {
