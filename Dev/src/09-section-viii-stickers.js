@@ -43,22 +43,19 @@
         renderStickers();
     }
 
-    // One dot builder for every page, sponsor included. The sponsor dot always carries
+    // The sponsor dot always carries
     // pg-dot-sponsor (its gold treatment is pure CSS off that class, so it reads as gold from every
     // page, not just its own) and picks up 'active' by the same rule as the numbered dots.
     function renderStickerDots() {
         const dc = dom.stickerPagination;
         if (!dc) return;
-        dc.innerHTML = '';
-        const cur = runtime.currentStickerPage;
-        for (let i = STICKER_SPONSOR_PAGE; i < stickerPageCount(); i++) {
-            const d = document.createElement('div');
-            d.className = 'pg-dot' +
-                (i === STICKER_SPONSOR_PAGE ? ' pg-dot-sponsor' : '') +
-                (i === cur ? ' active' : '');
-            d.onclick = () => gotoStickerPage(i);
-            dc.appendChild(d);
-        }
+        renderPageDots(dc, {
+            first: STICKER_SPONSOR_PAGE,
+            count: stickerPageCount() - STICKER_SPONSOR_PAGE,
+            cur: runtime.currentStickerPage,
+            go: gotoStickerPage,
+            cls: i => i === STICKER_SPONSOR_PAGE ? ' pg-dot-sponsor' : ''
+        });
     }
 
     function renderStickers() {
@@ -141,40 +138,6 @@
         }
         Perf.end('renderStickers');
     }
-
-    function animateViewer(ts) {
-        if (document.hidden || runtime.currentOpenedItemId === null || viewState.subView !== 'stickers' && viewState.subView !== 'viewer' && runtime.currentOpenedItemId === null) {
-            if (runtime.viewerLoopId) cancelAnimationFrame(runtime.viewerLoopId);
-            runtime.viewerLoopId = null;
-            return;
-        }
-        if (!runtime.lastFrameTime) runtime.lastFrameTime = ts;
-        const el = ts - runtime.lastFrameTime;
-        if (el > 17) {
-            runtime.lastFrameTime = ts - (el % 17);
-            const ped = dom.viPedestal,
-                obj = dom.viObj;
-            if (ped && obj) {
-                runtime.viewerRotation += runtime.viewerSpeed;
-                ped.style.transform = `rotateY(${runtime.viewerRotation}deg) translateZ(0)`;
-                if (obj.classList.contains('is-image')) {
-                    const rad = (runtime.viewerRotation * Math.PI) / 180,
-                        br = (0.7 + (Math.sin(rad) * 0.3)).toFixed(2),
-                        isF = Math.cos(rad) > -0.2 ? 1 : 0;
-                    obj.style.setProperty('--sheen-pos', (runtime.viewerRotation * 2.5) + '% 0%');
-                    obj.style.setProperty('--back-brightness', br);
-                    obj.style.setProperty('--sheen-opacity', isF);
-                }
-            }
-        }
-        runtime.viewerLoopId = requestAnimationFrame(animateViewer);
-    }
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && runtime.currentOpenedItemId !== null) {
-            if (runtime.viewerLoopId) cancelAnimationFrame(runtime.viewerLoopId);
-            animateViewer();
-        }
-    });
 
     /**
      *  Brand-mark placement
@@ -270,43 +233,112 @@
         });
     }
 
-    // Projects runtime.brandAnchor from image space into element space. .layer-back's
-    // mask is contain-fitted and centred, so the sprite occupies a letterboxed rect
-    // inside the element - this reproduces that fit and expresses the result as the
-    // percentages the .lb-brand rule consumes through --lb-x / --lb-y.
-    function applyBrandAnchor() {
-        const lb = dom.itemViewer && dom.itemViewer.querySelector('.layer-back');
-        if (!lb) return;
-        const a = runtime.brandAnchor;
-        if (!a) {
-            lb.style.removeProperty('--lb-x');
-            lb.style.removeProperty('--lb-y');
-            return;
-        }
-        const W = lb.clientWidth, H = lb.clientHeight;
-        if (!W || !H) return;
-        let fw, fh;
-        if (W / H > a.ar) { fh = H; fw = H * a.ar; }
-        else { fw = W; fh = W / a.ar; }
-        const ox = (W - fw) / 2, oy = (H - fh) / 2;
-        lb.style.setProperty('--lb-x', (((ox + a.x * fw) / W) * 100).toFixed(3) + '%');
-        lb.style.setProperty('--lb-y', (((oy + a.y * fh) / H) * 100).toFixed(3) + '%');
+    const VIEWER_WINDOW_HTML = `<div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal"><div class="viewer-obj"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div>`;
+
+    // Turns a sticker inside root, which holds VIEWER_WINDOW_HTML. Each spinner keeps its own state, so
+    // the Sticker Book and the Feature Guide can both run one. Holding the stage spins it faster. It
+    // stops itself when root leaves the page.
+    function createStickerSpinner(root) {
+        const stage = root.querySelector('.viewer-stage'),
+            ped = root.querySelector('.viewer-pedestal'),
+            obj = root.querySelector('.viewer-obj'),
+            front = root.querySelector('.layer-front'),
+            back = root.querySelector('.layer-back');
+        let rotation = 0,
+            speed = 0.3,
+            lastFrame = 0,
+            loopId = null,
+            url = null,
+            anchor = null;
+
+        // Projects the brand anchor from image space into element space. .layer-back's mask is
+        // contain-fitted and centred, so the sprite occupies a letterboxed rect inside the element -
+        // this reproduces that fit and expresses the result as the percentages the .lb-brand rule
+        // consumes through --lb-x / --lb-y.
+        const placeBrand = () => {
+            if (!anchor) {
+                back.style.removeProperty('--lb-x');
+                back.style.removeProperty('--lb-y');
+                return;
+            }
+            const W = back.clientWidth, H = back.clientHeight;
+            if (!W || !H) return;
+            let fw, fh;
+            if (W / H > anchor.ar) { fh = H; fw = H * anchor.ar; }
+            else { fw = W; fh = W / anchor.ar; }
+            const ox = (W - fw) / 2, oy = (H - fh) / 2;
+            back.style.setProperty('--lb-x', (((ox + anchor.x * fw) / W) * 100).toFixed(3) + '%');
+            back.style.setProperty('--lb-y', (((oy + anchor.y * fh) / H) * 100).toFixed(3) + '%');
+        };
+        const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(placeBrand) : null;
+
+        const frame = (ts) => {
+            loopId = null;
+            if (!root.isConnected) return stop();
+            if (document.hidden) return;
+            if (!lastFrame) lastFrame = ts;
+            const el = ts - lastFrame;
+            if (el > 17) {
+                lastFrame = ts - (el % 17);
+                rotation += speed;
+                ped.style.transform = `rotateY(${rotation}deg) translateZ(0)`;
+                const rad = (rotation * Math.PI) / 180;
+                obj.style.setProperty('--sheen-pos', (rotation * 2.5) + '% 0%');
+                obj.style.setProperty('--back-brightness', (0.7 + (Math.sin(rad) * 0.3)).toFixed(2));
+                obj.style.setProperty('--sheen-opacity', Math.cos(rad) > -0.2 ? 1 : 0);
+            }
+            loopId = requestAnimationFrame(frame);
+        };
+        const run = () => {
+            if (!document.hidden && loopId === null) loopId = requestAnimationFrame(frame);
+        };
+        const stop = () => {
+            if (loopId !== null) cancelAnimationFrame(loopId);
+            loopId = null;
+            url = null;
+            document.removeEventListener('visibilitychange', run);
+            if (resize) resize.disconnect();
+        };
+        const show = (imageUrl) => {
+            stop();
+            url = imageUrl;
+            obj.classList.add('is-image');
+            obj.style.setProperty('--bg-mask', `url('${url}')`);
+            front.style.backgroundImage = `url('${url}')`;
+            back.style.webkitMaskImage = `url('${url}')`;
+            back.style.maskImage = `url('${url}')`;
+            anchor = null;
+            placeBrand();
+            _loadBrandAnchor(url).then(a => {
+                // A different sticker may have been opened while the image was decoding.
+                if (url !== imageUrl) return;
+                anchor = a;
+                placeBrand();
+            });
+            rotation = 0;
+            speed = 0.3;
+            if (resize) resize.observe(root);
+            document.addEventListener('visibilitychange', run);
+            run();
+        };
+        const fast = () => { speed = 3; },
+            slow = () => { speed = 0.3; };
+        stage.onmousedown = stage.ontouchstart = fast;
+        stage.onmouseup = stage.onmouseleave = stage.ontouchend = stage.ontouchcancel = slow;
+        return { root, show, stop };
     }
 
-    function positionBrandMark(lb, it) {
-        runtime.brandAnchor = null;
-        applyBrandAnchor();
-        if (!runtime.brandResizeObserver && typeof ResizeObserver === 'function' && dom.itemViewer) {
-            runtime.brandResizeObserver = new ResizeObserver(() => applyBrandAnchor());
-            runtime.brandResizeObserver.observe(dom.itemViewer);
-        }
-        const id = it.id;
-        _loadBrandAnchor(it.url).then(a => {
-            // A different sticker may have been opened while the image was decoding.
-            if (runtime.currentOpenedItemId !== id) return;
-            runtime.brandAnchor = a;
-            applyBrandAnchor();
+    // Puts a turning sticker in every [data-sticker-viewer] element, whose value is the image URL.
+    function fillStickerDemos(root) {
+        root.querySelectorAll('[data-sticker-viewer]').forEach(host => {
+            host.innerHTML = VIEWER_WINDOW_HTML;
+            createStickerSpinner(host).show(host.dataset.stickerViewer);
         });
+    }
+
+    function stopItemViewer() {
+        runtime.currentOpenedItemId = null;
+        if (runtime.viewerSpinner) runtime.viewerSpinner.stop();
     }
 
     function openItemViewer(it, sv = true) {
@@ -321,12 +353,7 @@
         }
         TooltipController.hide();
         const v = dom.itemViewer,
-            bp = dom.bottomPanel,
-            nm = dom.viName,
-            ob = dom.viObj,
-            lf = ob.querySelector('.layer-front'),
-            lb = ob.querySelector('.layer-back'),
-            st = document.querySelector('.viewer-stage');
+            bp = dom.bottomPanel;
         runtime.currentOpenedItemId = it.id;
         // Page mode keeps the calendar laid out under the viewer, which takes its height
         // (--bbgl-cal-h), so the page is the same height as the calendar's.
@@ -334,42 +361,9 @@
         else bp.style.setProperty('display', 'none', 'important');
         v.classList.add('active');
         v.style.setProperty('display', 'flex', 'important');
-        let ped = dom.viPedestal;
-        if (!ped) {
-            ped = document.createElement('div');
-            ped.id = 'vi-pedestal-wrapper';
-            ped.className = 'viewer-pedestal';
-            st.appendChild(ped);
-            ped.appendChild(ob);
-            dom.viPedestal = ped;
-        }
-        nm.innerText = it.name;
-        if (it.type === 'image') {
-            ob.classList.add('is-image');
-            ob.style.setProperty('--bg-mask', `url('${it.url}')`);
-            if (lf) lf.style.backgroundImage = `url('${it.url}')`;
-            if (lb) {
-                lb.style.webkitMaskImage = `url('${it.url}')`;
-                lb.style.maskImage = `url('${it.url}')`;
-            }
-            positionBrandMark(lb, it);
-        }
-        runtime.viewerRotation = 0;
-        runtime.viewerSpeed = 0.3;
-        if (runtime.viewerLoopId) cancelAnimationFrame(runtime.viewerLoopId);
-        requestAnimationFrame(animateViewer);
-        const spdUp = () => {
-                runtime.viewerSpeed = 3;
-            },
-            spdDn = () => {
-                runtime.viewerSpeed = 0.3;
-            };
-        st.onmousedown = spdUp;
-        st.ontouchstart = spdUp;
-        st.onmouseup = spdDn;
-        st.onmouseleave = spdDn;
-        st.ontouchend = spdDn;
-        st.ontouchcancel = spdDn;
+        dom.viName.innerText = it.name;
+        if (!runtime.viewerSpinner || runtime.viewerSpinner.root !== v) runtime.viewerSpinner = createStickerSpinner(v);
+        runtime.viewerSpinner.show(it.url);
     }
 
     function closeItemViewer(sv = true) {
@@ -377,11 +371,7 @@
             viewState.activeItemId = null;
             saveViewState();
         }
-        runtime.currentOpenedItemId = null;
-        if (runtime.viewerLoopId) {
-            cancelAnimationFrame(runtime.viewerLoopId);
-            runtime.viewerLoopId = null;
-        }
+        stopItemViewer();
         const v = dom.itemViewer,
             bp = dom.bottomPanel;
         if (v) {

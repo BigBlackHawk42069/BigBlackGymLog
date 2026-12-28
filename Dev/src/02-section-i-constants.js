@@ -390,16 +390,8 @@
         stickerSlots: [],
         stickerData: [],
         currentStickerPage: 0,
-        viewerLoopId: null,
-        viewerRotation: 0,
-        viewerSpeed: 0.3,
+        viewerSpinner: null,
         currentOpenedItemId: null,
-        // Brand-mark placement on the sticker backing - see positionBrandMark()
-        // in 09-section-viii-stickers.js. brandAnchor is normalised to IMAGE space;
-        // brandResizeObserver re-projects it whenever the viewer box changes.
-        brandAnchor: null,
-        brandResizeObserver: null,
-        lastFrameTime: 0,
         returnView: null,
         layoutRafId: null,
         currentStats: null,

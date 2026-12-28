@@ -607,7 +607,7 @@
                     }
 
                     .bbgl-switch-purple input:checked + .slider,
-                    #bbgl-settings-view .bbgl-switch input:checked + .slider {
+                    :is(#bbgl-settings-view, .bbgl-setting-demo) .bbgl-switch input:checked + .slider {
                         background-color: #6a1b9a;
                         box-shadow: 0 0 5px rgba(106, 27, 154, .6);
                     }
@@ -623,42 +623,14 @@
                         margin-top: 8px;
                     }
 
-                    /* Gym page: in the top left corner of the message block under the stat cards, out of
-                       the flow. Steps with Torn's own breakpoints (784px/386px viewport, where Torn makes the
-                       block taller); below 784px the block grows taller so the button clears the message,
-                       which stays centred in the whole block. */
+                    /* Gym page: its own row between the gym box and the divider. The divider's own
+                       margin gives the matching gap below. */
                     #gymroot .bbgl-bestgym {
-                        position: absolute;
-                        left: 8px;
-                        top: 6px;
                         justify-content: flex-start;
-                        margin: 0;
-                        z-index: 1;
-                        /* Fixed: after a train Torn turns the message green and drops it to normal weight. */
+                        margin: 10px 8px 0;
                         color: #ddd;
+                        font-size: 12px;
                         font-weight: 700;
-                    }
-
-                    @media (max-width:784px) {
-                        #gymroot .bbgl-bestgym {
-                            left: 6px;
-                            top: 4px;
-                        }
-
-                        #gymroot [class*="message___"]:has(> #bbgl-bestgym) {
-                            height: 105px;
-                        }
-                    }
-
-                    @media (max-width:386px) {
-                        #gymroot .bbgl-bestgym {
-                            left: 4px;
-                            top: 3px;
-                        }
-
-                        #gymroot [class*="message___"]:has(> #bbgl-bestgym) {
-                            height: 115px;
-                        }
                     }
 
                     /* Inside the tooltip area, so it shares the label's tooltip (hover or tap). */
@@ -742,24 +714,24 @@
                         background: rgba(255, 255, 255, .06);
                     }
 
-                    /* Settings only: a tree connector. The line branches into each sub-row with a
+                    /* Settings, and the Feature Guide's copies of its rows: a tree connector. The line branches into each sub-row with a
                        tick at its middle and ends in an elbow on the last one, so it never runs
                        into the section's bottom edge. */
                     /* Both segments are drawn as a left border on the same box, so they land on the
                        same pixels; a 2px background and a 2px border rounded differently at
                        fractional zoom, which made the top segment look doubled. */
-                    #bbgl-settings-view .bbgl-subgroup-row::before {
+                    :is(#bbgl-settings-view, .bbgl-setting-demo) .bbgl-subgroup-row::before {
                         width: 8px;
                         background: none;
                         border-left: 2px solid #555;
                         box-sizing: border-box;
                     }
 
-                    #bbgl-settings-view .bbgl-subgroup-row:not(.bbgl-subgroup-row-last)::before {
+                    :is(#bbgl-settings-view, .bbgl-setting-demo) .bbgl-subgroup-row:not(.bbgl-subgroup-row-last)::before {
                         background: linear-gradient(#555, #555) no-repeat 0 50% / 100% 2px;
                     }
 
-                    #bbgl-settings-view .bbgl-subgroup-row-last::before {
+                    :is(#bbgl-settings-view, .bbgl-setting-demo) .bbgl-subgroup-row-last::before {
                         bottom: auto;
                         height: calc(50% + 1px);
                         border-bottom: 2px solid #555;
@@ -2438,8 +2410,7 @@
                            image's width; the overlay stretches to the panel, and cqi here is
                            #bbgl-panel's width). The dots sit -gap past the left glare in every mode.
                            -dot is the rail's own dot size, set per mode with #bbgl-ledger-rail's gaps.
-                           -pad is the space from the active dot (1.1x, so 1.05 dots from the inset to
-                           its right edge) to the content, and the content stops the same -pad short
+                           -pad is the space from the dots (plus a twentieth of one) to the content, and the content stops the same -pad short
                            of the right glare. -w and -right are the room the Ledger's pages leave on
                            each side. */
                         --bbgl-rail-dot: 8px;
@@ -4454,7 +4425,7 @@
                     }
 
                     /* The dots+arrows cluster here shares one rule set with the Ledger rail's
-                       (.pg-dot, .bbgl-ach-nav, and the ID-scoped dot rules further down this file).
+                       (.bbgl-dots, .pg-dot and .bbgl-ach-nav, further down this file).
                        Those rules read --bbgl-ach-dot-gap/-dot-w/-nav-size/-nav-py/-nav-px, so this
                        wrapper sets its own copies.
 
@@ -4489,28 +4460,6 @@
                     #bbgl-top-panel.viewing-stickers #bbgl-sticker-pagination-bar,
                     #bbgl-top-panel.viewing-library #bbgl-lib-pagination-bar {
                         display: flex;
-                    }
-
-                    #bbgl-sticker-pagination,
-                    #bbgl-lib-pagination {
-                        display: flex;
-                        align-items: center;
-                        gap: var(--bbgl-ach-dot-gap);
-                    }
-
-                    .pg-dot {
-                        width: 6px;
-                        height: 6px;
-                        border-radius: 50%;
-                        background: rgba(255, 255, 255, .25);
-                        cursor: pointer;
-                        transition: all .2s;
-                    }
-
-                    .pg-dot.active {
-                        background: #fff;
-                        transform: scale(1.1);
-                        box-shadow: 0 0 5px rgba(255, 255, 255, .5);
                     }
 
                     /* Centred panel-level printer's mark for the active stickerbook page. */
@@ -4886,7 +4835,7 @@
                        Dancing Script and Barlow Condensed are both already in the shared Google Fonts
                        request, so this costs no extra load. */
                     .lb-brand {
-                        /* --lb-x / --lb-y are written by applyBrandAnchor() (09-section-viii-stickers.js):
+                        /* --lb-x / --lb-y are written by createStickerSpinner() (09-section-viii-stickers.js):
                            the silhouette's pole of inaccessibility, projected into this element's box.
                            They default to dead centre, which is also the fallback when the anchor cannot
                            be computed (cross-origin read blocked, or the image failed to load). */
@@ -4915,7 +4864,7 @@
                     }
 
                     /* Non-image items never get the silhouette mask applied to .layer-back (see
-                       openItemViewer), so the brand would sit in a bare rectangle there. */
+                       createStickerSpinner()), so the brand would sit in a bare rectangle there. */
                     .viewer-obj.is-image .lb-brand {
                         display: flex;
                     }
@@ -9869,15 +9818,15 @@
                        pages, the graph included) and the Stats view, hidden on the other views. The same controls as the Library's bar
                        (#bbgl-lib-pagination-bar), turned vertical: the arrows' padding swaps axes, so
                        -nav-px runs along the rail. Expanded at full width uses the Library bar's own
-                       sizes, which span the ledger columns from the top of the stat label to the
+                       dot size and spans the ledger columns from the top of the stat label to the
                        bottom of the Starting stat; compact and the narrower expanded/page widths
                        shrink the dots, gaps and arrow padding to stay inside that span. */
                     #bbgl-ledger-rail {
-                        --bbgl-ach-dot-gap: clamp(6.5px, calc(6.5px + 1.5px * var(--bbgl-dock-t, 0)), 8px);
+                        --bbgl-ach-dot-gap: clamp(5.5px, calc(5.5px + 2.5px * var(--bbgl-dock-t, 0)), 8px);
                         --bbgl-ach-dot-w: var(--bbgl-rail-dot);
                         --bbgl-ach-nav-size: clamp(7px, calc(1.3 * var(--bbgl-ach-dot-w)), 11px);
                         --bbgl-ach-nav-py: 4px;
-                        --bbgl-ach-nav-px: clamp(4px, calc(4px + 8px * var(--bbgl-dock-t, 0)), 12px);
+                        --bbgl-ach-nav-px: clamp(3.5px, calc(3.5px + 6px * var(--bbgl-dock-t, 0)), 9.5px);
                         position: absolute;
                         top: var(--bbgl-toolbar-h);
                         bottom: var(--bbgl-toolbar-h);
@@ -9901,18 +9850,17 @@
                     }
 
                     #bbgl-panel.bbgl-compact #bbgl-ledger-rail {
-                        --bbgl-ach-dot-gap: 6px;
-                        --bbgl-ach-nav-px: 4px;
+                        --bbgl-ach-dot-gap: 5px;
+                        --bbgl-ach-nav-px: 3.5px;
                     }
 
                     /* A little steeper than the Library bar's page-mode curve at the small end, where
                        the ledger columns are shortest. */
                     #bbgl-panel.bbgl-mode-page #bbgl-ledger-rail {
-                        /* The rail has the height for full-width spacing even on the smallest page
-                           tier (about 123px of 133 there), so only the arrows' clearance eases off. */
-                        --bbgl-ach-dot-gap: 8px;
+                        /* The smallest page tier has little height to spare (about 123px of 133). */
+                        --bbgl-ach-dot-gap: clamp(7px, calc(7px + 1px * var(--bbgl-page-t)), 8px);
                         --bbgl-ach-nav-py: clamp(3px, calc(3px + 1px * var(--bbgl-page-t)), 4px);
-                        --bbgl-ach-nav-px: clamp(5px, calc(5px + 5px * var(--bbgl-page-t)), 10px);
+                        --bbgl-ach-nav-px: clamp(4.7px, calc(4.7px + 2.8px * var(--bbgl-page-t)), 7.5px);
                     }
 
                     #bbgl-ledger-rail .bbgl-ach-prev svg {
@@ -12059,83 +12007,70 @@ ${TITLE_PLAQUE_CSS}
                         animation: none;
                     }
 
-                    #bbgl-ledger-rail-dots {
+                    .bbgl-dots {
                         display: flex;
-                        flex-direction: column;
-                        justify-content: center;
                         align-items: center;
                         gap: var(--bbgl-ach-dot-gap);
-                        padding: 0;
+                    }
+
+                    .bbgl-dots-v {
+                        flex-direction: column;
+                        justify-content: center;
                         flex-shrink: 0;
                     }
 
-                    /* position:relative + an invisible ::before hit-box below — scoped to the
-                       achievements AND stickerbook pagination specifically (not the shared base
-                       .pg-dot, which .pg-dot-sponsor and anything else bare still uses) since the
-                       visible dot is still only --bbgl-ach-dot-w across, too small a tap target on
-                       its own even at its new bigger size. Both containers share this one rule set
-                       rather than each carrying their own copy — see #bbgl-sticker-pagination-bar's
-                       own comment further up this file for why. */
-                    #bbgl-ledger-rail-dots .pg-dot,
-                    #bbgl-sticker-pagination .pg-dot,
-                    #bbgl-lib-pagination .pg-dot {
+                    /* Every page dot (renderPageDots(), 07-section-vi-ui.js). The current page's dot stretches
+                       along its row; colours are per place. */
+                    .pg-dot {
                         position: relative;
                         width: var(--bbgl-ach-dot-w);
                         height: var(--bbgl-ach-dot-w);
+                        border-radius: var(--bbgl-ach-dot-w);
+                        background: rgba(255, 255, 255, .25);
+                        cursor: pointer;
+                        transition: all .2s;
                     }
 
-                    #bbgl-ledger-rail-dots .pg-dot::before,
-                    #bbgl-sticker-pagination .pg-dot::before,
-                    #bbgl-lib-pagination .pg-dot::before {
+                    /* Tap target, kept to half the gap so neighbours don't overlap. */
+                    .pg-dot::before {
                         content: '';
                         position: absolute;
-                        /* Kept under half the dot-to-dot gap (--bbgl-ach-dot-gap) so adjacent dots'
-                           hit-boxes don't overlap into each other's territory and steal taps meant
-                           for the neighbour. */
-                        inset: -3px;
-                        border-radius: 50%;
+                        inset: max(-3px, calc(-.5 * var(--bbgl-ach-dot-gap)));
                     }
 
-                    #bbgl-ledger-rail-dots .pg-dot.active,
-                    #bbgl-sticker-pagination .pg-dot.active,
-                    #bbgl-lib-pagination .pg-dot.active {
-                        transform: scale(1.1);
+                    .pg-dot.active {
+                        width: calc(2.25 * var(--bbgl-ach-dot-w));
+                        background: #fff;
                         box-shadow: 0 0 clamp(3px, calc(3px + 5px * var(--bbgl-dock-t, 0)), 8px) rgba(255, 255, 255, .5);
                     }
 
-                    /* Brightens the dot itself (base .pg-dot is rgba(255,255,255,.25), .active is a
-                       solid #fff) rather than a glow around it — a step toward .active's own
-                       brightness, not a second visual language. No scale, no box-shadow: this reads
-                       as "the dot itself is lighting up," matching .active's own colour treatment
-                       instead of introducing a separate glow-based hover language. Doesn't apply to
-                       an already-active dot (already at full brightness). */
-                    body:not(.is-touch-device) #bbgl-ledger-rail-dots .pg-dot:not(.active):hover,
-                    body:not(.is-touch-device) #bbgl-sticker-pagination .pg-dot:not(.active):hover,
-                    body:not(.is-touch-device) #bbgl-lib-pagination .pg-dot:not(.active):hover {
+                    .bbgl-dots-v .pg-dot.active {
+                        width: var(--bbgl-ach-dot-w);
+                        height: calc(2.25 * var(--bbgl-ach-dot-w));
+                    }
+
+                    body:not(.is-touch-device) .pg-dot:not(.active):hover {
                         background: rgba(255, 255, 255, .6);
                     }
 
-                    /* ─── The stickerbook's sponsorship dot ──────────────────────────────
-                       Gold at rest, not only while selected: this dot marks WHERE the sponsorship
-                       page is, so it has to read as gold from every other page too.
-
-                       Declared after the shared dot rules above (not next to the other sponsor
-                       styling further up this file) since several of those are ID-scoped — same ID
-                       scope + later position is what lets this win the cascade without !important.
-                       Colour/emphasis only; size and hit-box come from the shared rules. */
-                    #bbgl-sticker-pagination .pg-dot.pg-dot-sponsor {
+                    /* The sponsorship page's dot is gold from every page, not only while selected. */
+                    .pg-dot.pg-dot-sponsor,
+                    body:not(.is-touch-device) .pg-dot.pg-dot-sponsor:hover {
                         background: linear-gradient(135deg, #b8860b, #ffd700, #fffacd, #ffd700, #b8860b);
+                    }
+
+                    .pg-dot.pg-dot-sponsor {
                         opacity: .55;
                     }
 
-                    body:not(.is-touch-device) #bbgl-sticker-pagination .pg-dot.pg-dot-sponsor:not(.active):hover {
+                    body:not(.is-touch-device) .pg-dot.pg-dot-sponsor:hover {
                         opacity: .82;
                     }
 
-                    #bbgl-sticker-pagination .pg-dot.pg-dot-sponsor.active {
+                    .pg-dot.pg-dot-sponsor.active,
+                    body:not(.is-touch-device) .pg-dot.pg-dot-sponsor.active:hover {
                         opacity: 1;
                         box-shadow: 0 0 6px rgba(255, 215, 0, .85);
-                        transform: scale(1.3);
                     }
 
                     .bbgl-ach-section-page0 {
@@ -13460,8 +13395,6 @@ ${TITLE_PLAQUE_CSS}
         dom.stickerContainer = root.querySelector('#bbgl-sticker-container');
         dom.stickerBg = root.querySelector('#bbgl-sticker-bg');
         dom.achBg = root.querySelector('#bbgl-ach-bg');
-        dom.viPedestal = root.querySelector('#vi-pedestal-wrapper');
-        dom.viObj = root.querySelector('#vi-obj-target');
         dom.viName = root.querySelector('#vi-name-target');
         dom.refreshBtn = root.querySelector('#refresh-log-btn');
         dom.contentWrapper = root.querySelector('#bbgl-content-wrapper');

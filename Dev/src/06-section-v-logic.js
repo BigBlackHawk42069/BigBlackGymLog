@@ -2053,19 +2053,10 @@ function updateLedgerRail() {
     const ind = document.getElementById('bbgl-ledger-rail-dots');
     if (!ind) return;
     const { count, cur } = railState();
-    if (ind.childElementCount !== count) {
-        ind.innerHTML = '';
-        for (let i = 0; i < count; i++) {
-            const d = document.createElement('div');
-            d.className = 'pg-dot';
-            d.onclick = (e) => {
-                e.stopPropagation();
-                gotoLedgerPage(i);
-            };
-            ind.appendChild(d);
-        }
-    }
-    Array.from(ind.children).forEach((d, i) => d.classList.toggle('active', i === cur));
+    renderPageDots(ind, { count, cur, go: (i, e) => {
+        e.stopPropagation();
+        gotoLedgerPage(i);
+    } });
 }
 
 function achFmtDate(dateStr) {

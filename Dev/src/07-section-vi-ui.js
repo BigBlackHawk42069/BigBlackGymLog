@@ -370,6 +370,20 @@
         if (aBtn) aBtn.classList.toggle('active', activeL === 'All-Time');
     }
 
+    // One dot per page into host, pages numbered from first. Dots are only rebuilt when their number
+    // changes, so the current one animates as it moves. cls(page) adds a class.
+    function renderPageDots(host, { first = 0, count, cur, go, cls }) {
+        if (host.childElementCount !== count) {
+            host.replaceChildren(...Array.from({ length: count }, (_, k) => {
+                const d = document.createElement('div');
+                d.className = 'pg-dot' + (cls ? cls(first + k) : '');
+                d.onclick = (e) => go(first + k, e);
+                return d;
+            }));
+        }
+        Array.from(host.children).forEach((d, k) => d.classList.toggle('active', first + k === cur));
+    }
+
     // Library pages: 1 Instant Gains + Gym Boosters, 2 Energy + Happy Boosters, 3 and 4 One-Time
     // Perks + 31-Day Buffs, split evenly across the two pages.
     // See computeBookData() for when a book counts as read.
@@ -519,15 +533,7 @@
         const page = Math.max(0, Math.min(LIBRARY_PAGE_COUNT - 1, viewState.libraryPage || 0));
         refreshSwipeGates();
         const ind = document.getElementById('bbgl-lib-pagination');
-        if (ind) {
-            ind.innerHTML = '';
-            for (let i = 0; i < LIBRARY_PAGE_COUNT; i++) {
-                const d = document.createElement('div');
-                d.className = 'pg-dot' + (i === page ? ' active' : '');
-                d.onclick = () => gotoLibraryPage(i);
-                ind.appendChild(d);
-            }
-        }
+        if (ind) renderPageDots(ind, { count: LIBRARY_PAGE_COUNT, cur: page, go: gotoLibraryPage });
         retryToolbarPaginationLayout(() => dom.topPanel && dom.topPanel.classList.contains('viewing-library'));
         c.dataset.libPage = String(page);
         // Page 3: every non-training book as a two-column checklist, filled top-to-bottom.
@@ -3849,7 +3855,7 @@
 
     function handleDomMutation() {
         injectGymLevelBar();
-        if (!dom.bestGym || !dom.bestGym.isConnected) injectBestGymToggle();
+        injectBestGymToggle();
         const loc = userConfig.buttonLocation,
             showFooter = loc === 'notes' || loc === 'both',
             showSidebar = loc === 'sidebar' || loc === 'both';
@@ -4396,19 +4402,18 @@
     }
 
     function injectBestGymToggle() {
+        // Sits right after Torn's gymContent, whose background is the visible box. If that isn't
+        // rendered yet, the next mutation retries; if Torn swaps it, the row moves back below it.
+        const gymRoot = document.getElementById('gymroot');
+        const properties = gymRoot && gymRoot.querySelector('[class*="properties___"]');
+        const host = properties && properties.closest('[class*="gymContent___"]');
+        if (!host) return;
         const existing = document.getElementById('bbgl-bestgym');
         if (existing) {
+            if (host.nextElementSibling !== existing) host.after(existing);
             dom.bestGym = existing;
             return;
         }
-        // Sits in the empty left corner of Torn's message block under the stat cards ("What would
-        // you like to train today?", centred), absolutely positioned so nothing else moves. If the
-        // block isn't rendered yet, or Torn re-renders and drops it, the next mutation retries.
-        const gymRoot = document.getElementById('gymroot');
-        const properties = gymRoot && gymRoot.querySelector('[class*="properties___"]');
-        const host = properties && properties.nextElementSibling;
-        if (!host) return;
-        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
         const pill = document.createElement('div');
         pill.id = 'bbgl-bestgym';
         pill.className = 'bbgl-bestgym';
@@ -4416,7 +4421,7 @@
         const cb = pill.querySelector('#bbgl-bestgym-input');
         cb.checked = !!userConfig.bestGym;
         cb.onchange = () => setBestGym(cb.checked);
-        host.appendChild(pill);
+        host.after(pill);
         dom.bestGym = pill;
     }
 
@@ -4563,7 +4568,11 @@
 
     function buildSection(title, bodyHTML, bodyStyle = '', titleExtraHTML = '') {
         const style = bodyStyle ? ` style="${bodyStyle}"` : '';
-        return `<div class="bbgl-prefs-tab-title"><span>${title}</span>${titleExtraHTML}</div><div class="bbgl-settings-body"${style}>${bodyHTML}</div>`;
+        return `${buildSectionTitle(title, titleExtraHTML)}<div class="bbgl-settings-body"${style}>${bodyHTML}</div>`;
+    }
+
+    function buildSectionTitle(title, extraHTML = '') {
+        return `<div class="bbgl-prefs-tab-title"><span>${title}</span>${extraHTML}</div>`;
     }
 
     // The tooltip sits on the whole row (label, padding and control), above its centre.
@@ -4637,6 +4646,52 @@
         REFRESH_COOLDOWN: (remaining) => `Please wait ${remaining}s before refreshing the log again`,
         CELL_DATE: (ds) => `Date: ${ds}`
     };
+
+    // Small duplicate of the Refresh Log button, embedded in the "Data Management" title bar.
+    // Idle label follows the panel mode (view-std/view-exp CSS swap); the syncing/done states are
+    // identical text in every mode, so they skip that split.
+    function buildResyncBtn() {
+        const idle = `<span class="bbgl-rs-idle"><span class="view-std">RESYNC</span><span class="view-exp">RESYNC LOG</span></span>`,
+            syncing = `<span class="bbgl-rs-sync" style="display:none;"><span class="view-std">...</span><span class="view-exp">Syncing...</span></span>`,
+            done = `<span class="bbgl-rs-done" style="display:none;">Resynced!</span>`;
+        return `<button id="resync-btn" class="bbgl-tab-title-btn">${idle}${syncing}${done}</button>`;
+    }
+
+    // The settings the Feature Guide also shows, each built once for both. Buttons take their style
+    // from the stack they sit in.
+    const SETTING_CONTROLS = {
+        dayStart: () => buildRow('Log Timezone', generateDayStartSelect('set-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START),
+        weekStart: () => buildRow('Week Start', `<select id="set-week-start" class="bbgl-native-select"><option value="sun">Sun – Sat</option><option value="mon">Mon – Sun</option></select>`, TOOLTIPS.WEEK_START),
+        placement: () => buildRow('Gym Log Placement', buildLocSegments(), TOOLTIPS.LOC),
+        bestGym: () => buildToggle('set-bestgym-toggle', 'BB Best Gym', TOOLTIPS.BEST_GYM, 'bbgl-bestgym-lead'),
+        bestGymSpecialist: () => buildToggle('set-bestgym-spec-toggle', 'Specialty Gyms', TOOLTIPS.BEST_GYM_SPEC, 'bbgl-subgroup-row'),
+        bestGymUnpurchased: () => buildToggle('set-bestgym-unpurch-toggle', 'Unpurchased Memberships', TOOLTIPS.BEST_GYM_UNPURCHASED, 'bbgl-subgroup-row bbgl-subgroup-row-last'),
+        apiKey: () => buildApiEntryField('set'),
+        createKey: style => buildButton('create-api-btn', 'CREATE API KEY', '', style),
+        clearKey: style => buildButton('clear-api-btn', 'CLEAR API KEY', 'red', style),
+        registerKey: style => buildButton('updt-settings-btn', 'REGISTER API KEY', 'green', style),
+        dataTitle: () => buildSectionTitle('Data Management', buildResyncBtn()),
+        exportLog: style => buildButton('export-btn', 'EXPORT LOG', '', style),
+        importLog: style => buildButton('import-btn', 'IMPORT LOG', '', style),
+        clearLog: style => buildButton('clear-btn', 'CLEAR LOG', 'red', style)
+    };
+
+    // Draws the real control into every [data-setting] element, for show only: it can't be used, shows
+    // the default choice, and drops its ids so lookups still find the one in Settings.
+    function fillSettingDemos(root) {
+        const defaults = { dayStart: 'utc', weekStart: 'mon' };
+        root.querySelectorAll('[data-setting]').forEach(el => {
+            const key = el.dataset.setting;
+            if (!SETTING_CONTROLS[key]) return;
+            el.innerHTML = SETTING_CONTROLS[key]();
+            el.classList.add('bbgl-setting-demo');
+            el.inert = true;
+            el.querySelectorAll('*').forEach(n => ['id', 'name', 'data-tooltip', 'data-tooltip-html', 'data-tooltip-side'].forEach(a => n.removeAttribute(a)));
+            el.querySelectorAll('input[type="checkbox"]').forEach(i => { i.checked = true; });
+            el.querySelectorAll('select').forEach(i => { i.value = defaults[key]; });
+            el.querySelectorAll('.bbgl-seg-opt').forEach(b => b.classList.toggle('active', b.dataset.val === 'both'));
+        });
+    }
 
     function syncSiblingSelect(primaryId, siblingId, val) {
         if (!dom.panel) return;
@@ -4719,68 +4774,53 @@
     const DOC_LOADING_HTML = `<div style="padding:20px; text-align:center; color:#888;">Loading...</div>`;
     const DOC_ERROR_HTML   = `<div style="padding:20px; text-align:center; color:#888;">Could not load document. Check your connection.</div>`;
 
-    function buildPrivacyModalHTML() {
-        const scrollbox = `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div id="bbgl-privacy-disc">${DOC_LOADING_HTML}</div></div>`;
-        const discSection = buildSection('Big Black Dicslosure', scrollbox, 'margin-bottom:8px;');
-        return `<div class="bbgl-modal-overlay" id="bbgl-privacy-modal"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-privacy-close" title="Close">${ICONS.CLOSE}</div>${discSection}</div></div>`;
-    }
-
-    function closePrivacyModal() {
-        const m = document.getElementById('bbgl-privacy-modal');
-        if (m && m.parentNode) m.parentNode.removeChild(m);
-    }
-
-    function buildChangelogModalHTML() {
-        const changelogSection = buildSection('BBGL Test Phase Changelog', `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div id="bbgl-changelog-content" style="font-family:Arial,sans-serif; font-size:12px; color:#ccc; line-height:1.7;">${DOC_LOADING_HTML}</div></div>`, 'margin-bottom:8px;');
-        return `<div class="bbgl-modal-overlay" id="bbgl-changelog-modal"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-changelog-close" title="Close">${ICONS.CLOSE}</div>${changelogSection}</div></div>`;
-    }
-
-    function closeChangelogModal() {
-        const m = document.getElementById('bbgl-changelog-modal');
-        if (m && m.parentNode) m.parentNode.removeChild(m);
-    }
-
-    async function openChangelogModal() {
-        closeChangelogModal();
-        document.body.insertAdjacentHTML('beforeend', buildChangelogModalHTML());
-        const modal = document.getElementById('bbgl-changelog-modal');
+    // A pop-up with a title bar and a scrolling body, closed by its X or a click outside it. The body is
+    // a UserDocs file, or html when there's no doc. An element in a doc with data-bbgl-doc="<name>"
+    // (e.g. privacy.html's link to privacy-tech) swaps that doc in without leaving the pop-up.
+    async function openDocModal(id, title, { doc, html = DOC_LOADING_HTML, bodyStyle = '' }) {
+        const open = document.getElementById(id);
+        if (open) open.remove();
+        const box = `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div class="bbgl-doc-body" style="${bodyStyle}">${html}</div></div>`;
+        document.body.insertAdjacentHTML('beforeend', `<div class="bbgl-modal-overlay" id="${id}"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" title="Close">${ICONS.CLOSE}</div>${buildSection(title, box, 'margin-bottom:8px;')}</div></div>`);
+        const modal = document.getElementById(id);
         if (!modal) return;
+        modal.querySelector('.bbgl-close-x').onclick = () => modal.remove();
+        modal.onclick = (e) => {
+            if (e.target === modal) modal.remove();
+        };
+        const body = modal.querySelector('.bbgl-doc-body');
+        const show = async (name) => {
+            body.innerHTML = DOC_LOADING_HTML;
+            try {
+                body.innerHTML = await fetchDoc(name);
+            } catch (e) {
+                body.innerHTML = DOC_ERROR_HTML;
+            }
+            body.querySelectorAll('[data-bbgl-doc]').forEach(link => {
+                link.style.cursor = 'pointer';
+                link.onclick = (e) => {
+                    e.preventDefault();
+                    const next = link.getAttribute('data-bbgl-doc');
+                    if (next) show(next);
+                };
+            });
+        };
+        if (doc) await show(doc);
+    }
+
+    function openPrivacyModal() {
+        return openDocModal('bbgl-privacy-modal', 'Big Black Dicslosure', { doc: 'privacy' });
+    }
+
+    function openChangelogModal() {
         localStorage.setItem(KEYS.CHANGELOG_VER, SCRIPT_VERSION);
         localStorage.removeItem(KEYS.CHANGELOG_NOTIF);
         syncChangelogNotif(false);
-        modal.querySelector('#bbgl-changelog-close').onclick = () => closeChangelogModal();
-        modal.onclick = (e) => {
-            if (e.target === modal) closeChangelogModal();
-        };
-        try {
-            const changelogHTML = await fetchDoc('changelog');
-            const inner = modal.querySelector('#bbgl-changelog-content');
-            if (inner) inner.innerHTML = changelogHTML;
-        } catch (e) {
-            const inner = modal.querySelector('#bbgl-changelog-content');
-            if (inner) inner.innerHTML = DOC_ERROR_HTML;
-        }
-    }
-
-    function buildFeatureGuideModalHTML() {
-        const guideSection = buildSection('Feature Guide', `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div style="padding:20px; text-align:center; color:#888;">Cumming Soon...</div></div>`, 'margin-bottom:8px;');
-        return `<div class="bbgl-modal-overlay" id="bbgl-feature-guide-modal"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-feature-guide-close" title="Close">${ICONS.CLOSE}</div>${guideSection}</div></div>`;
-    }
-
-    function closeFeatureGuideModal() {
-        const m = document.getElementById('bbgl-feature-guide-modal');
-        if (m && m.parentNode) m.parentNode.removeChild(m);
+        return openDocModal('bbgl-changelog-modal', 'BBGL Test Phase Changelog', { doc: 'changelog', bodyStyle: 'font-family:Arial,sans-serif; font-size:12px; color:#ccc; line-height:1.7;' });
     }
 
     function openFeatureGuideModal() {
-        closeFeatureGuideModal();
-        document.body.insertAdjacentHTML('beforeend', buildFeatureGuideModalHTML());
-        const modal = document.getElementById('bbgl-feature-guide-modal');
-        if (!modal) return;
-        modal.querySelector('#bbgl-feature-guide-close').onclick = () => closeFeatureGuideModal();
-        modal.onclick = (e) => {
-            if (e.target === modal) closeFeatureGuideModal();
-        };
+        return openDocModal('bbgl-feature-guide-modal', 'Feature Guide', { html: '<div style="padding:20px; text-align:center; color:#888;">Cumming Soon...</div>' });
     }
 
     // ─── Messages from the Dev ──────────────────────────────────────────────
@@ -5106,49 +5146,6 @@
         bindGymLogSettingsLinks(modal, closeBackfillNotice);
     }
 
-    async function openPrivacyModal() {
-        closePrivacyModal();
-        document.body.insertAdjacentHTML('beforeend', buildPrivacyModalHTML());
-        const modal = document.getElementById('bbgl-privacy-modal');
-        if (!modal) return;
-        modal.querySelector('#bbgl-privacy-close').onclick = () => closePrivacyModal();
-        modal.onclick = (e) => {
-            if (e.target === modal) closePrivacyModal();
-        };
-        const disc = modal.querySelector('#bbgl-privacy-disc');
-        // In-modal doc swap: any element in a loaded doc carrying data-bbgl-doc="<name>" (e.g. a
-        // "technical details" link in privacy.html pointing to "privacy-tech", and a "back" link in
-        // that doc pointing to "privacy") swaps the disclosure content in place without leaving the
-        // modal. Copy and link placement live entirely in the docs.
-        const wireDocSwap = (container) => {
-            if (!container) return;
-            container.querySelectorAll('[data-bbgl-doc]').forEach(link => {
-                link.style.cursor = 'pointer';
-                link.onclick = async (e) => {
-                    e.preventDefault();
-                    const name = link.getAttribute('data-bbgl-doc');
-                    if (!name) return;
-                    container.innerHTML = DOC_LOADING_HTML;
-                    try {
-                        container.innerHTML = await fetchDoc(name);
-                    } catch (err) {
-                        container.innerHTML = DOC_ERROR_HTML;
-                    }
-                    wireDocSwap(container);
-                };
-            });
-        };
-        try {
-            const disclosureHTML = await fetchDoc('privacy');
-            if (disc) {
-                disc.innerHTML = disclosureHTML;
-                wireDocSwap(disc);
-            }
-        } catch (e) {
-            if (disc) disc.innerHTML = DOC_ERROR_HTML;
-        }
-    }
-
     function refreshInitLock() {
         if (!dom.panel) return;
         const isInit = !!localStorage.getItem('bbgl_initialized');
@@ -5240,34 +5237,25 @@
         return `${closeBtn}<div class="bbgl-settings-scroll-area">${buildWelcomeIntroSection()}${buildWelcomeInitSection()}${buildWelcomeReturningSection()}</div>`;
     }
 
-    // Small duplicate of the Refresh Log button, embedded in the "Data Management" title bar.
-    // Idle label follows the panel mode (view-std/view-exp CSS swap); the syncing/done states are
-    // identical text in every mode, so they skip that split.
-    function buildResyncBtn() {
-        const idle = `<span class="bbgl-rs-idle"><span class="view-std">RESYNC</span><span class="view-exp">RESYNC LOG</span></span>`,
-            syncing = `<span class="bbgl-rs-sync" style="display:none;"><span class="view-std">...</span><span class="view-exp">Syncing...</span></span>`,
-            done = `<span class="bbgl-rs-done" style="display:none;">Resynced!</span>`;
-        return `<button id="resync-btn" class="bbgl-tab-title-btn">${idle}${syncing}${done}</button>`;
-    }
-
     function buildSettingsGeneralSection() {
-        const logRows = buildRow('Log Timezone', generateDayStartSelect('set-day-start', userConfig.dayStartMode), TOOLTIPS.DAY_START) + buildRow('Week Start', `<select id="set-week-start" class="bbgl-native-select"><option value="sun">Sun – Sat</option><option value="mon">Mon – Sun</option></select>`, TOOLTIPS.WEEK_START) + buildRow('Gym Log Placement', buildLocSegments(), TOOLTIPS.LOC);
-        const bestGymGroup = buildToggle('set-bestgym-toggle', 'BB Best Gym', TOOLTIPS.BEST_GYM, 'bbgl-bestgym-lead') + buildToggle('set-bestgym-spec-toggle', 'Specialty Gyms', TOOLTIPS.BEST_GYM_SPEC, 'bbgl-subgroup-row') + buildToggle('set-bestgym-unpurch-toggle', 'Unpurchased Memberships', TOOLTIPS.BEST_GYM_UNPURCHASED, 'bbgl-subgroup-row bbgl-subgroup-row-last');
+        const c = SETTING_CONTROLS;
+        const logRows = c.dayStart() + c.weekStart() + c.placement();
+        const bestGymGroup = c.bestGym() + c.bestGymSpecialist() + c.bestGymUnpurchased();
         // Outside the backfill mask so it always works.
         const guideBtn = buildButton('feature-guide-btn', 'FEATURE GUIDE', 'purple', 'margin: 8px 10px; width: calc(100% - 20px); display: block;');
         return buildSection('General Settings', `<div class="bbgl-mask-host" data-bf-mask="format">${logRows}</div>${bestGymGroup}${guideBtn}`);
     }
 
     function buildSettingsApiSection() {
-        const inputHTML = buildApiEntryField('set');
-        const topBtn = buildButton('create-api-btn', 'CREATE API KEY', '', `margin: 0 10px 0 10px; width: calc(100% - 20px); display: block; ${stackBtnStyle('top')}`);
+        const inputHTML = SETTING_CONTROLS.apiKey();
+        const topBtn = SETTING_CONTROLS.createKey(`margin: 0 10px 0 10px; width: calc(100% - 20px); display: block; ${stackBtnStyle('top')}`);
         // .bbgl-btn-grid's default :first-of-type/:last-of-type rules round the *top* corners of the
         // pair (right for a row sitting at the top of its stack, e.g. Data Management's Export/Import).
         // This row sits at the *bottom* of the API Access stack, below Create, so the rounding needs
         // to flip to the bottom-outer corners instead — hence the explicit overrides here.
         const stack = `<div class="bbgl-btn-grid" style="margin: 0 10px 8px 10px;">` +
-            buildButton('clear-api-btn', 'CLEAR API KEY', 'red', 'border-radius: 0 0 0 5px;') +
-            buildButton('updt-settings-btn', 'REGISTER API KEY', 'green', 'border-radius: 0 0 5px 0;') +
+            SETTING_CONTROLS.clearKey('border-radius: 0 0 0 5px;') +
+            SETTING_CONTROLS.registerKey('border-radius: 0 0 5px 0;') +
             `</div>`;
         return buildSection('API Access', `<div class="bbgl-mask-host bbgl-demo-maskable" data-bf-mask="api" data-mask-text="${DEMO_MASK_TEXT}">${inputHTML}${topBtn}${stack}</div>`, 'margin-bottom: 5px;');
     }
@@ -5278,8 +5266,8 @@
         // Import becomes the visual top of this stack, so its outer corners pick up the rounding
         // Refresh Log used to own.
         const refreshBtn = buildButton('refresh-log-btn', 'REFRESH LOG', '', 'display: none;');
-        const grid = `<div class="bbgl-btn-grid" style="margin: 8px 10px 0 10px;">${buildButton('export-btn', 'EXPORT LOG', '', 'border-radius: 5px 0 0 0; border-bottom: none;')}${buildButton('import-btn', 'IMPORT LOG', '', 'border-radius: 0 5px 0 0; border-bottom: none;')}<input type="file" id="import-file" accept=".json,application/json" style="display:none"></div>`;
-        const inner = refreshBtn + grid + buildButton('clear-btn', 'CLEAR LOG', 'red', 'margin: 0 10px 8px 10px; width: calc(100% - 20px); display: block; border-top-left-radius: 0; border-top-right-radius: 0;') + buildButton('resume-bf-btn', 'RESUME BACKFILL', 'purple', 'margin: 0 10px 8px 10px; width: calc(100% - 20px); display: none; border-top-left-radius: 0; border-top-right-radius: 0;');
+        const grid = `<div class="bbgl-btn-grid" style="margin: 8px 10px 0 10px;">${SETTING_CONTROLS.exportLog('border-radius: 5px 0 0 0; border-bottom: none;')}${SETTING_CONTROLS.importLog('border-radius: 0 5px 0 0; border-bottom: none;')}<input type="file" id="import-file" accept=".json,application/json" style="display:none"></div>`;
+        const inner = refreshBtn + grid + SETTING_CONTROLS.clearLog('margin: 0 10px 8px 10px; width: calc(100% - 20px); display: block; border-top-left-radius: 0; border-top-right-radius: 0;') + buildButton('resume-bf-btn', 'RESUME BACKFILL', 'purple', 'margin: 0 10px 8px 10px; width: calc(100% - 20px); display: none; border-top-left-radius: 0; border-top-right-radius: 0;');
         return buildSection('Data Management', `<div class="bbgl-mask-host bbgl-demo-maskable" data-bf-mask="data" data-mask-text="${DEMO_MASK_TEXT}">${inner}</div>`, '', buildResyncBtn());
     }
 
@@ -5681,7 +5669,7 @@
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-msg-btn" class="bbgl-custom-icon" title="Messages">${MAIL_GLYPH}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-stats-toggle" data-tooltip="${TOOLTIPS.STATS_VIEW}">${ICONS.STATS}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn"><span class="snb-glyph">❮</span>${sponsorArrowHTML()}</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer"><div class="viewer-window"><div class="viewer-stage"><div class="viewer-pedestal" id="vi-pedestal-wrapper"><div class="viewer-obj" id="vi-obj-target"><div class="layer-front"></div><div class="layer-back"><div class="lb-brand"><span class="lb-brand-sm">Fully</span><span class="lb-brand-lg">Bricked</span><span class="lb-brand-sm">Fitness<sup class="lb-brand-tm">™</sup></span><span class="lb-brand-tag">Authentic</span></div></div></div></div></div></div><div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-msg-btn" class="bbgl-custom-icon" title="Messages">${MAIL_GLYPH}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-stats-toggle" data-tooltip="${TOOLTIPS.STATS_VIEW}">${ICONS.STATS}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots" class="bbgl-dots bbgl-dots-v"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination" class="bbgl-dots"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn"><span class="snb-glyph">❮</span>${sponsorArrowHTML()}</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination" class="bbgl-dots"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer">${VIEWER_WINDOW_HTML}<div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**

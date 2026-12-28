@@ -724,11 +724,7 @@
         }
         viewState.subView = tgt;
         saveViewState();
-        runtime.currentOpenedItemId = null;
-        if (runtime.viewerLoopId) {
-            cancelAnimationFrame(runtime.viewerLoopId);
-            runtime.viewerLoopId = null;
-        }
+        stopItemViewer();
         const gel = (m) => {
                 if (m === 'settings') return sp;
                 if (m === 'welcome') return wv;
