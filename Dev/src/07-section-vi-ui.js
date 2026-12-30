@@ -5102,6 +5102,7 @@
             if (!overlay.isConnected) return;
             const win = doc.querySelector('.fg-window');
             if (!win) throw new Error('Feature Guide page not recognised');
+            setGuideHint(false);
             const at = u => u.startsWith('/Assets/') ? assets + u.slice(8) : /^imgs\//.test(u) ? dir + u : u;
             win.querySelectorAll('script').forEach(e => e.remove());
             win.querySelectorAll('img').forEach(i => {
@@ -5128,16 +5129,14 @@
     }
 
     // ─── Messages from the Dev ──────────────────────────────────────────────
-    // Fetching and the schedule are in 05 (checkMessages). The welcome ships in the script, so a new
-    // install has it before any check; ts 1 sorts it below every manifest message and above a
-    // seenTs of 0, which is what gives a new install its dot.
+    // Fetching and the schedule are in 05 (checkMessages). A fixed welcome above an inbox of cards,
+    // each opening its message.
     const MAIL_GLYPH = '✉︎';
-    const WELCOME_MESSAGE = {
-        id: 'welcome',
-        title: 'Messages from the Dev',
-        ts: 1,
-        html: '<p>[Welcome message placeholder: what this section is and how messages reach it.]</p>'
-    };
+    // Torn's compose link takes a recipient but ignores the subject, so prefillFeedbackSubject()
+    // reads it back from the address on arrival.
+    const FEEDBACK_SUBJECT = 'BBGL Feedback: ';
+    const FEEDBACK_HASH = `#/p=compose&XID=3550896&subject=${encodeURIComponent(FEEDBACK_SUBJECT)}`;
+    const MESSAGES_WELCOME_HTML = `<div class="bbgl-msg-welcome"><b>Welcome to the Fully Bricked Bulletin Board</b><p>News, announcements, and the occasional apology gets posted here.</p><p>Found a bug or have an idea? <a href="https://www.torn.com/messages.php${FEEDBACK_HASH}" target="_blank" rel="noopener noreferrer">Message me on Torn</a>.</p></div>`;
 
     const escMsgText = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -5145,8 +5144,7 @@
         return (runtime.devMode && runtime._devMsgVersion) || SCRIPT_VERSION;
     }
 
-    // Manifest entries that pass every rule, newest first, with the welcome last. Anything malformed,
-    // with an unknown audience, scheduled for later or expired is left out.
+    // Manifest entries that pass every rule, newest first. Anything malformed, with an unknown audience, scheduled for later or expired is left out.
     function getEligibleMessages(st = loadMessageState()) {
         const out = [];
         const man = st.manifest;
@@ -5169,7 +5167,6 @@
             out.push({ id: m.id, title: typeof m.title === 'string' ? m.title : '', file: m.file, ts });
         }
         out.sort((a, b) => b.ts - a.ts);
-        out.push(WELCOME_MESSAGE);
         return out;
     }
 
@@ -5202,8 +5199,10 @@
         return `${CONSTANTS.MONTHS_SHORT[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
     }
 
+    const isMessageUnread = (m, st) => !((st.read[m.id] || 0) >= m.ts);
+
     function hasUnreadMessage(st = loadMessageState()) {
-        return getEligibleMessages(st)[0].ts > (st.seenTs || 0);
+        return getEligibleMessages(st).some(m => isMessageUnread(m, st));
     }
 
     // Badge, open window and retire screen, from the saved state. Runs on boot, after each check, on
@@ -5215,8 +5214,9 @@
             const el = document.getElementById(id);
             if (el) el.classList.toggle('bbgl-msg-unread', unread);
         });
+        refreshGuideHint();
         renderRetireOverlay(isScriptRetired(st));
-        if (document.getElementById('bbgl-msg-overlay')) renderMessagesList(st);
+        if (document.querySelector('#bbgl-msg-overlay .bbgl-msg-list')) renderMessagesList(st);
     }
 
     function renderRetireOverlay(show) {
@@ -5235,40 +5235,53 @@
         host.appendChild(el);
     }
 
-    function buildMessageItemHTML(m) {
-        const date = m.ts > 1 ? `<span class="bbgl-msg-date">${formatMessageDate(m.ts)}</span>` : '';
-        const body = m.html ? sanitizeMessageHTML(m.html) : DOC_LOADING_HTML;
-        return `<article class="bbgl-msg-item" data-msg-id="${escMsgText(m.id)}"><div class="bbgl-msg-meta"><span class="bbgl-msg-title">${escMsgText(m.title || 'Message')}</span>${date}</div><div class="bbgl-msg-body">${body}</div></article>`;
+    const messageDateHTML = m => `<span class="bbgl-msg-date">${formatMessageDate(m.ts)}</span>`;
+
+    function buildMessageCardHTML(m, st) {
+        return `<button type="button" class="bbgl-msg-card${isMessageUnread(m, st) ? ' is-unread' : ''}" data-msg-id="${escMsgText(m.id)}"><span class="bbgl-msg-dot"></span><span class="bbgl-msg-subject">${escMsgText(m.title || 'Message')}</span>${messageDateHTML(m)}</button>`;
     }
 
-    // Rebuilds the list only when the set of messages changed, then fills in bodies as they load.
+    // The window shows either the list or one open message; setMessagesView swaps between them.
+    function setMessagesView(html, reading) {
+        const win = document.querySelector('#bbgl-msg-overlay .bbgl-msg-window');
+        if (!win) return null;
+        win.classList.toggle('is-reading', reading);
+        const view = win.querySelector('.bbgl-msg-view');
+        view.innerHTML = html;
+        view.scrollTop = 0;
+        return view;
+    }
+
     function renderMessagesList(st = loadMessageState()) {
-        const list = document.querySelector('#bbgl-msg-overlay .bbgl-msg-list');
-        if (!list) return;
-        const msgs = getEligibleMessages(st);
-        const key = msgs.map(m => m.id).join('|');
-        if (list.dataset.key === key) return;
-        list.dataset.key = key;
-        list.innerHTML = msgs.map(buildMessageItemHTML).join('');
-        msgs.forEach(m => {
-            if (!m.file) return;
-            fetchDoc(MESSAGES.DIR + m.file.replace(/\.html$/, '')).then(html => {
-                const body = list.querySelector(`.bbgl-msg-item[data-msg-id="${CSS.escape(m.id)}"] .bbgl-msg-body`);
-                if (body) body.innerHTML = sanitizeMessageHTML(html);
-            }).catch(() => {
-                const body = list.querySelector(`.bbgl-msg-item[data-msg-id="${CSS.escape(m.id)}"] .bbgl-msg-body`);
-                if (body) body.innerHTML = DOC_ERROR_HTML;
-            });
-        });
+        const cards = getEligibleMessages(st).map(m => buildMessageCardHTML(m, st)).join('');
+        setMessagesView(`${MESSAGES_WELCOME_HTML}<div class="bbgl-msg-list"><div class="bbgl-msg-list-head">Inbox</div>${cards || '<div class="bbgl-msg-empty">No messages right now.</div>'}</div>`, false);
     }
 
-    function markMessagesSeen() {
+    // Counts as read once its text is showing, so a failed download keeps the dot.
+    async function openMessage(id) {
+        const m = getEligibleMessages().find(x => x.id === id);
+        if (!m) return renderMessagesList();
+        const view = setMessagesView(`<article class="bbgl-msg-item"><div class="bbgl-msg-title">${escMsgText(m.title || 'Message')}</div>${messageDateHTML(m)}<div class="bbgl-msg-body">${DOC_LOADING_HTML}</div><div class="bbgl-msg-sign">&ndash; <a href="https://www.torn.com/profiles.php?XID=3550896" target="_blank" rel="noopener noreferrer">BigBlackHawk</a></div></article>`, true);
+        if (!view) return;
+        const body = view.querySelector('.bbgl-msg-body');
+        try {
+            const html = await fetchDoc(MESSAGES.DIR + m.file.replace(/\.html$/, ''));
+            if (!body.isConnected) return;
+            body.innerHTML = sanitizeMessageHTML(html);
+        } catch (e) {
+            body.innerHTML = DOC_ERROR_HTML;
+            return;
+        }
+        markMessageRead(m);
+    }
+
+    function markMessageRead(m) {
         const st = loadMessageState();
-        const newest = getEligibleMessages(st)[0].ts;
-        if ((st.seenTs || 0) >= newest) return;
-        st.seenTs = newest;
+        if (!isMessageUnread(m, st)) return;
+        st.read[m.id] = m.ts;
         saveMessageState(st);
         _syncChannel.postMessage({ type: 'msg:update', from: _TAB_ID });
+        refreshMessageUI();
     }
 
     function closeMessages() {
@@ -5284,22 +5297,59 @@
         closeMessages();
         const el = document.createElement('div');
         el.id = 'bbgl-msg-overlay';
-        el.innerHTML = `<div class="bbgl-msg-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-msg-close" title="Close">${ICONS.CLOSE}</div><div class="bbgl-msg-head">Messages from the Dev</div><div class="bbgl-msg-list"></div></div>`;
+        el.innerHTML = `<div class="bbgl-msg-window"><div class="close-settings-btn bbgl-close-x" id="bbgl-msg-close" title="Close">${ICONS.CLOSE}</div><div class="bbgl-prefs-tab-title bbgl-msg-head"><button type="button" class="bbgl-msg-back" title="Back to messages">&lsaquo;</button><span>Messages from the Dev</span></div><div class="bbgl-msg-view"></div></div>`;
         // Clicks stay inside: the floating panel's header and content handlers would otherwise act on them.
         el.addEventListener('click', e => {
             e.stopPropagation();
-            if (e.target === el || e.target.closest('#bbgl-msg-close')) closeMessages();
+            if (e.target === el || e.target.closest('#bbgl-msg-close')) return closeMessages();
+            const card = e.target.closest('.bbgl-msg-card');
+            if (card) openMessage(card.dataset.msgId);
+            else if (e.target.closest('.bbgl-msg-back')) renderMessagesList();
         });
         host.appendChild(el);
         renderMessagesList();
-        markMessagesSeen();
-        refreshMessageUI();
     }
 
     function toggleMessages(e) {
         if (e) e.stopPropagation();
         if (document.getElementById('bbgl-msg-overlay')) closeMessages();
         else openMessages();
+    }
+
+    // Fills the subject after the welcome's feedback link opened Torn's compose page. Only an empty
+    // box is touched, and nothing is ever sent.
+    function prefillFeedbackSubject() {
+        if (location.pathname !== '/messages.php' || location.hash !== FEEDBACK_HASH) return;
+        let tries = 0;
+        const timer = setInterval(() => {
+            const box = document.querySelector('.content-wrapper input[name="subject"]');
+            if (!box && ++tries < 60) return;
+            clearInterval(timer);
+            if (!box || box.value) return;
+            box.value = FEEDBACK_SUBJECT;
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            box.dispatchEvent(new Event('change', { bubbles: true }));
+            box.focus();
+            box.setSelectionRange(box.value.length, box.value.length);
+        }, 250);
+    }
+
+    // ─── Feature Guide hint ──────────────────────────────────────────────────
+    // Dots on the gear and the Feature Guide button for a new install. Turned on by Initialize Log
+    // unless already settled, and off for good by opening the guide or importing a log.
+    function setGuideHint(on) {
+        if (on && localStorage.getItem(KEYS.GUIDE_HINT) !== null) return;
+        localStorage.setItem(KEYS.GUIDE_HINT, on ? '1' : '0');
+        _syncChannel.postMessage({ type: 'msg:update', from: _TAB_ID });
+        refreshGuideHint();
+    }
+
+    function refreshGuideHint() {
+        const on = localStorage.getItem(KEYS.GUIDE_HINT) === '1';
+        ['bbgl-settings-btn', 'bbgl-page-settings', 'feature-guide-btn'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('bbgl-guide-hint', on);
+        });
     }
 
     // ─── Backfill overlay and notices ────────────────────────────────────────
@@ -5500,7 +5550,7 @@
     }
 
     function buildWelcomeIntroSection() {
-        const body = `<div id="bbgl-welcome-intro-text">${DOC_LOADING_HTML}</div>${buildButton('init-privacy-btn', 'PRIVACY DISCLOSURE', '', `margin:0 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('top')}`)}${buildButton('init-demo-btn', 'DEMO', 'purple', `margin:0 10px 8px 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('bottom')}`)}`;
+        const body = `<div id="bbgl-welcome-intro-text">${DOC_LOADING_HTML}</div>${buildButton('init-privacy-btn', 'PRIVACY DISCLOSURE', '', `margin:0 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('top')}`)}${buildButton('init-guide-btn', 'FEATURE GUIDE', '', `margin:0 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('mid')}`)}${buildButton('init-demo-btn', 'DEMO', 'purple', `margin:0 10px 8px 10px; width: calc(100% - 20px); display:block; ${stackBtnStyle('bottom')}`)}<div class="bbgl-author-title"><span class="bbgl-author-by">Developed By</span><a class="bbgl-author-link" href="https://www.torn.com/profiles.php?XID=3550896" target="_blank" rel="noopener noreferrer"><u>BigBlackHawk</u></a></div>`;
         // Its own card with no title bar, so the welcome text gets the room; the doc styles the text.
         return `<div class="bbgl-welcome-card">${body}</div>`;
     }
@@ -5516,9 +5566,10 @@
 
     function buildWelcomeReturningSection() {
         const note = `<div id="bbgl-welcome-returning-text">${DOC_LOADING_HTML}</div>`;
+        const inputHTML = buildApiEntryField('returning', 'margin:8px 10px;');
         const importBtn = buildButton('init-returning-import-btn', 'IMPORT LOG', '', 'margin:0 10px 8px 10px; width: calc(100% - 20px); display:block;');
         const hiddenFile = `<input type="file" id="init-import-file" accept=".json,application/json" style="display:none">`;
-        return buildSection('Returning User', note + importBtn + hiddenFile, 'margin-bottom:5px; padding:4px 0;');
+        return buildSection('Returning User', note + inputHTML + importBtn + hiddenFile, 'margin-bottom:5px; padding:4px 0;');
     }
 
     async function populateWelcomeContent(wv) {
@@ -5538,7 +5589,7 @@
     function getWelcomeHTML() {
         const isInit = !!localStorage.getItem('bbgl_initialized') || runtime.demoMode;
         const closeBtn = isInit ? `<div class="close-settings-btn bbgl-close-x" title="Close">${ICONS.CLOSE}</div>` : '';
-        return `${closeBtn}<div class="bbgl-settings-scroll-area">${buildWelcomeIntroSection()}${buildWelcomeInitSection()}${buildWelcomeReturningSection()}</div>`;
+        return `${closeBtn}<div class="bbgl-settings-scroll-area">${buildWelcomeReturningSection()}${buildWelcomeIntroSection()}${buildWelcomeInitSection()}</div>`;
     }
 
     function buildSettingsGeneralSection() {
@@ -5546,7 +5597,7 @@
         const logRows = c.dayStart() + c.weekStart() + c.placement();
         const bestGymGroup = c.bestGym() + c.bestGymSpecialist() + c.bestGymUnpurchased();
         // Outside the backfill mask so it always works.
-        const guideBtn = buildButton('feature-guide-btn', 'FEATURE GUIDE', 'purple', 'margin: 8px 10px; width: calc(100% - 20px); display: block;');
+        const guideBtn = buildButton('feature-guide-btn', '<span>FEATURE GUIDE</span>', 'purple', 'margin: 8px 10px; width: calc(100% - 20px); display: block;');
         return buildSection('General Settings', `<div class="bbgl-mask-host" data-bf-mask="format">${logRows}</div>${bestGymGroup}${guideBtn}`);
     }
 

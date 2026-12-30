@@ -1,14 +1,22 @@
 <style>
 /* Sizes follow the box width (cqi), so the text is smaller and the side margins drop away on narrow screens. Fixed values come first for browsers without container units. */
-.bbgl-wd { container-type: inline-size; padding: 14px 12px 4px; font-family: Arial, sans-serif; color: #ddd; }
+/* The text sits in an inset card like .bbgl-author-block, lined up with the buttons under it. */
+.bbgl-wd { container-type: inline-size; margin: 10px; font-family: Arial, sans-serif; color: #ddd; }
+/* Scrolls on its own. The shadow at an edge means there's more text that way: the two solid layers scroll with the text and cover it at the ends. */
+.bbgl-wd .wd-card { box-sizing: border-box; max-height: min(400px, 55vh); overflow-y: auto; padding: 18px 14px 14px; border: 1px solid #3a3a3a; border-radius: 4px; scrollbar-width: thin; scrollbar-color: #666 transparent; background: linear-gradient(#2a2a2a 40%, transparent) top / 100% 48px no-repeat local, linear-gradient(transparent, #2a2a2a 60%) bottom / 100% 48px no-repeat local, linear-gradient(rgba(0, 0, 0, .55), transparent) top / 100% 18px no-repeat scroll, linear-gradient(transparent, rgba(0, 0, 0, .55)) bottom / 100% 18px no-repeat scroll, #2a2a2a; }
+/* Short enough in the small panel to see the whole box with the buttons under it. */
+#bbgl-panel.bbgl-compact .bbgl-wd .wd-card { max-height: 250px; }
 .bbgl-wd p { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: #ddd; }
-.bbgl-wd .wd-body { margin: 0 clamp(0px, 9cqi - 32px, 64px) 8px; font-size: clamp(12.5px, 2.6cqi + 4px, 14px); }
+/* A narrow column with open lines, so no paragraph reads as a wall. */
+.bbgl-wd .wd-body { max-width: 560px; margin: 0 auto 14px; font-size: clamp(12.5px, 2.6cqi + 4px, 14px); line-height: 1.65; }
+/* Splits the text into its parts: the story, the job, the reward, the sign-up line. */
+.bbgl-wd .wd-break { width: 120px; height: 1px; margin: 22px auto; border: 0; background: linear-gradient(90deg, transparent, rgba(185, 140, 255, .55), transparent); }
 .bbgl-wd .wd-lead { margin: 4px clamp(0px, 5cqi - 16px, 40px) 0; text-align: center; font-size: clamp(18px, 3.6cqi + 6px, 22px); line-height: 1.3; color: #fff; font-weight: bold; }
 .bbgl-wd .wd-sub { margin: 1.1em clamp(0px, 5cqi - 16px, 40px) 1.4em; text-align: center; font-size: clamp(13.5px, 2.6cqi + 5px, 15px); color: #bbb; font-weight: bold; letter-spacing: .3px; }
 .bbgl-wd .wd-punch { margin: 10px clamp(0px, 9cqi - 32px, 64px) 2px; text-align: center; font-size: clamp(15px, 3cqi + 5px, 17px); color: #ccc; font-style: italic; font-weight: bold; }
-.bbgl-wd .wd-quote { margin: 2px clamp(0px, 9cqi - 32px, 64px) 10px; text-align: center; font-size: clamp(14px, 2.8cqi + 5px, 16px); font-weight: bold; color: #fff; }
-.bbgl-wd .wd-punch-2 { margin-top: 0; margin-bottom: 10px; color: #fff; font-style: normal; font-weight: bold; }
-.bbgl-wd .wd-close { margin: 12px clamp(0px, 5cqi - 16px, 40px) 4px; text-align: center; font-size: clamp(16px, 3.4cqi + 5px, 19px); line-height: 1.35; font-weight: bold; }
+.bbgl-wd .wd-quote { margin: 20px clamp(0px, 9cqi - 32px, 64px); text-align: center; font-size: clamp(14px, 2.8cqi + 5px, 16px); font-weight: bold; color: #fff; }
+.bbgl-wd .wd-punch-2 { margin-top: 0; margin-bottom: 16px; color: #fff; font-style: normal; font-weight: bold; }
+.bbgl-wd .wd-close { margin: 12px clamp(0px, 5cqi - 16px, 40px) 4px; text-align: center; font-size: clamp(16px, 3.4cqi + 5px, 19px); line-height: 1.35; font-weight: bold; text-wrap: balance; }
 .bbgl-wd .wd-cta { margin-top: 0; letter-spacing: .3px; }
 .bbgl-wd b { color: #e6e6e6; }
 /* Script lettering like the sign in the calendar header, without the neon (Dancing Script, loaded by the script's Google Fonts link). */
@@ -27,30 +35,30 @@
 /* Torn resets <i> (it uses it for icons), so italics need forcing. */
 .bbgl-wd i, .bbgl-author-block i { font-style: italic !important; color: #c9c9c9; }
 .bbgl-wd i { font-weight: bold; }
-/* Sign-off: a fading purple rule, then a small muted "Developed By" over the name. */
-.bbgl-wd .bbgl-author-title { display: block; text-align: center; margin: 12px 0 6px; padding-top: 8px; background: linear-gradient(90deg, transparent, rgba(185, 140, 255, .55), transparent) top / 100% 1px no-repeat; }
-.bbgl-wd .bbgl-author-by { display: block; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #888; }
-.bbgl-wd .bbgl-author-link { font-size: 17px; font-weight: bold; letter-spacing: .5px; color: #b98cff; border-bottom: none; text-decoration: none; text-shadow: 0 0 8px rgba(185, 140, 255, .35); }
-.bbgl-wd .bbgl-author-link:hover { color: #d1b3ff; }
+.bbgl-wd .wd-body i { font-weight: normal; color: inherit; }
 </style>
 <div class="bbgl-wd">
+<div class="wd-card" tabindex="0">
 <p class="wd-lead">Hey you Xanax-ridden zombies, listen up.</p>
 <p class="wd-sub">This is BigBlackHawk.</p>
 <p class="wd-body">Whenever you&rsquo;re done <i>&lsquo;discovering your potential&rsquo;</i> through a haze of Erotic DVDs on an Ecstasy bender, <b>pull your damn pants up</b>. We&rsquo;ve got a situation.</p>
 <p class="wd-body"><span class="wd-brand">Fully Bricked <span class="wd-brand-fit">Fitness</span><sup class="wd-tm">&trade;</sup></span> gym membership has hit rock bottom; and I don&rsquo;t mean the kind you&rsquo;d find in a crack pipe behind the dumpsters.</p>
-<p class="wd-body">Ever since the <i style="color:#e6e6e6;">&ldquo;Sauna-cost,&rdquo;</i> when our thermostat broke and turned the sauna into a functioning gas chamber for the 5:00 AM yoga class, business has been a bit&hellip; <i>flaccid.</i></p>
+<p class="wd-body">Ever since the <i>&ldquo;Sauna-cost,&rdquo;</i> when our thermostat broke and turned the sauna into a functioning gas chamber for the 5:00 AM yoga class, business has been a bit&hellip; <i>flaccid.</i></p>
 <p class="wd-body">But our boss, <i>Mr. Hardohn</i>, isn&rsquo;t the type to take a rough ride lying down. Being the shrewd yet uncreative businessman he is, he gathered us all around to announce his <i>&ldquo;visionary&rdquo;</i> new strategy:</p>
 <p class="wd-quote">&ldquo;Let&rsquo;s just pivot from Gyms to <span class="wd-gem">Gems</span>!&rdquo;</p>
 <p class="wd-body">Now we&rsquo;re selling precious rocks and gold bars to those who don&rsquo;t want the government knowing they have them. This sudden rise in revenue has the Tax-man sniffing around our books like Duke looking for a glazed donut in a trash can.</p>
+<hr class="wd-break">
 <p class="wd-body">So, <b>your task is simple:</b> work out at Crims, George&rsquo;s&hellip; <i>or wherever you feel most comfortable naked and vulnerable in a communal shower with other men.</i></p>
 <p class="wd-body">Our gym logs will <b>automatically track your progress</b> for you. If you work out hard enough, we&rsquo;ll even show you how much money you&rsquo;re helping us make.</p>
+<hr class="wd-break">
 <p class="wd-punch">What&rsquo;s that? You want a reward? A little sticker?</p>
 <p class="wd-punch wd-punch-2">Good. Because that&rsquo;s what we have.</p>
 <p class="wd-body">Each day you hit the training goals that we&rsquo;ve pre-determined for you, we&rsquo;ll give you a shiny little <b class="wd-holo">Torn-inspired sticker</b> featuring your favorite black rooster, <i>Mr. BlackHawk himself.</i></p>
 <p class="wd-body">Make us enough money in a week, and we&rsquo;ll give you a <b>brand new one</b> to put on your calendar like a <i>special little guy.</i></p>
+<hr class="wd-break">
 <p class="wd-close">You keep the Tax-man blind, and we&rsquo;ll keep your progress visible.</p>
 <p class="wd-close wd-cta">Start tracking your gym gains now and prove you&rsquo;re a grower and not just a show&#8209;er.</p>
-<div class="bbgl-author-title"><span class="bbgl-author-by">Developed By</span><a class="bbgl-author-link" href="https://www.torn.com/profiles.php?XID=3550896" target="_blank"><u>BigBlackHawk</u></a></div>
+</div>
 </div>
 <!--RETURNING-->
-<div class="bbgl-author-block"><strong>Welcome back!</strong><p>To skip the backfill and keep your rewards synced between devices, simply input your API key above and import the log exported from your other device.</p><p style="font-size: 9px;"><i>Export your primary log to Google Drive, Apple Cloud, or OneDrive for easier transfer between devices.</i></p></div>
+<div class="bbgl-author-block"><strong>Welcome back!</strong><p>To skip the backfill and keep your rewards synced between devices, simply input your existing API key and import the log exported from your other device.</p><p style="font-size: 11px;"><i>Export your primary log to Google Drive, Apple Cloud, or OneDrive for easier transfer between devices.</i></p></div>

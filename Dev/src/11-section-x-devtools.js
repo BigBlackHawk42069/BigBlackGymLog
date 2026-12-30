@@ -379,7 +379,7 @@
             buildDevButton('Check Now', () => checkMessages(true), smallBtn),
             buildDevButton('Reset Seen', () => {
                 const st = loadMessageState();
-                st.seenTs = 0;
+                st.read = {};
                 saveMessageState(st);
                 refreshMessageUI();
             }, smallBtn),
@@ -420,7 +420,7 @@
         refreshers.push(() => {
             const st = loadMessageState();
             const fmt = ms => ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' TCT' : '-';
-            const shown = getEligibleMessages(st).length - 1;
+            const shown = getEligibleMessages(st).length;
             const listed = st.manifest && Array.isArray(st.manifest.messages) ? st.manifest.messages.length : 0;
             setTextIfChanged(info, `Next check: ${fmt(st.nextCheck)}\nLast check: ${fmt(st.lastCheck)}\nShown ${shown} of ${listed} listed · ${hasUnreadMessage(st) ? 'unread' : 'read'}${isScriptRetired(st) ? ' · RETIRED' : ''}`);
         });

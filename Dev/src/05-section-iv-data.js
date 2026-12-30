@@ -1611,17 +1611,18 @@
     function loadMessageState() {
         let st = null;
         try { st = JSON.parse(localStorage.getItem(KEYS.MESSAGES) || 'null'); } catch (e) { /* rebuilt below */ }
-        if (st && typeof st === 'object' && st.firstSeen) return st;
-        const now = Date.now();
-        st = {
-            firstSeen: now,
-            // First slot at least FIRST_WAIT_MS away, so new installs see only the built-in welcome at first.
-            nextCheck: Math.ceil((now + MESSAGES.FIRST_WAIT_MS) / MESSAGES.SLOT_MS) * MESSAGES.SLOT_MS,
-            etag: null,
-            manifest: null,
-            seenTs: 0
-        };
-        saveMessageState(st);
+        const fresh = !st || typeof st !== 'object' || !st.firstSeen;
+        if (fresh) st = { firstSeen: Date.now(), nextCheck: null, etag: null, manifest: null };
+        // Read messages: id -> the published time that was read, so a re-dated message is unread again.
+        if (!st.read) st.read = {};
+        // The first check waits until FIRST_WAIT_MS after the log is initialized, so a new install
+        // starts with an empty inbox.
+        const start = !st.nextCheck && localStorage.getItem('bbgl_initialized');
+        if (start) {
+            st.firstSeen = Date.now();
+            st.nextCheck = st.firstSeen + MESSAGES.FIRST_WAIT_MS;
+        }
+        if (fresh || start) saveMessageState(st);
         return st;
     }
 
@@ -1664,18 +1665,21 @@
     // the Web Lock, then a re-read of the saved state in case another tab just did it.
     async function checkMessages(force = false) {
         if (_msgChecking) return;
-        if (!force && Date.now() < loadMessageState().nextCheck) return scheduleMessageCheck();
+        const due = st => !!st.nextCheck && Date.now() >= st.nextCheck;
+        if (!force && !due(loadMessageState())) return scheduleMessageCheck();
         _msgChecking = true;
         const run = async () => {
             const st = loadMessageState();
             const now = Date.now();
-            if (!force && now < st.nextCheck) return;
+            if (!force && !due(st)) return;
             const nextSlot = Math.floor(now / MESSAGES.SLOT_MS) * MESSAGES.SLOT_MS + MESSAGES.SLOT_MS;
             try {
                 const r = await fetchMessageManifest(st.manifest ? st.etag : null);
                 if (r.status === 'ok') {
                     st.manifest = r.data && typeof r.data === 'object' ? r.data : null;
                     st.etag = r.etag;
+                    const listed = new Set(((st.manifest && st.manifest.messages) || []).map(m => m && m.id));
+                    Object.keys(st.read).forEach(id => { if (!listed.has(id)) delete st.read[id]; });
                 }
                 st.nextCheck = nextSlot;
                 st.lastCheck = now;
@@ -1701,7 +1705,9 @@
 
     function scheduleMessageCheck() {
         clearTimeout(_msgTimer);
-        const wait = loadMessageState().nextCheck - Date.now();
+        const next = loadMessageState().nextCheck;
+        if (!next) return; // not initialized yet
+        const wait = next - Date.now();
         // A tab open across a slot waits a random few minutes past it; past due checks run now.
         const delay = wait > 0 ? wait + Math.floor(Math.random() * MESSAGES.JITTER_MS) : 0;
         _msgTimer = setTimeout(() => checkMessages(), Math.min(delay, 2147483647));
@@ -1714,7 +1720,8 @@
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') checkMessages();
         });
-        // Dev builds bypass the cache and check on every page load.
-        checkMessages(!!runtime._devDocsBase);
+        // Dev builds bypass the cache and check on every page load, once the first wait is over
+        // (the dev widget's Check Now ends it early).
+        checkMessages(!!runtime._devDocsBase && !!loadMessageState().lastCheck);
     }
 

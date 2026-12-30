@@ -3682,12 +3682,11 @@ async function exportData() {
     }, 3000);
 }
 
-function importData(f, onDone, opts = {}) {
+function importData(f, onDone) {
     if (!f) {
         if (onDone) onDone(false);
         return;
     }
-    const silent = !!opts.silent;
     const r = new FileReader();
     r.onload = async (e) => {
         let ok = false;
@@ -3700,7 +3699,7 @@ function importData(f, onDone, opts = {}) {
             const importedVer = (j && j.meta && j.meta.version) ? String(j.meta.version) : '';
             const val = validateImportSchema(j);
             if (!val.ok) {
-                if (!silent) bbglError(`Import Failed: ${val.msg}`);
+                bbglError(`Import Failed: ${val.msg}`);
                 if (onDone) onDone(false);
                 return;
             }
@@ -3780,6 +3779,7 @@ function importData(f, onDone, opts = {}) {
                 // and the Settings button goes back to Clear Log.
                 await DBManager.resetBackfill(completedBackfillState(), { completionSeen: true });
                 announceBackfillState();
+                setGuideHint(false);
                 const rebuilt = DataController._rebuildFromSeries(j.storage.series || [], (j.storage.meta && j.storage.meta.baselineBreakdown) || ZERO_BREAKDOWN);
                 _historyCache = {
                     meta: {
@@ -3812,11 +3812,11 @@ function importData(f, onDone, opts = {}) {
                 calendarState.selectedLabel = null;
                 viewState.activeViewLabel = null;
                 ok = true;
-                if (!silent) renderPanelContent();
-                if (!silent) alert("Training Data Imported Successfully.");
-            } else if (!silent) bbglError("Error: No valid training data found.");
+                renderPanelContent();
+                alert("Training Data Imported Successfully.");
+            } else bbglError("Error: No valid training data found.");
         } catch (err) {
-            if (!silent) bbglError("Error importing file: " + (err.message === "Database not initialized" ? "Database not initialized.\n\nRecommendation: Refresh the page and ensure your browser is not blocking local storage for Torn.com." : "Invalid JSON format."));
+            bbglError("Error importing file: " + (err.message === "Database not initialized" ? "Database not initialized.\n\nRecommendation: Refresh the page and ensure your browser is not blocking local storage for Torn.com." : "Invalid JSON format."));
         }
         const inp = document.getElementById('import-file');
         if (inp) inp.value = '';
@@ -3827,42 +3827,19 @@ function importData(f, onDone, opts = {}) {
     r.readAsText(f);
 }
 
-function importDataFromWelcome(f) {
-    importData(f, async (success) => {
+// The key has already been verified; it's saved only once the import succeeds.
+function importDataFromWelcome(f, key) {
+    importData(f, (success) => {
         if (!success) return;
+        setApiKey(key);
+        localStorage.setItem('bbgl_initialized', '1');
         refreshInitLock();
-        const key = storedApiKey();
-        if (!key) {
-            renderPanelContent();
-            alert("Training Data Imported. Enter your API key and press Initialize Log to continue.");
-            return;
-        }
-        try {
-            const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${key}`);
-            const data = await res.json();
-            if (data.error) {
-                // Same rule as tornGet (05): codes 2 and 13 delete the key, others keep it.
-                const removed = applyKeyRejection(data.error.code, key) === 'removed';
-                bbglError(`Saved API key is no longer valid: ${tornKeyErrorText(data)}\n\nPlease enter a new key to continue.`);
-                renderPanelContent();
-                const wv = dom.welcomeView;
-                const iak = wv && wv.querySelector('#init-api-key');
-                if (iak && removed) iak.value = '';
-                return;
-            }
-            localStorage.setItem('bbgl_initialized', '1');
-            refreshInitLock();
-            calendarState.selectedData = null;
-            calendarState.selectedLabel = Formatter.dateLogical();
-            viewState.activeViewLabel = null;
-            switchView('ledger');
-            syncWithFeedback('FULL_SYNC');
-        } catch (e) {
-            bbglError(MSG_KEY_NETWORK_ERROR);
-            renderPanelContent();
-        }
-    }, {
-        silent: true
+        checkMessages(); // starts the wait for the first check
+        calendarState.selectedData = null;
+        calendarState.selectedLabel = Formatter.dateLogical();
+        viewState.activeViewLabel = null;
+        switchView('ledger');
+        syncWithFeedback('FULL_SYNC');
     });
 }
 async function clearData() {
@@ -3875,7 +3852,7 @@ async function clearData() {
         // Clear Log behaves like a fresh install but must NOT re-prompt onboarding: keep the
         // API key (KEYS.CONFIG) and the 'bbgl_initialized' flag so the welcome screen stays
         // skipped.
-        const keep = [KEYS.CONFIG, KEYS.STATE, 'bbgl_initialized'];
+        const keep = [KEYS.CONFIG, KEYS.STATE, KEYS.MESSAGES, KEYS.GUIDE_HINT, 'bbgl_initialized'];
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const k = localStorage.key(i);
             if (k && k.startsWith('bbgl_') && !keep.includes(k)) localStorage.removeItem(k);

@@ -783,17 +783,21 @@
                         if (e) e.stopPropagation();
                         switchView('ledger');
                     };
-                    const iak = wv.querySelector('#init-api-key');
-                    if (iak) iak.value = userConfig.apiKey || '';
-                    const iwp = wv.querySelector('#init-api-paste');
-                    if (iwp && iak) iwp.onclick = async () => {
-                        try {
-                            const t = await navigator.clipboard.readText();
-                            if (t) iak.value = t.trim();
-                        } catch (e) {
-                            bbglError(MSG_CLIPBOARD_DENIED);
-                        }
-                    };
+                    const iak = wv.querySelector('#init-api-key'),
+                        rak = wv.querySelector('#returning-api-key');
+                    [[iak, '#init-api-paste'], [rak, '#returning-api-paste']].forEach(([input, pasteId]) => {
+                        if (!input) return;
+                        input.value = userConfig.apiKey || '';
+                        const paste = wv.querySelector(pasteId);
+                        if (paste) paste.onclick = async () => {
+                            try {
+                                const t = await navigator.clipboard.readText();
+                                if (t) input.value = t.trim();
+                            } catch (e) {
+                                bbglError(MSG_CLIPBOARD_DENIED);
+                            }
+                        };
+                    });
                     const idaySel = wv.querySelector('#init-day-start');
                     if (idaySel) {
                         idaySel.value = userConfig.dayStartMode;
@@ -808,6 +812,11 @@
                     if (ipb) ipb.onclick = function() {
                         this.blur();
                         openPrivacyModal();
+                    };
+                    const igb = wv.querySelector('#init-guide-btn');
+                    if (igb) igb.onclick = function() {
+                        this.blur();
+                        openFeatureGuideModal();
                     };
                     const isb = wv.querySelector('#init-start-btn');
                     if (isb && iak) isb.onclick = async function() {
@@ -828,6 +837,8 @@
                             if (!runtime.wasVersionWiped) localStorage.setItem(KEYS.CHANGELOG_VER, SCRIPT_VERSION);
                             localStorage.setItem('bbgl_initialized', '1');
                             refreshInitLock();
+                            checkMessages(); // starts the wait for the first check
+                            setGuideHint(true);
                             calendarState.selectedData = null;
                             calendarState.selectedLabel = Formatter.dateLogical();
                             viewState.activeViewLabel = null;
@@ -852,14 +863,29 @@
                     };
                     const rib = wv.querySelector('#init-returning-import-btn'),
                         rif = wv.querySelector('#init-import-file');
-                    if (rib && rif) rib.onclick = function() {
-                        this.blur();
-                        rif.click();
-                    };
-                    if (rif) rif.onchange = (e) => {
-                        const f = e.target.files[0];
-                        if (f) importDataFromWelcome(f);
-                    };
+                    // The key is verified after the file is picked: browsers only open the picker straight
+                    // from the click, not after a network wait.
+                    if (rib && rif && rak) {
+                        rib.onclick = function() {
+                            this.blur();
+                            if (readKeyInput(rak)) rif.click();
+                        };
+                        rif.onchange = async () => {
+                            const f = rif.files[0];
+                            rif.value = ''; // so picking the same file again still counts as a change
+                            const v = f && readKeyInput(rak);
+                            if (!v) return;
+                            rib.innerText = 'VERIFYING...';
+                            rib.disabled = true;
+                            try {
+                                if (await verifyKey(v, rak)) importDataFromWelcome(f, v);
+                            } catch (e) {
+                                bbglError(MSG_KEY_NETWORK_ERROR);
+                            }
+                            rib.innerText = 'IMPORT LOG';
+                            rib.disabled = false;
+                        };
+                    }
                     const idb = wv.querySelector('#init-demo-btn');
                     if (idb) idb.onclick = function() {
                         this.blur();
@@ -1967,6 +1993,7 @@
                 enterDemoFromSettings();
             }
         };
+        refreshGuideHint();
         const fgb = get('feature-guide-btn');
         if (fgb) fgb.onclick = function() {
             this.blur();
@@ -2368,6 +2395,7 @@
         calendarState.selectedLabel = Formatter.dateLogical();
         if (typeof window.initDevTools === 'function') Perf.wrap('init:devTools', window.initDevTools);
         startMessageChecks();
+        prefillFeedbackSubject();
         if (!runtime.demoMode) {
             startBackgroundSync();
         }

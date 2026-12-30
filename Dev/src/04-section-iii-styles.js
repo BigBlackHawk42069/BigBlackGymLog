@@ -1601,6 +1601,41 @@
                         pointer-events: none;
                     }
 
+                    /* New install: the same dot on the gear, and a lighter one by the Feature Guide label. */
+                    #bbgl-settings-btn.bbgl-guide-hint,
+                    #bbgl-page-settings.bbgl-guide-hint,
+                    #feature-guide-btn span {
+                        position: relative;
+                    }
+
+                    #bbgl-settings-btn.bbgl-guide-hint::after,
+                    #bbgl-page-settings.bbgl-guide-hint::after,
+                    #feature-guide-btn.bbgl-guide-hint span::after {
+                        content: '';
+                        position: absolute;
+                        top: 2px;
+                        right: -1px;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 100%;
+                        background: linear-gradient(180deg, #d896e0, #ab47bc);
+                        box-shadow: 0 1px 0 0 rgba(0, 0, 0, .35);
+                        pointer-events: none;
+                    }
+
+                    #bbgl-page-settings.bbgl-guide-hint::after {
+                        top: -1px;
+                        right: -4px;
+                    }
+
+                    #feature-guide-btn.bbgl-guide-hint span::after {
+                        top: -3px;
+                        right: -12px;
+                        width: 9px;
+                        height: 9px;
+                        background: linear-gradient(180deg, #f3c4f9, #d07be0);
+                    }
+
                     .bbgl-native-mail.bbgl-msg-unread::after {
                         top: -1px;
                         right: -4px;
@@ -7977,13 +8012,11 @@
                         margin-bottom: 0;
                     }
 
-                    /* Welcome doc byline: small muted "By" over the name, a fading purple rule below. */
-                    .bbgl-author-block .bbgl-author-title {
-                        display: block;
+                    /* Welcome page signature, under the buttons: a small muted "Developed By" over the name. */
+                    .bbgl-welcome-card .bbgl-author-title {
+                        margin: 10px 0 8px;
+                        font-family: Arial, sans-serif;
                         text-align: center;
-                        margin: 2px 0 10px;
-                        padding-bottom: 8px;
-                        background: linear-gradient(90deg, transparent, rgba(185, 140, 255, 0.55), transparent) bottom / 100% 1px no-repeat;
                     }
 
                     .bbgl-author-title .bbgl-author-by {
@@ -8002,12 +8035,12 @@
                         text-shadow: 0 0 8px rgba(185, 140, 255, 0.35);
                     }
 
-                    .bbgl-author-block .bbgl-author-link {
+                    .bbgl-welcome-card .bbgl-author-link {
                         color: #b98cff;
                         border-bottom-color: rgba(185, 140, 255, 0.4);
                     }
 
-                    .bbgl-author-block .bbgl-author-link:hover {
+                    .bbgl-welcome-card .bbgl-author-link:hover {
                         color: #d1b3ff;
                         border-bottom-color: #b98cff;
                     }
@@ -8084,6 +8117,8 @@
 
                     .bbgl-init-locked #bbgl-settings-btn,
                     .bbgl-init-locked #bbgl-page-settings,
+                    .bbgl-init-locked #bbgl-msg-btn,
+                    .bbgl-init-locked #bbgl-page-msg,
                     .bbgl-init-locked .bbgl-native-sep {
                         display: none !important;
                     }
@@ -8107,18 +8142,31 @@
                         background: rgba(10, 10, 12, .82);
                     }
 
+                    /* Same frame as the modals: tinted edge, soft purple glow, lit hairline on top. */
                     .bbgl-msg-window {
                         position: relative;
                         display: flex;
                         flex-direction: column;
                         width: 100%;
-                        max-width: 640px;
+                        max-width: 560px;
                         min-height: 0;
-                        background: #222;
-                        border: 1px solid #444;
+                        padding: 8px;
+                        box-sizing: border-box;
+                        background: #2a2a2a;
+                        border: 1px solid color-mix(in srgb, #a97bff 42%, #1e1e1e);
                         border-radius: 5px;
-                        box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+                        box-shadow: 0 10px 30px rgba(0, 0, 0, .6), 0 0 30px -10px #a97bff, inset 0 1px 0 rgba(255, 255, 255, .05);
                         color: #ccc;
+                    }
+
+                    .bbgl-msg-window::before {
+                        content: '';
+                        position: absolute;
+                        top: -1px;
+                        left: 12%;
+                        right: 12%;
+                        height: 1px;
+                        background: linear-gradient(90deg, transparent, #a97bff, transparent);
                     }
 
                     /* Page mode: the panel can be far taller than the screen, so the window holds
@@ -8135,61 +8183,160 @@
 
                     .bbgl-msg-head {
                         flex: 0 0 auto;
-                        padding: 10px 40px 9px 14px;
-                        font-family: "Fjalla One", Arial, sans-serif;
-                        font-size: 16px;
-                        letter-spacing: .3px;
-                        color: #eee;
-                        border-bottom: 1px solid #3a3a3a;
+                        justify-content: flex-start;
                     }
 
-                    .bbgl-msg-list {
+                    .bbgl-msg-back {
+                        display: none;
+                        width: 30px;
+                        height: 30px;
+                        margin: 0 -6px 0 -10px;
+                        padding: 0 0 4px;
+                        background: none;
+                        border: 0;
+                        font: 24px/26px Arial, sans-serif;
+                        color: #b98cff;
+                        cursor: pointer;
+                    }
+
+                    .bbgl-msg-back:hover { color: #d1b3ff; }
+                    .is-reading .bbgl-msg-back { display: block; }
+
+                    .bbgl-msg-view {
                         flex: 1 1 auto;
                         min-height: 0;
                         overflow-y: auto;
-                        padding: 4px 14px 10px;
+                        scrollbar-width: thin;
+                        scrollbar-color: #555 transparent;
+                        padding: 8px;
+                        background: #333;
+                        border: 1px solid #111;
+                        border-top: none;
+                        border-radius: 0 0 5px 5px;
+                        box-shadow: inset 0 3px 5px rgba(0, 0, 0, .2);
                     }
 
-                    .bbgl-msg-item {
-                        padding: 10px 0;
+                    .bbgl-msg-welcome {
+                        padding: 8px 8px 18px;
+                        font: 12px/1.5 Arial, sans-serif;
+                        color: #aaa;
+                        text-align: center;
+                        text-wrap: balance;
                     }
 
-                    .bbgl-msg-item + .bbgl-msg-item {
-                        border-top: 1px solid #333;
-                    }
-
-                    .bbgl-msg-meta {
-                        display: flex;
-                        align-items: baseline;
-                        justify-content: space-between;
-                        gap: 10px;
+                    .bbgl-msg-welcome b {
+                        display: block;
                         margin-bottom: 6px;
+                        font-size: 15px;
+                        line-height: 1.3;
+                        color: #fff;
                     }
 
-                    .bbgl-msg-title {
-                        font-size: 13px;
+                    .bbgl-msg-welcome p { margin: 0; }
+                    .bbgl-msg-welcome p + p { margin-top: 4px; }
+
+                    .bbgl-msg-list {
+                        background: #2a2a2a;
+                        border: 1px solid #3a3a3a;
+                        border-radius: 4px;
+                        overflow: hidden;
+                    }
+
+                    .bbgl-msg-list-head {
+                        padding: 7px 10px;
+                        font: 700 11px Arial, sans-serif;
+                        letter-spacing: .5px;
+                        text-transform: uppercase;
+                        color: #999;
+                        background: #242424;
+                        border-bottom: 1px solid #3a3a3a;
+                    }
+
+                    .bbgl-msg-empty {
+                        padding: 14px 10px;
+                        font: italic 12px Arial, sans-serif;
+                        color: #888;
+                        text-align: center;
+                    }
+
+                    .bbgl-msg-card {
+                        display: flex;
+                        align-items: center;
+                        gap: 9px;
+                        width: 100%;
+                        box-sizing: border-box;
+                        padding: 11px 10px;
+                        background: none;
+                        border: 0;
+                        font: 12px/1.35 Arial, sans-serif;
+                        color: #aaa;
+                        text-align: left;
+                        cursor: pointer;
+                    }
+
+                    .bbgl-msg-card + .bbgl-msg-card { border-top: 1px solid #383838; }
+                    .bbgl-msg-card:hover { background: #303030; }
+
+                    .bbgl-msg-card.is-unread {
                         font-weight: 700;
-                        color: #d896e0;
+                        color: #fff;
+                    }
+
+                    /* Always takes its space, so subjects line up whether read or not. */
+                    .bbgl-msg-dot {
+                        flex: 0 0 auto;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 100%;
+                    }
+
+                    .is-unread .bbgl-msg-dot {
+                        background: linear-gradient(180deg, #d896e0, #ab47bc);
+                        box-shadow: 0 1px 0 0 rgba(0, 0, 0, .35);
+                    }
+
+                    .bbgl-msg-subject {
+                        flex: 1 1 auto;
+                        min-width: 0;
+                        overflow-wrap: anywhere;
                     }
 
                     .bbgl-msg-date {
                         flex: 0 0 auto;
                         font-size: 11px;
-                        color: #777;
+                        font-weight: 400;
+                        color: #888;
+                    }
+
+                    .bbgl-msg-item {
+                        padding: 12px 14px;
+                        background: #2a2a2a;
+                        border: 1px solid #3a3a3a;
+                        border-radius: 4px;
+                    }
+
+                    .bbgl-msg-title {
+                        font-size: 15px;
+                        font-weight: 700;
+                        line-height: 1.3;
+                        color: #fff;
                     }
 
                     .bbgl-msg-body {
+                        margin-top: 10px;
                         font-size: 12px;
                         line-height: 1.6;
                         overflow-wrap: anywhere;
                     }
 
                     .bbgl-msg-body p {
-                        margin: 0 0 8px;
+                        margin: 0 0 10px;
                     }
 
-                    .bbgl-msg-body a {
-                        color: #69f0ae;
+                    .bbgl-msg-welcome a,
+                    .bbgl-msg-body a,
+                    .bbgl-msg-sign a {
+                        color: #b98cff;
                     }
 
                     .bbgl-msg-body img {
@@ -8197,12 +8344,20 @@
                         height: auto;
                     }
 
-                    .bbgl-expanded .bbgl-msg-head,
-                    .bbgl-mode-page .bbgl-msg-head { font-size: 18px; }
-                    .bbgl-expanded .bbgl-msg-title,
-                    .bbgl-mode-page .bbgl-msg-title { font-size: 14px; }
+                    .bbgl-msg-sign {
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #888;
+                    }
+
+                    .bbgl-expanded .bbgl-msg-card,
+                    .bbgl-mode-page .bbgl-msg-card,
                     .bbgl-expanded .bbgl-msg-body,
-                    .bbgl-mode-page .bbgl-msg-body { font-size: 13px; }
+                    .bbgl-mode-page .bbgl-msg-body,
+                    .bbgl-expanded .bbgl-msg-sign,
+                    .bbgl-mode-page .bbgl-msg-sign { font-size: 13px; }
+                    .bbgl-expanded .bbgl-msg-title,
+                    .bbgl-mode-page .bbgl-msg-title { font-size: 17px; }
 
                     #bbgl-retire-overlay {
                         z-index: 65;

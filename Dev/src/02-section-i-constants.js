@@ -50,6 +50,7 @@
         WARS_DATA: 'bbgl_wars_data_v1',
         FACTION_HISTORY: 'bbgl_faction_history_v1',
         MESSAGES: 'bbgl_messages_v1',
+        GUIDE_HINT: 'bbgl_guide_hint',                // '1' = dots pointing a new user to the Feature Guide, '0' = done
         LEVEL_DOCS: 'bbgl_level_docs_v1'
     };
     // Testing-phase reset lever: anyone whose last-seen script version (KEYS.CHANGELOG_VER)
