@@ -4784,7 +4784,7 @@
         localStorage.setItem(KEYS.CHANGELOG_VER, SCRIPT_VERSION);
         localStorage.removeItem(KEYS.CHANGELOG_NOTIF);
         syncChangelogNotif(false);
-        return openDocModal('bbgl-changelog-modal', 'BBGL Test Phase Changelog', { doc: 'changelog', bodyStyle: 'font-family:Arial,sans-serif; font-size:12px; color:#ccc; line-height:1.7;' });
+        return openDocModal('bbgl-changelog-modal', 'Big Black Changelog', { doc: 'changelog', bodyStyle: 'font-family:Arial,sans-serif; font-size:12px; color:#ccc; line-height:1.7;' });
     }
 
     // ─── Feature Guide ──────────────────────────────────────────────────────
@@ -4830,6 +4830,11 @@
             clearTimeout(goSection.t);
             goSection.t = setTimeout(() => { spyOff = false; }, 700);
         }
+        // A tab's pictures all load when it opens, so turning a card's page never waits for one. Lazy alone
+        // would hold back the pages not showing yet.
+        function loadPictures() {
+            pane().querySelectorAll('img').forEach(i => { i.loading = 'eager'; });
+        }
         function setTab(t, sec) {
             tab = t;
             root.querySelectorAll('.fg-tab').forEach(e => e.classList.toggle('on', e.dataset.tab === t));
@@ -4838,6 +4843,7 @@
             body.scrollTop = 0;
             body.style.scrollBehavior = '';
             buildChips();
+            loadPictures();
             if (sec) requestAnimationFrame(() => goSection(sec));
         }
         body.addEventListener('scroll', () => {
@@ -4972,6 +4978,7 @@
         });
         root.querySelectorAll('img').forEach(i => i.loading = 'lazy');
         buildChips();
+        loadPictures();
         if (edit) return { back: () => false };
 
         // Pictures: an expand button (shown by the stylesheet at phone width) opening the picture at a
@@ -5064,12 +5071,17 @@
         // A shadow root, so neither Torn's styles nor the guide's reach each other.
         const root = host.attachShadow({ mode: 'open' });
         const base = document.createElement('style');
-        base.textContent = `:host { all: initial; } .fg-root { display: flow-root; height: 100%; } .fg-note { padding: 40vh 20px 0; color: #aaa; font: 14px Arial, sans-serif; text-align: center; }`;
+        base.textContent = `:host { all: initial; } .fg-root { display: flow-root; height: 100%; } .fg-note { padding: 40vh 20px 0; color: #aaa; font: 14px Arial, sans-serif; text-align: center; } .fg-out { position: absolute; top: 20px; right: 20px; width: 24px; height: 24px; color: #dc5050; cursor: pointer; } .fg-out svg { width: 100%; height: 100%; }`;
         const page = document.createElement('div');
         page.className = 'fg-root';
-        page.innerHTML = '<div class="fg-note">Loading...</div>';
+        const note = text => {
+            page.innerHTML = `<div class="fg-note">${text}</div><div class="fg-out">${ICONS.CLOSE}</div>`;
+            page.querySelector('.fg-out').onclick = () => close();
+        };
+        note('Loading...');
         root.append(base, page);
 
+        // Only the red X closes the guide. Escape just closes an expanded picture.
         let guide = null;
         const close = () => {
             window.removeEventListener('keydown', onKey, true);
@@ -5079,14 +5091,9 @@
             if (!overlay.isConnected) return close();
             if (e.key !== 'Escape') return;
             e.stopImmediatePropagation();
-            if (!guide || !guide.back()) close();
+            if (guide) guide.back();
         };
         window.addEventListener('keydown', onKey, true);
-        // Both the press and the release have to land outside, so dragging out of the window keeps it open.
-        const outside = e => !e.target.closest('.fg-window');
-        let pressedOutside = false;
-        root.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
-        page.addEventListener('click', e => { if (pressedOutside && outside(e)) close(); });
 
         try {
             const assets = docsBase().replace(/UserDocs\/$/, '');
@@ -5116,7 +5123,7 @@
             guide = mountFeatureGuide(root);
         } catch (e) {
             Log.debug('[guide] ' + e.message);
-            if (overlay.isConnected) page.innerHTML = '<div class="fg-note">Could not load the Feature Guide. Check your connection.</div>';
+            if (overlay.isConnected) note('Could not load the Feature Guide. Check your connection.');
         }
     }
 
