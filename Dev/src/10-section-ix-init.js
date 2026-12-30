@@ -528,6 +528,7 @@
     function trackPageHead(pc) {
         const head = pc.querySelector('.bbgl-native-header');
         if (!head) return;
+        const demoBar = pc.querySelector('#bbgl-demo-exit');
         const sentinel = document.createElement('div');
         sentinel.className = 'bbgl-head-sentinel';
         pc.insertBefore(sentinel, head);
@@ -542,8 +543,11 @@
         pageHeadRO = new ResizeObserver(() => {
             const mb = parseFloat(getComputedStyle(head).marginBottom) || 0;
             pc.style.setProperty('--bbgl-page-head-h', (head.offsetHeight + mb) + 'px');
+            // 0 while hidden, i.e. outside Demo.
+            pc.style.setProperty('--bbgl-demo-h', (demoBar ? demoBar.offsetHeight : 0) + 'px');
         });
         pageHeadRO.observe(head);
+        if (demoBar) pageHeadRO.observe(demoBar);
     }
 
     // Page mode's #bbgl-top-panel is position:sticky against the page scroll, and sticky binds to the
@@ -1049,7 +1053,7 @@
         calendarState.selectedData = null;
         calendarState.selectedLabel = Formatter.dateLogical();
         viewState.activeViewLabel = null;
-        document.querySelectorAll('#bbgl-demo-exit, #bbgl-demo-exit-btn, #bbgl-page-demo-exit').forEach(el => { el.style.display = 'none'; });
+        document.querySelectorAll('#bbgl-demo-exit, #bbgl-page-demo-exit').forEach(el => { el.style.display = 'none'; });
         TooltipController.hide();
         refreshInitLock();
         refreshDemoMasks();
@@ -1663,7 +1667,7 @@
         const get = (id) => root.querySelector('#' + id);
         const hb = get('bbgl-header-bar');
         if (hb) hb.onclick = (e) => {
-            if (e.target.closest('.bbgl-custom-icon') || e.target.closest('#bbgl-demo-exit-btn') || e.target.closest('#bbgl-pop-btn') || e.target.closest('#bbgl-demo-exit')) return;
+            if (e.target.closest('.bbgl-custom-icon') || e.target.closest('#bbgl-pop-btn')) return;
             closePanel();
         };
         const atBtn = get('all-time-btn');
@@ -1680,13 +1684,11 @@
         refreshMessageUI();
         const csb = root.querySelector('#bbgl-settings-view .close-settings-btn');
         if (csb) csb.onclick = toggleSettingsView;
-        const debBtn = get('bbgl-demo-exit-btn'),
-            deb = get('bbgl-demo-exit');
+        const deb = get('bbgl-demo-exit');
         if (deb) deb.onclick = (e) => {
             e.stopPropagation();
             exitDemo();
         };
-        if (debBtn) debBtn.onclick = deb ? deb.onclick : null;
         const pb = get('bbgl-pop-btn');
         if (pb) pb.onclick = (e) => {
             e.stopPropagation();

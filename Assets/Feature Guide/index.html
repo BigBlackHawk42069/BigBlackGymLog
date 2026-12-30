@@ -50,7 +50,7 @@ pre.clip {
 .draft { color: #a08a50; margin: 4px 0; }
 .draft::before { content: "DRAFT: "; }
 @container fg (max-width: 640px) {
-    .fg-body { padding: 0 8px 50px; }
+    .fg-body { padding: 0 12px 50px; }
     .sub { padding-left: 10px; }
 
     .pair { flex-direction: column; }
@@ -78,7 +78,7 @@ p { margin: 0 0 var(--para); }
 .fg-chip { color: #777; transition: color .15s; }
 .fg-chip:hover { color: #bbb; }
 .fg-chip.on { color: var(--acc); }
-.fg-body { padding: 0 14px 70px; }
+.fg-body { padding: 0 24px 70px; }
 .tab-intro { border: 0; }
 section.main { padding: 30px 0 28px; border: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent) bottom / 100% 1px no-repeat; }
 section.main:last-child { background: none; }
@@ -97,7 +97,7 @@ li::marker { color: var(--acc); }
 a { color: #8ecbff; text-decoration: none; }
 .draft { font-size: 11px; }
 @container fg (max-width: 640px) {
-    .fg-body { padding: 0 8px 50px; }
+    .fg-body { padding: 0 12px 50px; }
     .tab-intro h2 { font-size: 26px; }
     h2 { font-size: 23px; }
     .sub { padding-left: 10px; }
@@ -348,7 +348,7 @@ body:not(.fg-edit) .comap [data-n] { cursor: pointer; }
 }
 
 /* ── page intro: the tab's lead, edge to edge above the sections, each with its own header ── */
-.tab-intro { margin: 0 -14px; padding: 30px 14px 26px; border-bottom: 1px solid color-mix(in srgb, var(--acc) 42%, #1e1e1e); background: linear-gradient(180deg, rgba(160,100,255,.15), rgba(160,100,255,.04)); }
+.tab-intro { margin: 0 -24px; padding: 30px 24px 26px; border-bottom: 1px solid color-mix(in srgb, var(--acc) 42%, #1e1e1e); background: linear-gradient(180deg, rgba(160,100,255,.15), rgba(160,100,255,.04)); }
 .tab-intro h2 { font-size: 38px; margin-bottom: 12px; }
 .tab-intro p { max-width: none; margin: 0 0 var(--para); font-size: 13.5px; line-height: 1.65; color: #c4c4c4; }
 .tab-intro h2 + p { font-size: 17px; line-height: 1.6; color: #d8d8d8; }
@@ -357,7 +357,7 @@ body:not(.fg-edit) .comap [data-n] { cursor: pointer; }
 .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > h2 { margin: 0 0 14px; padding-bottom: 10px; background: linear-gradient(90deg, var(--acc), rgba(160,100,255,.12)) bottom / 100% 2px no-repeat; font-size: 31px; }
 .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft) { max-width: none; margin: 0; padding: 0 0 var(--para); font-size: 14.5px; line-height: 1.65; color: #c6c6c6; }
 .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft):not(:has(+ p)) { padding-bottom: 6px; }
-@container fg (max-width: 640px) { .tab-intro { margin: 0 -8px; padding: 22px 8px 20px; } .tab-intro h2 { font-size: 30px; } .tab-intro h2 + p { font-size: 15px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > h2 { font-size: 26px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft) { font-size: 13.5px; } }
+@container fg (max-width: 640px) { .tab-intro { margin: 0 -12px; padding: 22px 12px 20px; } .tab-intro h2 { font-size: 30px; } .tab-intro h2 + p { font-size: 15px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > h2 { font-size: 26px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft) { font-size: 13.5px; } }
 /* ── phones ──
    The layout follows the guide's own width (container fg), so it holds in any window; only filling the screen
    goes by the browser's. */

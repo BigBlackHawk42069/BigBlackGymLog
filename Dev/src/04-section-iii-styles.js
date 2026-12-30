@@ -740,6 +740,9 @@
                         border-bottom-right-radius: 0;
                     }
 
+                    /* Close checkmark / X (settings, welcome, modals): the hit box runs up and right
+                       to the container's corner; the icon keeps its spot via the padding. Hover
+                       scales the icon, not the box, so it grows in place. */
                     .close-settings-btn {
                         position: absolute;
                         background: transparent;
@@ -749,14 +752,15 @@
                         z-index: 200;
                         transition: all .2s;
                         user-select: none;
-                        top: 12px;
-                        right: 12px;
-                        width: 22px;
-                        height: 22px;
+                        top: 0;
+                        right: 0;
+                        width: 34px;
+                        height: 34px;
                         display: flex;
                         align-items: center;
                         justify-content: center;
-                        padding: 0;
+                        padding: 12px 12px 0 0;
+                        box-sizing: border-box;
                     }
 
                     .close-settings-btn svg {
@@ -768,7 +772,6 @@
 
                     .close-settings-btn:hover {
                         color: #69f0ae;
-                        transform: scale(1.1);
                         filter: drop-shadow(0 0 6px rgba(105, 240, 174, .4));
                     }
 
@@ -781,45 +784,13 @@
                         filter: drop-shadow(0 0 6px rgba(255, 100, 100, .4)) !important;
                     }
 
-                    .bbgl-close-purple {
-                        color: rgba(171, 71, 188, .7) !important;
-                    }
-
-                    .bbgl-close-purple:hover {
-                        color: #ce93d8 !important;
-                        filter: drop-shadow(0 0 6px rgba(171, 71, 188, .4)) !important;
-                    }
-
                     .bbgl-expanded .close-settings-btn {
-                        right: 16px;
-                        width: 25px;
-                        height: 25px;
-                    }
-
-                    /* Close checkmark / X (settings, welcome, modals): the hit box runs up and right
-                       to the container's corner; the icon keeps its spot via the padding. Hover
-                       scales the icon, not the box, so it grows in place. The header's Demo exit
-                       button shares the class but sits in the header row, so it's left out. */
-                    .close-settings-btn:not(#bbgl-demo-exit-btn) {
-                        top: 0;
-                        right: 0;
-                        width: 34px;
-                        height: 34px;
-                        padding: 12px 12px 0 0;
-                        box-sizing: border-box;
-                    }
-
-                    .bbgl-expanded .close-settings-btn:not(#bbgl-demo-exit-btn) {
                         width: 41px;
                         height: 37px;
                         padding: 12px 16px 0 0;
                     }
 
-                    .close-settings-btn:not(#bbgl-demo-exit-btn):hover {
-                        transform: none;
-                    }
-
-                    .close-settings-btn:not(#bbgl-demo-exit-btn):hover svg {
+                    .close-settings-btn:hover svg {
                         transform: scale(1.1);
                     }
 
@@ -1212,7 +1183,14 @@
                        of the bar's own sticky offset. */
                     #bbgl-panel.bbgl-mode-page #bbgl-top-panel:not(.viewing-library, .viewing-achievements, .viewing-stickers) {
                         position: sticky;
+                        top: calc(var(--bbgl-page-head-top) + var(--bbgl-page-head-h, 0px) + var(--bbgl-demo-h, 0px));
+                    }
+
+                    /* The Exit Demo bar sticks with it, right above; --bbgl-demo-h is its height. */
+                    #bbgl-panel.bbgl-mode-page:not(:has(#bbgl-top-panel:is(.viewing-library, .viewing-achievements, .viewing-stickers))) > #bbgl-demo-exit {
+                        position: sticky;
                         top: calc(var(--bbgl-page-head-top) + var(--bbgl-page-head-h, 0px));
+                        z-index: 25;
                     }
 
                     /* The title/settings bar sticks everywhere the top panel does, held
@@ -2350,20 +2328,6 @@
                         background-image: linear-gradient(180deg, #2a0840 0%, #8e24aa 25%, #6a1b9a 60%, #6a1b9a 78%, #2a0840 100%);
                     }
 
-                    /* Panel mode only: #bbgl-bottom-panel is the scroll container here (see its
-                       overflow-y:auto rule below), and #bbgl-demo-exit is its first child, so
-                       sticking it to the top of that box keeps it pinned at the boundary with
-                       #bbgl-top-panel as the calendar scrolls underneath — instead of scrolling
-                       away with the rest of the header/grid content. In tall mode #bbgl-top-panel's
-                       existing negative margin-bottom (z-index:25) overlaps this bar, producing the
-                       "hanging off the top panel" look for free. Page mode leaves it static (its
-                       #bbgl-bottom-panel doesn't scroll internally there). */
-                    #bbgl-panel:not(.bbgl-mode-page) #bbgl-demo-exit {
-                        position: sticky;
-                        top: 0;
-                        z-index: 22;
-                    }
-
                     #bbgl-demo-exit:active {
                         background-image: linear-gradient(0deg, #8e24aa 0%, #6a1b9a 100%);
                     }
@@ -2374,10 +2338,6 @@
                         font-weight: 700;
                         letter-spacing: 1px;
                         margin-right: 4px;
-                    }
-
-                    .bbgl-expanded .bbgl-demo-x-label {
-                        display: inline;
                     }
 
                     #bbgl-page-demo-exit {
@@ -2392,18 +2352,6 @@
                     #bbgl-page-demo-exit .bbgl-demo-x-label {
                         display: inline !important;
                         font-size: 18px;
-                    }
-
-                    #bbgl-demo-exit-btn {
-                        position: relative !important;
-                        top: auto !important;
-                        right: auto !important;
-                    }
-
-                    .bbgl-expanded #bbgl-demo-exit-btn {
-                        width: auto !important;
-                        padding: 0 4px;
-                        gap: 4px;
                     }
 
                     #bbgl-content-wrapper {
