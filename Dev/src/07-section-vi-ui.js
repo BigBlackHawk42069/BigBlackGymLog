@@ -3753,7 +3753,7 @@
                         del = r2 - r1,
                         sg = del >= 0 ? '+' : '',
                         pct = r1 > 0 ? ((r2 - r1) / r1) * 100 : 0;
-                    th = `<div class="rates-group" style="display:flex;flex-direction:column;align-items:center;line-height:1.1"><span>${sg}${fmtR(del)}</span><span class="view-exp rate-pct" style="font-size:0.8em;opacity:0.7;margin-top:2px;margin-bottom:-2px;">(${sg}${Formatter.pct(pct)}%)</span></div>`;
+                    th = `<div class="rates-group" style="display:flex;flex-direction:column;align-items:center;line-height:1.1"><span>${numHTML(del, 'mid', sg)}</span><span class="view-exp rate-pct" style="font-size:0.8em;opacity:0.7;margin-top:2px;margin-bottom:-2px;">(${sg}${Formatter.pct(pct)}%)</span></div>`;
                     rt = mkTip(r1, r2, pct, sg);
                 }
                 rh = userConfig.ratesEnabled ? th : '';
@@ -3766,10 +3766,10 @@
                         del = r2 - r1,
                         sg = del >= 0 ? '+' : '',
                         pct = r1 > 0 ? (del / r1) * 100 : 0;
-                    rh = userConfig.ratesEnabled ? fmtR(d.rate) : '';
+                    rh = userConfig.ratesEnabled ? numHTML(d.rate) : '';
                     rt = mkTip(r1, r2, pct, sg);
                 } else {
-                    rh = userConfig.ratesEnabled ? fmtR(d.rate) : '';
+                    rh = userConfig.ratesEnabled ? numHTML(d.rate) : '';
                     rt = `Growth Rate (Gains / 150E)`;
                 }
             }
@@ -5050,9 +5050,11 @@
     // The stylesheet's rules for the settings rows and the sticker viewer the guide shows. The guide
     // sits in a shadow root, which the script's own stylesheet can't reach.
     function guideControlCSS() {
+        // The build packs the CSS into rows, so a row break and its fill can land inside a selector.
+        const css = CSS_STYLES.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ');
         const cut = (from, to) => {
-            const a = CSS_STYLES.indexOf(from), b = CSS_STYLES.indexOf(to, a + 1);
-            return a < 0 || b < 0 ? '' : CSS_STYLES.slice(a, b);
+            const a = css.indexOf(from), b = css.indexOf(to, a + 1);
+            return a < 0 || b < 0 ? '' : css.slice(a, b);
         };
         return cut('.bbgl-prefs-tab-title {', '.bbgl-settings-body .bbgl-btn-grid {') + cut('.viewer-window {', '#bbgl-panel.bbgl-mode-page #bbgl-item-viewer {');
     }

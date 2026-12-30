@@ -1621,11 +1621,17 @@
                         background: linear-gradient(180deg, #d896e0, #ab47bc);
                         box-shadow: 0 1px 0 0 rgba(0, 0, 0, .35);
                         pointer-events: none;
+                        animation: bbglHintRipple 1.8s ease-out infinite;
                     }
 
                     #bbgl-page-settings.bbgl-guide-hint::after {
                         top: -1px;
                         right: -4px;
+                    }
+
+                    @keyframes bbglHintRipple {
+                        0% { box-shadow: 0 0 0 0 rgba(230, 165, 240, .85); }
+                        70%, 100% { box-shadow: 0 0 0 10px rgba(230, 165, 240, 0); }
                     }
 
                     #feature-guide-btn.bbgl-guide-hint span::after {
@@ -1634,6 +1640,15 @@
                         width: 9px;
                         height: 9px;
                         background: linear-gradient(180deg, #f3c4f9, #d07be0);
+                    }
+
+                    /* No motion: a steady halo instead of the ripple. */
+                    @media (prefers-reduced-motion: reduce) {
+                        .bbgl-guide-hint::after,
+                        .bbgl-guide-hint span::after {
+                            animation: none !important;
+                            box-shadow: 0 0 0 3px rgba(230, 165, 240, .4) !important;
+                        }
                     }
 
                     .bbgl-native-mail.bbgl-msg-unread::after {
@@ -8135,7 +8150,7 @@
                     }
 
                     #bbgl-msg-overlay {
-                        z-index: 70;
+                        z-index: 210;
                         align-items: stretch;
                         justify-content: center;
                         padding: 10px;
