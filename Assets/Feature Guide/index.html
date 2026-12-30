@@ -15,12 +15,12 @@ body { margin: 0; }
 .fg-chips::-webkit-scrollbar { display: none; }
 .fg-chip { flex: none; cursor: pointer; white-space: nowrap; }
 .fg-body { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
-.fg-body { scrollbar-width: thin; scrollbar-color: #383838 transparent; }
-.fg-body::-webkit-scrollbar { width: 4px; }
-.fg-body::-webkit-scrollbar-track { background: transparent; }
-.fg-body::-webkit-scrollbar-thumb { background: #383838; border-radius: 2px; }
-.fg-body::-webkit-scrollbar-thumb:hover { background: #555; }
-.fg-body::-webkit-scrollbar-button { display: none; }
+:is(.fg-body, .zoom-legend, .zoom-pan) { scrollbar-width: thin; scrollbar-color: #383838 transparent; }
+:is(.fg-body, .zoom-legend, .zoom-pan)::-webkit-scrollbar { width: 4px; height: 4px; }
+:is(.fg-body, .zoom-legend, .zoom-pan)::-webkit-scrollbar-track { background: transparent; }
+:is(.fg-body, .zoom-legend, .zoom-pan)::-webkit-scrollbar-thumb { background: #383838; border-radius: 2px; }
+:is(.fg-body, .zoom-legend, .zoom-pan)::-webkit-scrollbar-thumb:hover { background: #555; }
+:is(.fg-body, .zoom-legend, .zoom-pan)::-webkit-scrollbar-button { display: none; }
 .fg-pane { display: none; }
 .fg-pane.on { display: block; }
 section.main:last-child { border-bottom: none; }
@@ -45,13 +45,12 @@ pre.clip {
 .el p b { display: block; }
 #p-daily .el > img { width: 76px; height: 76px; object-fit: contain; }
 #p-daily .el p { height: 46px; }
-@media (max-width: 640px) {  .el { flex-direction: column; text-align: center; gap: 6px; } .el > img { width: 52px; } }
+@container fg (max-width: 640px) {  .el { flex-direction: column; text-align: center; gap: 6px; } .el > img { width: 52px; } }
 .c-green { color: #7fcf62; } .c-gold { color: #e0b04c; } 
 .draft { color: #a08a50; margin: 4px 0; }
 .draft::before { content: "DRAFT: "; }
-@media (max-width: 640px) {
-    .fg-window { margin: 0; height: 100vh; border: none; }
-    .fg-body { padding: 0 14px 50px; }
+@container fg (max-width: 640px) {
+    .fg-body { padding: 0 8px 50px; }
     .sub { padding-left: 10px; }
 
     .pair { flex-direction: column; }
@@ -61,8 +60,8 @@ pre.clip {
 /* ---- house style (matches UserDocs + modal) ---- */
 :root { --acc: #a97bff; --acc-soft: rgba(160,100,255,.45); --acc-tint: rgba(160,100,255,.08); }
 body { color: #ddd; background: #141414; }
-b { color: #fff; }
-p { margin: 0 0 10px; }
+b, strong { color: #fff; }
+p { margin: 0 0 var(--para); }
 .fg-window {
     background: #1a1a1a; border: 1px solid color-mix(in srgb, var(--acc) 42%, #1e1e1e); border-radius: 5px;
     box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 30px -10px var(--acc), inset 0 1px 0 rgba(255,255,255,.05);
@@ -79,7 +78,7 @@ p { margin: 0 0 10px; }
 .fg-chip { color: #777; transition: color .15s; }
 .fg-chip:hover { color: #bbb; }
 .fg-chip.on { color: var(--acc); }
-.fg-body { padding: 0 28px 70px; }
+.fg-body { padding: 0 14px 70px; }
 .tab-intro { border: 0; }
 section.main { padding: 30px 0 28px; border: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent) bottom / 100% 1px no-repeat; }
 section.main:last-child { background: none; }
@@ -95,10 +94,10 @@ h3 { margin: 0 0 12px; }
 ul { padding-left: 20px; }
 li { margin-bottom: 6px; }
 li::marker { color: var(--acc); }
-a { color: #8ecbff; }
+a { color: #8ecbff; text-decoration: none; }
 .draft { font-size: 11px; }
-@media (max-width: 640px) {
-    .fg-body { padding: 0 14px 50px; }
+@container fg (max-width: 640px) {
+    .fg-body { padding: 0 8px 50px; }
     .tab-intro h2 { font-size: 26px; }
     h2 { font-size: 23px; }
     .sub { padding-left: 10px; }
@@ -117,10 +116,18 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 .el p b { font: normal 15px/1.3 var(--hd); letter-spacing: 0; margin-bottom: 0; }
 .notes figcaption b { font: normal 14px/1.3 var(--hd); letter-spacing: 0; margin-bottom: 0; }
 .el p, .notes figcaption { font-size: 12px; }
-@media (max-width: 640px) { .tab-intro h2 { font-size: 26px; } h2 { font-size: 22px; } }
+@container fg (max-width: 640px) { .tab-intro h2 { font-size: 26px; } h2 { font-size: 22px; } }
 
 /* ---- labelled lists, tall image slots ---- */
 .sub > p { color: #bbb; }
+/* An aside under an entry: small, grey italics behind an asterisk. */
+/* Every paragraph gap is --para, a share of the text's own size; .gap is one inside a legend entry or tile. */
+.gap { display: block; height: var(--para); }
+.fn { display: block; margin-top: var(--para); color: #999; font-size: 11px; font-style: italic; }
+.fn::before { content: "* "; }
+.part p.set-tip :is(.fn, .gap) { flex: 0 0 100%; }
+.part p.set-tip .fn { font-size: 12px; }
+.part :is(.set-group .tile, .tile.wide) > p.set-tip:has(.fn, .gap) { flex-wrap: wrap; align-content: center; }
 
 /* ── screenshot labels: a number on each element's corner, its outline when pointed at ── */
 .shotmap { position: relative; margin: 16px 0 18px; }
@@ -135,16 +142,25 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 .mk { margin: -9.5px 0 0 -9.5px; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .mk.hot, .colist li.hot::before { background: #d6c6f7; }
 .comap.pick .mk:not(.hot) { opacity: .35; }
+body:not(.fg-edit) .comap [data-n] { cursor: pointer; }
+/* A held finger points at an entry; it shouldn't select its text or lift the picture. */
+@media (pointer: coarse) { body:not(.fg-edit) .comap :is([data-n], .shotmap) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 .colist { list-style: none; columns: 2; column-gap: 28px; margin: 6px 0 14px; padding: 0; font-size: 12px; color: #bbb; }
 .colist li { position: relative; break-inside: avoid; margin: 0 0 8px; padding: 2px 4px 2px 30px; border-radius: 3px; line-height: 1.4; transition: background .15s; }
 .colist li::before { content: attr(data-n); left: 2px; top: 3px; }
 .colist li.hot { background: rgba(160,100,255,.12); }
 .colist li > b:first-child, .colist li > span > b:first-child { display: block; font: normal 14px/1.3 var(--hd); color: #fff; }
-@media (max-width: 640px) { .colist { columns: 1; } .mk { transform: scale(.8); } }
+/* Short entries: three across, in rows. Two from 560px down; only the narrowest phones get one. */
+.colist.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; align-content: start; }
+@container fg (max-width: 560px) { .colist.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Every card's title bar: purple at the left edge, back to plain grey well before the page badge at the right. */
-:root { --bar: linear-gradient(90deg, rgba(160,100,255,.24), rgba(160,100,255,0) 70%) #333; --bar-edge: inset 3px 0 var(--acc); }
+/* One colour per part of a card, on every tab: the intro under the title, the box behind pictures and controls, and the
+   legend. A tile is a small picture or control with its caption, a step lighter than the card. */
+:root { --para: .75em; }
+:root { --tile: linear-gradient(#313131, #2d2d2d); --tile-top: inset 0 1px rgba(255,255,255,.04); --text-box: #2a2a2a; --img-box: #222; --legend: linear-gradient(rgba(160,100,255,.06), transparent 70px) #252525; }
+:root { --bar: linear-gradient(90deg, rgba(160,100,255,.24), rgba(160,100,255,0) 70%) #2d2d2d; --bar-edge: inset 3px 0 var(--acc); }
 /* ── cards: a picture and its legend in one frame, paged from a tab on the card's right edge ──
-   Pages share one grid cell, so the card keeps the tallest page's height and nothing below moves. */
+   Only the page showing is laid out, so the card is that page's height. */
 .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main { padding-top: 38px; padding-bottom: 36px; background-image: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent); }
 .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main:last-child { background-image: none; }
 /* Static cards (Goals & Rewards): the flipper's frame without its pages. */
@@ -159,19 +175,39 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 .colist li.pic > img, .colist li.pic > .stk-spin { flex: 0 0 56px; width: 56px; }
 .colist li.pic > span { min-width: 0; }
 .colist li:not([data-n])::before { display: none; }
-/* Goals card: a page per week, its strip of the calendar over a row of days and a row of the bar's tubes. Every
-   page has both rows and each row spreads over the full width, so the pages fill the same space however many
-   entries they have; tubes grow as a row gets emptier. --pw: picture width, which also puts the number on its corner. */
-.flip.live .week .colist { display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; columns: auto; padding: 12px 14px; }
-.week .colist > ol { --pw: 88px; display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.week .colist > ol:has(> .tube) { --pw: 150px; }
-.week .colist > ol:has(> .tube:nth-child(2):last-child) { --pw: 230px; }
-.week .colist > ol:has(> .tube:only-child) { --pw: 300px; }
-.week .colist li.pic { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; gap: 6px; margin: 0; padding: 10px 4px 6px; text-align: center; }
-.week .colist li.pic > :is(img, .mq) { flex: none; width: var(--pw); height: 88px; object-fit: contain; }
-.week .colist li.tube > img { height: auto; }
-.week .colist li::before { z-index: 1; left: calc(50% - var(--pw) / 2 - 9.5px); top: 1px; }
-@media (max-width: 640px) { .week .colist > ol { flex-wrap: wrap; } .week .colist li.pic { flex-basis: 40%; } .week .colist > ol:has(> .tube:nth-child(2)) { --pw: 125px !important; } .week .colist > ol:has(> .tube:only-child) { --pw: 220px; } }
+/* Goals card: a page per week, its strip of the calendar over a row of days and a row of the bar's tubes. Pictures
+   and cells are one size on every page, and the rows start at the top, so they stay put as the pages turn.
+   --pw: picture width, which also puts the number on its corner; --per: entries across. */
+/* --strip is the width of the week's picture above; the legend's pictures are fixed shares of it, so they scale together. */
+.week { container-type: inline-size; --strip: calc(100cqw - 24px); }
+.zoom .week { --strip: max(100cqw - 24px, 560px); }
+.week .colist { --gap: 8px; }
+.flip.live .week .colist { display: flex; flex-direction: column; gap: var(--gap); columns: auto; padding: 12px; }
+.week .colist > ol { --pw: calc(var(--strip) * .121); --per: 3; display: flex; flex-wrap: wrap; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+.week .colist > ol:has(> .tube) { --pw: calc(var(--strip) * .206); --per: 4; }
+.week .colist > ol:has(> .tube:nth-child(2):last-child) { --per: 2; }
+@container fg (max-width: 520px) { .week .colist > ol:has(> .tube) { --per: 2; } }
+/* Room for two-line captions on every page, so the tubes don't move up where they all fit on one. */
+@container fg (width > 640px) { .week .colist > ol:not(:has(> .tube)) { min-height: 162px; } }
+.week .colist li.pic { flex: 0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)); min-width: 0; flex-direction: column; justify-content: flex-start; gap: 6px; margin: 0; padding: 12px 8px 10px; text-align: center; }
+.week .colist li.pic.tube { padding-top: 30px; }
+.week .colist li.pic > :is(img, .mq) { flex: none; width: var(--pw); max-width: 100%; height: var(--pw); object-fit: contain; }
+.week .colist > ol li.pic.tube > :is(img, .mq) { height: auto; }
+.week .colist li::before { z-index: 1; left: 5px; top: 5px; }
+/* Diamond, kept a surprise: silhouettes with a question mark, not numbered since the picture doesn't show them. */
+.week .colist > ol.secret { --per: 2; min-height: 0; }
+.secret .mq { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.week .colist .secret li.pic > .mq.tubes { width: 100%; }
+.secret .mq i { position: relative; display: block; min-width: 0; filter: drop-shadow(0 0 1px rgba(255,255,255,.4)); }
+.secret .tubes i { flex: 0 1 calc(var(--strip) * .206); }
+.secret .mq img { width: 100%; filter: brightness(0); }
+.secret .mq i::after { content: "?"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #999; font: normal calc(var(--strip) * .06)/1 var(--hd); }
+.secret .tubes i::after { font-size: max(11px, var(--strip) * .018); }
+/* Archived Week: its two days and its tube share one row, the tube level with the middle of the days. */
+:is(.flip.live, .zoom) .week .colist.one { --day: calc(var(--strip) * .121); display: flex; flex-flow: row wrap; gap: var(--gap); }
+:is(.flip.live, .zoom) .week .colist.one > ol { --per: 3; display: contents; }
+:is(.flip.live, .zoom) .week .colist.one > ol li.pic.tube > img { height: var(--day); }
+:is(.flip.live, .zoom) .week .colist.one > ol li.pic.tube { padding-top: 12px; }
 /* Titles page: the four stats' emblem cards, two by two. */
 
 /* The viewer without its stage: no backdrop, no name, room for the sticker to turn. The still stays until it mounts. */
@@ -183,36 +219,51 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 /* A card with one page: no rail, so its top left corner is rounded too. */
 .flip.live.single { border-radius: 6px; }
 .flip.live.single > .sub > h3 { border-radius: 5px 5px 0 0; padding-right: 14px; }
-.flip.live { --line: #444; --head: #333; --foot: #252525; position: relative; display: grid; background: #2a2a2a; margin: 18px 0 6px; border: 1px solid var(--line); border-radius: 6px 0 6px 6px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-.flip.live > .sub { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; visibility: hidden; }
-.flip.live > .sub.on { visibility: visible; animation: flip-in .2s ease-out; }
+.flip.live { --line: #444; --head: #333; --foot: #252525; position: relative; display: grid; background: var(--img-box); margin: 18px 0 6px; border: 1px solid var(--line); border-radius: 6px 0 6px 6px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.flip.live > .sub { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; }
+.flip.live > .sub:not(.on) { display: none; }
+.flip.live > .sub.on { animation: flip-in .2s ease-out; }
 @keyframes flip-in { from { opacity: 0; } }
-.flip.live > .sub > h3 { margin: 0; padding: 11px 104px 0 16px; border-radius: 5px 0 0 0; background: var(--bar); box-shadow: var(--bar-edge); color: #fff; font-size: 20px; line-height: 1.25; }
-.flip.live > .sub > p { max-width: none; margin: 0; padding: 3px 16px 11px; border-bottom: 1px solid var(--line); background: var(--bar); box-shadow: var(--bar-edge); font-size: 12px; }
+.flip.live > .sub > h3 { margin: 0; padding: 11px 104px 0 12px; border-radius: 5px 0 0 0; background: var(--bar); box-shadow: var(--bar-edge); color: #fff; font-size: 20px; line-height: 1.25; }
+.flip.live > .sub > p { max-width: none; margin: 0; padding: 3px 12px 11px; border-bottom: 1px solid var(--line); background: var(--bar); box-shadow: var(--bar-edge); font-size: 12px; }
 .flip.live .comap { flex: 1; display: flex; flex-direction: column; }
-.flip.live .shotmap { margin: 16px 16px 14px; }
+/* No less at the sides: the pictures' numbers hang 10px past their edges. */
+.flip.live .shotmap { margin: 16px 12px 14px; }
 .flip.live :is(.colist, .notes) { flex: 1; margin: 0; border-top: 1px solid var(--line); border-radius: 0 0 5px 5px; background: var(--foot); }
-.flip.live .colist { padding: 13px 14px 7px; }
+.flip.live .colist { padding: 13px 10px 7px; }
 /* Sticker Book card: the book across the full width, then the viewer beside the legend. The viewer's stage is
-   drawn here, so it stretches to whatever height the card's tallest page leaves it. */
+   drawn here, so it stretches to the legend's height. */
 .flip.live .comap.book { display: grid; grid-template-columns: 56% 1fr; grid-template-rows: auto 1fr; }
-.flip.live .book .shotmap:not(.stage) { grid-column: 1 / -1; margin: 16px 16px 14px; }
-.flip.live .book .stage { min-height: 260px; margin: 16px; border-radius: 3px; background: radial-gradient(circle at center, #2e2e2e, #1a1a1a); }
+.flip.live .book .shotmap:not(.stage) { grid-column: 1 / -1; margin: 16px 12px 14px; }
+.flip.live .book .stage { min-height: 260px; margin: 16px 12px; border-radius: 3px; background: radial-gradient(circle at center, #2e2e2e, #1a1a1a); }
 .book .stage > .stk-spin-over { left: 6%; top: 6%; width: 88%; height: 80%; }
 .stage-name { position: absolute; left: 12px; bottom: 8px; color: #fff; font: bold 12px/1.3 Arial, sans-serif; pointer-events: none; }
 .flip.live .comap.book .colist { columns: 1; padding-top: 16px; border-left: 1px solid var(--line); border-radius: 0 0 5px 0; }
-@media (max-width: 640px) { .flip.live .comap.book { grid-template-columns: 1fr; grid-template-rows: none; } .flip.live .comap.book .colist { border-left: 0; } }
-/* Achievements card: the level bar over the full Rewards page, the legend in a column beside them. */
-.flip.live .comap.side { flex-direction: row; align-items: flex-start; }
-.comap.side .side-art { flex: 0 0 56%; min-width: 0; }
-.flip.live .side-art { margin: 16px 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+@container fg (max-width: 640px) { .flip.live .comap.book { grid-template-columns: 1fr; grid-template-rows: none; } .flip.live .comap.book .colist { border-left: 0; } }
+/* Achievements card: the level bar over the full Achievements page, in a framed area on the right. The legend is one
+   list that flows around it, and entries past the frame take the whole card's width. */
+.comap.side .side-art { position: relative; min-width: 0; }
+.flip.live .side-art { display: flex; flex-direction: column; gap: 10px; }
 .side-art .shotmap, .flip.live .side-art .shotmap { margin: 0; }
-.flip.live .comap.side .colist { flex: 1; columns: 1; align-self: stretch; margin-left: 16px; padding-top: 16px; border-top: 0; border-left: 1px solid var(--line); border-radius: 0 0 5px 0; }
-@media (max-width: 640px) { .flip.live .comap.side { flex-direction: column; align-items: stretch; } .comap.side .side-art { flex: none; } .flip.live .side-art { margin-right: 16px; } .flip.live .comap.side .colist { margin-left: 0; border-left: 0; border-top: 1px solid var(--line); border-radius: 0 0 5px 5px; } }
-.flip.live .notes { align-content: start; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 5px 8px; padding: 12px 10px; }
-.flip.live .notes figure { padding: 4px; border-radius: 3px; transition: background .15s; }
-.flip.live .notes figure.hot { background: rgba(160,100,255,.12); }
+.flip.live .comap.side .colist { columns: auto; margin: 0; padding: 14px 10px 7px; border: 0; background: none; }
+@container fg (width > 600px) {
+    .flip.live .comap.side { --pad: 12px; display: flow-root; border-radius: 0 0 5px 5px; background: var(--legend); }
+    /* The legend narrows to 220px before the picture gives up any of its full size.
+       The margin tucks the frame's bottom line under the card's own edge when the picture is the taller of the two. */
+    .flip.live .comap.side .side-art { float: right; box-sizing: border-box; width: clamp(300px + 2 * var(--pad), 100% - 220px, 427px + 2 * var(--pad)); margin: 0 0 -1px 14px; padding: var(--pad); border: solid var(--line); border-width: 0 0 1px 1px; border-radius: 0 0 0 5px; background: var(--img-box); }
+    .flip.live .comap.side .colist { padding-right: 0; }
+    /* flow-root keeps an entry one width: it only goes full width when all of it is below the frame. */
+    .flip.live .comap.side .colist li { display: flow-root; margin-right: 10px; }
+}
+/* On its own the picture keeps the size it had beside the legend, so it never jumps. */
+@container fg (max-width: 600px) {
+    .flip.live .comap.side .side-art { padding: 9px max(7px, 50% - 163px) 8px; }
+    .flip.live .comap.side .colist { padding: 11px 8px 5px; border-top: 1px solid var(--line); }
+}
+/* Four across: each row of the legend is one group of notes. */
+.flip.live .notes { align-content: start; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; }
 .flip.live .notes img { width: 50px; }
+@container fg (max-width: 640px) { .flip.live .notes { grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 8px; } }
 .flip-count { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 11px; border: 1px solid #8c55e3; border-radius: 12px; background: #8c55e3; box-shadow: 0 1px 4px rgba(0,0,0,.4); color: #fff; font: bold 12px/1.4 Arial, sans-serif; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
 .flip-count:hover { border-color: #a064ff; background: #a064ff; }
 .flip-count:focus-visible { outline: 2px solid #d9c8ff; outline-offset: 2px; }
@@ -238,29 +289,24 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 @keyframes flip-nudge { 50% { transform: translateY(2px); } }
 .flip-hint .arr:last-child:not(:hover) svg { animation: flip-nudge 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .flip-rail *, .flip.live > .sub.on { animation: none !important; } }
-@media (max-width: 640px) { .flip.live { margin-left: 14px; } }
 /* Tools tab: one card per section, a dark tray holding a lighter panel per tool or setting. */
-[data-pane="tools"] .card { display: grid; gap: 14px; margin: 20px 0 0; padding: 14px; background: #191919; }
-.part { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: #2a2a2a; }
-.part > h3 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--bar); box-shadow: var(--bar-edge); color: #fff; font-size: 20px; line-height: 1.25; }
+[data-pane="tools"] .card { display: grid; gap: 14px; margin: 20px 0 0; padding: 14px 10px; background: #191919; }
+.part { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--text-box); }
+.part > h3 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 11px 10px; border-bottom: 1px solid var(--line); background: var(--bar); box-shadow: var(--bar-edge); color: #fff; font-size: 20px; line-height: 1.25; }
 .ti { flex: none; width: 22px; height: 22px; fill: currentColor; }
 .ti-mail { position: relative; font: 400 24px/22px Arial, sans-serif; text-align: center; }
 /* The script's unread dot. */
 .ti-mail.unread::after { content: ''; position: absolute; top: -1px; right: -4px; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(180deg, #d896e0, #ab47bc); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
-.part > .card-body { padding: 16px; }
+.part > .card-body { padding: 12px 10px; }
+.part > .card-body > p:not(.clip-label) { font-size: 14px; line-height: 1.5; color: #c6c6c6; }
+.card-body > p + :is(.tiles, .set-group) { margin-top: 12px; }
 .part p { color: #c4c4c4; }
+.part > .card-body > p.footnote { margin-top: 14px; padding-top: 10px; border-top: 1px solid #3b3b3b; color: #999; font-size: 12.5px; }
 .part .clip-label { margin: 16px 0 6px; color: #999; font-size: 12.5px; }
 /* Arial 14px: the script pads its columns for that font. */
-.part pre.pasted { margin: 0; font: 14px/1.55 Arial, sans-serif; }
+.part pre.pasted { margin: 0; background: var(--img-box); font: 14px/1.55 Arial, sans-serif; }
 /* The settings menu's own controls, drawn by the script into the [data-setting] frames, a line from each to its explanation. */
-.set-group { display: grid; grid-template-columns: 320px 36px 1fr; }
-.card-body > p + .set-group { margin-top: 14px; }
-.set-row { display: flex; align-items: center; min-height: 46px; background: #333; border: solid #1a1a1a; border-width: 0 1px; overflow: hidden; }
-.set-row:first-child { border-top-width: 1px; border-radius: 5px 5px 0 0; box-shadow: inset 0 -1px rgba(255,255,255,.06); }
-.set-row.last { border-bottom-width: 1px; border-radius: 0 0 5px 5px; }
-.set-row.last:first-child { border-radius: 5px; }
-.set-row.ruled, .set-row.set-cell { box-shadow: none; }
-.set-row.ruled:not(.last) { border-bottom: 1px solid #1a1a1a; box-shadow: 0 1px 0 #484848; }
+.set-row { display: flex; align-items: center; min-height: 46px; background: #333; border: 1px solid #1a1a1a; border-radius: 5px; overflow: hidden; }
 .set-row.set-cell { padding: 5px 10px; }
 .set-row > * { flex: 1; align-self: stretch; }
 .set-row.set-cell > * { align-self: center; margin: 0; }
@@ -268,38 +314,205 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 .set-row .bbgl-tab-title-btn { width: 112px; }
 .set-row .view-std { display: none; }
 .set-row .view-exp { display: inline; }
-.set-line { align-self: center; height: 0; margin-right: 10px; border-top: 1.5px solid var(--acc); }
-.part p.set-tip { align-self: center; margin: 0; padding: 8px 0; font-size: 12.5px; line-height: 1.45; }
+.part p.set-tip { margin: 0; padding: 10px 12px 12px; background: var(--tile); box-shadow: var(--tile-top); font-size: 12.5px; line-height: 1.45; }
+.set-tip > b { display: block; color: #fff; font-size: 14px; }
+/* Gym Log Placement, a tile per piece: the control in the settings menu's own colour on a dark backdrop, its text on the lighter part. */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { overflow: hidden; border: 1px solid #3b3b3b; border-radius: 5px; background: var(--img-box); }
+.tile { display: grid; grid-template-rows: auto 1fr; }
+.tile > .set-row { margin: 10px; }
+.part .tile > p.set-tip { border-top: 1px solid #3b3b3b; text-align: center; }
+/* Across the whole card, the text beside the control. */
+.tile.wide { grid-column: 1 / -1; grid-template: auto / repeat(2, minmax(0, 1fr)); }
+.tile.wide > .set-row { align-self: center; }
+.part .tile.wide > p.set-tip { display: flex; align-items: center; padding: 10px 12px; border-width: 0 0 0 1px; border-style: solid; border-color: #3b3b3b; text-align: left; }
 /* The two places the Gym Log button can sit: the script's own tab, and its row in Torn's sidebar. */
-.set-group.spots { row-gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #3a3a3a; }
-.spot { display: flex; align-items: center; justify-content: center; }
+.spot { display: flex; align-items: center; justify-content: center; min-height: 104px; padding: 14px 10px; }
 .spot-side { width: 172px; height: auto; }
 .spot-tab { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #00698c, #003040); box-shadow: rgba(255,255,255,.25) 0 0 4px 0 inset, rgba(0,0,0,.5) 0 -2px 4px 0; }
 .spot-tab svg { width: 28px; height: 28px; fill: url(#spot-silver); filter: drop-shadow(rgba(0,0,0,.8) 0 0 2px); }
-.set-tip > b { display: block; color: #fff; font-size: 14px; }
-@media (max-width: 640px) { .set-group { grid-template-columns: 1fr; } .set-line { display: none; } .part p.set-tip { padding: 6px 0 12px; } }
+/* A card of nothing but settings. Narrow: a tile per control, over its text. With room: one tile, the controls stacked on
+   the left, a line from each to its text on the right. */
+.set-group { display: grid; gap: 10px; }
+@container fg (width > 600px) {
+    .set-group { gap: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border: 1px solid #3b3b3b; border-radius: 5px; background: linear-gradient(90deg, var(--img-box) 50%, transparent 50%), var(--tile); }
+    .set-group > .tile { display: contents; }
+    .set-group .set-row { align-self: center; }
+    .part .set-group .tile > p.set-tip { position: relative; display: flex; align-items: center; padding: 10px 12px 10px 22px; border: 0; border-left: 1px solid #3b3b3b; background: none; box-shadow: none; text-align: left; }
+    .part .set-group .tile + .tile > p.set-tip { border-top: 1px solid #3b3b3b; }
+    .set-group p.set-tip::before { content: ""; position: absolute; left: -11px; top: 50%; width: 26px; border-top: 1.5px solid var(--acc); transform: translateY(-1px); }
+}
+@container fg (max-width: 600px) {
+    .tile.wide { grid-template: auto auto / 1fr; }
+    .part .tile.wide > p.set-tip { display: block; padding-bottom: 12px; border-width: 1px 0 0; text-align: center; }
+}
 
 /* ── page intro: the tab's lead, edge to edge above the sections, each with its own header ── */
-.tab-intro { margin: 0 -28px; padding: 30px 28px 26px; border-bottom: 1px solid color-mix(in srgb, var(--acc) 42%, #1e1e1e); background: linear-gradient(180deg, rgba(160,100,255,.15), rgba(160,100,255,.04)); }
+.tab-intro { margin: 0 -14px; padding: 30px 14px 26px; border-bottom: 1px solid color-mix(in srgb, var(--acc) 42%, #1e1e1e); background: linear-gradient(180deg, rgba(160,100,255,.15), rgba(160,100,255,.04)); }
 .tab-intro h2 { font-size: 38px; margin-bottom: 12px; }
-.tab-intro p { max-width: none; margin: 0 0 12px; font-size: 13.5px; line-height: 1.65; color: #c4c4c4; }
-.tab-intro h2 + p { font-size: 17px; line-height: 1.6; color: #f0f0f0; }
+.tab-intro p { max-width: none; margin: 0 0 var(--para); font-size: 13.5px; line-height: 1.65; color: #c4c4c4; }
+.tab-intro h2 + p { font-size: 17px; line-height: 1.6; color: #d8d8d8; }
 .tab-intro p:last-child { margin-bottom: 0; }
 /* Section header: title, a purple rule across the page, then the paragraph, all larger than the card titles below. */
 .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > h2 { margin: 0 0 14px; padding-bottom: 10px; background: linear-gradient(90deg, var(--acc), rgba(160,100,255,.12)) bottom / 100% 2px no-repeat; font-size: 31px; }
-.fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft) { max-width: none; margin: 0; padding: 0 0 10px; font-size: 14.5px; line-height: 1.65; color: #e2e2e2; }
+.fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft) { max-width: none; margin: 0; padding: 0 0 var(--para); font-size: 14.5px; line-height: 1.65; color: #c6c6c6; }
 .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft):not(:has(+ p)) { padding-bottom: 6px; }
-@media (max-width: 640px) { .tab-intro { margin: 0 -14px; padding: 22px 14px 20px; } .tab-intro h2 { font-size: 30px; } .tab-intro h2 + p { font-size: 15px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > h2 { font-size: 26px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft) { font-size: 13.5px; } }
+@container fg (max-width: 640px) { .tab-intro { margin: 0 -8px; padding: 22px 8px 20px; } .tab-intro h2 { font-size: 30px; } .tab-intro h2 + p { font-size: 15px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > h2 { font-size: 26px; } .fg-pane:is([data-pane="tracking"], [data-pane="rewards"], [data-pane="tools"]) section.main > p:not(.draft) { font-size: 13.5px; } }
+/* ── phones ──
+   The layout follows the guide's own width (container fg), so it holds in any window; only filling the screen
+   goes by the browser's. */
+.fg-window { container: fg / inline-size; }
+/* Room for the page rail beside its card. */
+.flip.live:not(.single) { margin-right: 14px; }
+@media (max-width: 640px) { .fg-window { margin: 0; height: 100vh; height: 100dvh; border: 0; border-radius: 0; } }
+@container fg (max-width: 640px) {
+    /* The page tab fits in the page's margin plus the card's. */
+    .flip.live { margin-right: 5px; }
+    .flip.live:not(.single) { margin-right: 11px; }
+    .flip-side { width: 18px; }
+    .flip.live .shotmap { margin: 9px 7px 8px; }
+    .flip.live .side-art { gap: 7px; }
+    .flip.live .book .shotmap:not(.stage) { margin: 9px 7px 8px; }
+    .flip.live .book .stage { min-height: clamp(200px, 62cqw, 260px); margin: 4px 7px 9px; }
+    .flip.live .comap.book { align-content: start; }
+    /* Numbers shrink with the pictures and sit outside the corner they mark. */
+    .mk { transform: translate(-2px, -3px) scale(.72); }
+    /* Legends hold two columns, the ones that sit beside their picture on a wide page included. */
+    .flip.live .comap:not(.week, .side) .colist { columns: 2; padding: 11px 8px 5px; }
+    .flip.live .colist { column-gap: 10px; }
+    .flip.live .comap:not(.week) .colist li { padding: 2px 2px 2px 25px; }
+    .flip.live .week { --strip: calc(100cqw - 14px); }
+    .week .colist { --gap: 6px; }
+    .flip.live .week .colist { padding: 8px; }
+}
+@container fg (max-width: 330px) {
+    .flip.live .comap:not(.week) .colist, .flip.live .comap.side .colist { columns: 1; }
+    .colist.three { grid-template-columns: 1fr; }
+}
+/* Expand button on the pictures, only once they are too small to read, and the full-guide view it opens. */
+/* Flush in the corner of the area around the picture: the offsets are the picture's own margins at this width. */
+.zoom-btn { display: none; position: absolute; right: -7px; bottom: -8px; z-index: 2; width: 28px; height: 28px; padding: 0; border: solid #8c55e3; border-width: 1px 0 0 1px; border-radius: 5px 0 0 0; background: rgba(20,14,30,.88); color: #d9c8ff; cursor: pointer; }
+.side-art > .zoom-btn { right: 0; bottom: 0; }
+.zoom-btn::before { content: ""; position: absolute; inset: -8px; }
+.zoom-btn svg, .zoom-x svg { display: block; width: 14px; height: 14px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zoom-btn:focus-visible, .zoom-x:focus-visible { outline: 2px solid #d9c8ff; outline-offset: 2px; }
+@container fg (max-width: 640px) { .zoom-btn { display: block; } }
+.zoom { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #121212; }
+.zoom-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 6px 14px; border-bottom: 1px solid #444; background: var(--bar); color: #fff; font: normal 17px/1.3 var(--hd); }
+.zoom-x { flex: none; width: 38px; height: 38px; padding: 0; border: 0; background: none; color: #ddd; cursor: pointer; }
+/* The picture stays on top and drags; the legend scrolls under it. */
+.zoom > .comap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.zoom-pan { flex: none; display: flex; max-height: 55%; overflow: auto; overscroll-behavior: contain; border-bottom: 1px solid #444; cursor: grab; }
+/* Everything fits with room to spare: the extra height goes evenly above the picture, below it and below the legend. */
+.zoom > .roomy > .zoom-pan { flex: 2 0 auto; max-height: none; }
+.zoom > .roomy > .zoom-legend { flex: 1 0 auto; }
+.zoom-pan.drag { cursor: grabbing; user-select: none; }
+.zoom-art { flex: none; display: grid; gap: 8px; width: max(100%, 560px); margin: auto; padding: 12px; }
+.zoom-art .shotmap { margin: 0; min-width: 0; }
+.zoom-art img { -webkit-user-drag: none; }
+.zoom-art .mk { transform: scale(.85); }
+/* Its own scroller: columns in a box of fixed height would run on sideways. */
+.zoom-legend { flex: 1; min-height: 0; padding: 14px 12px; overflow-y: auto; overscroll-behavior: contain; background: #252525; }
+.zoom-legend > :is(.colist, .notes) { margin: 0; padding: 0; font-size: 13px; }
+.zoom-legend > .colist:not(.three) { column-gap: 12px; }
+.zoom .week .colist { display: flex; flex-direction: column; gap: var(--gap); columns: auto; }
+.zoom .notes { gap: 8px; }
+@container fg (max-width: 330px) { .zoom-legend > .colist { columns: 1; } }
+
+/* ---- title bar and tabs ---- */
+.fg-top { position: relative; z-index: 1; border-bottom: 0; background: radial-gradient(60% 90px at 50% 0, rgba(160,100,255,.2), transparent), linear-gradient(#2b2830, #222); box-shadow: 0 1px 0 #111; }
+.fg-title { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 13px 18px 12px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.18) 50%, transparent) bottom / 100% 1px no-repeat; font-size: 26px; line-height: 1.2; letter-spacing: .8px; text-align: center; }
+.fg-title span { white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 16px rgba(160,100,255,.6); }
+.fg-title::before, .fg-title::after { content: ""; flex: 0 1 90px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--acc)); }
+.fg-title::after { transform: scaleX(-1); }
+/* The script's modal close button. */
+.fg-x { position: absolute; top: 0; right: 0; z-index: 2; width: 34px; height: 34px; padding: 12px 12px 0 0; border: 0; background: none; color: rgba(220,80,80,.7); cursor: pointer; transition: all .2s; }
+.fg-x svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); transition: all .2s; }
+.fg-x:hover { color: #ff6b6b; filter: drop-shadow(0 0 6px rgba(255,100,100,.4)); }
+.fg-x:hover svg { transform: scale(1.1); }
+.fg-x:focus-visible { outline: 2px solid #d9c8ff; outline-offset: -2px; }
+/* The lit bar and its glow are one piece that slides to the open tab. */
+.fg-tabs { position: relative; }
+.fg-tabs::after { content: ""; position: absolute; left: 0; bottom: 0; width: calc(100% / 3); height: 100%; pointer-events: none; background: linear-gradient(90deg, transparent, var(--acc) 22% 78%, transparent) bottom / 100% 2px no-repeat, radial-gradient(50% 100% at 50% 100%, rgba(160,100,255,.34), transparent); transition: transform .3s cubic-bezier(.3,.8,.3,1); }
+.fg-tabs:has(> .fg-tab:nth-child(2).on)::after { transform: translateX(100%); }
+.fg-tabs:has(> .fg-tab:nth-child(3).on)::after { transform: translateX(200%); }
+.fg-tab { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 6px 12px; border: 0; color: #9a9a9a; font-size: 16px; letter-spacing: .3px; white-space: nowrap; transition: color .15s, background .15s; }
+.fg-tab:not(.on):hover { background: rgba(255,255,255,.035); color: #ddd; }
+.fg-tab.on { text-shadow: 0 0 12px rgba(160,100,255,.8); }
+.fg-tab + .fg-tab::after { content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 1px; background: linear-gradient(transparent, rgba(255,255,255,.22), transparent); }
+.fg-tab::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; transition: background .15s; }
+.fg-tab.on::before { background: var(--acc); }
+.fg-tab[data-tab="tracking"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.5' y='3' width='13' height='11.5' rx='1.5'/%3E%3Cpath d='M1.5 6.5h13M5 1v3.5M11 1v3.5M5 11.5v-2M8 11.5V9M11 11.5V9.5'/%3E%3C/svg%3E"); }
+.fg-tab[data-tab="rewards"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 1.5h7V6a3.5 3.5 0 0 1-7 0zM4.5 3H1.7c0 2.5 1 4 3.2 4M11.5 3h2.8c0 2.5-1 4-3.2 4M8 9.5v3M5 14.5h6M6 12.5h4'/%3E%3C/svg%3E"); }
+.fg-tab[data-tab="tools"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M1.5 4h6M12.5 4h2M1.5 12h2M8.5 12h6'/%3E%3Ccircle cx='10' cy='4' r='2.2'/%3E%3Ccircle cx='6' cy='12' r='2.2'/%3E%3C/svg%3E"); }
+.fg-chips { justify-content: safe center; gap: 6px; padding: 7px 14px; background: #1f1f1f; border-bottom: 1px solid #333; }
+.fg-chip { padding: 3px 12px; border-radius: 11px; color: #999; font-size: 13px; transition: color .15s, background .15s; }
+.fg-chip:hover { background: rgba(255,255,255,.05); color: #ddd; }
+.fg-chip.on { background: rgba(160,100,255,.18); color: #d3bcff; }
+@container fg (max-width: 640px) {
+    .fg-title { gap: 10px; padding: 10px 40px; font-size: 21px; letter-spacing: .5px; }
+    .fg-tab { gap: 6px; padding: 9px 3px 10px; font-size: 14px; letter-spacing: 0; }
+    .fg-tab::before { width: 14px; height: 14px; }
+    .fg-chips { gap: 2px; padding: 6px 8px; }
+    .fg-chip { padding: 3px 10px; font-size: 12.5px; }
+}
+@container fg (max-width: 350px) { .fg-tab::before { display: none; } }
+@media (prefers-reduced-motion: reduce) { .fg-tabs::after { transition: none; } }
+
+/* ---- text sizes ---- */
+p { text-wrap: pretty; }
+.tab-intro h2, section.main > h2 { letter-spacing: .4px; }
+.tab-intro h2 ~ p { font-size: 17px; line-height: 1.6; color: #d8d8d8; }
+.flip.live > .sub > h3, .part > h3 { font-size: 22px; letter-spacing: .3px; }
+/* Card headers: the title on its own purple bar, the description on a plain panel under it, which the last paragraph closes. */
+.flip.live > .sub > h3 { padding-top: 9px; padding-bottom: 9px; }
+.flip.live > .sub > h3, .part > h3 { border-bottom: 1px solid color-mix(in srgb, var(--acc) 38%, #2d2d2d); background: linear-gradient(90deg, rgba(160,100,255,.36), rgba(160,100,255,.05) 75%) #2f2f2f; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+/* Whole-pixel heights, so the page badge (24px) sits exactly midway in the bar (46px, 44px on phones). */
+.flip.live > .sub > h3 { line-height: 28px; }
+.flip-count { top: 11px; line-height: 16px; }
+.flip.live > .sub > p { padding: 10px 12px 0; background: var(--text-box); box-shadow: none; font-size: 14px; line-height: 1.5; color: #c6c6c6; }
+.flip.live > .sub > p + p { padding-top: var(--para); }
+.flip.live > .sub > p:has(+ p) { border-bottom: 0; }
+.flip.live > .sub > p:not(:has(+ p)) { padding-bottom: 12px; }
+.flip.live > .sub > p .fn { color: #b8b8b8; font-size: 12px; }
+.colist, .el p, .notes figcaption { font-size: 12.5px; color: #c2c2c2; }
+.colist li, .notes figcaption { line-height: 1.45; }
+.colist li > b:first-child, .colist li > span > b:first-child, .notes figcaption b, .set-tip > b { margin-bottom: 1px; font: normal 15px/1.3 var(--hd); letter-spacing: .2px; }
+.part p.set-tip, .part .clip-label { font-size: 13px; }
+.stage-name { font: normal 15px/1.3 var(--hd); letter-spacing: .2px; }
+@container fg (max-width: 640px) {
+    .tab-intro h2 ~ p { font-size: 15px; }
+    .flip.live > .sub > h3, .part > h3 { font-size: 20px; }
+    .flip.live > .sub > h3 { line-height: 26px; padding-left: 10px; }
+    .flip-count { top: 10px; }
+    .flip.live > .sub > p { font-size: 13.5px; padding-left: 10px; padding-right: 10px; }
+    .colist, .notes figcaption { font-size: 12px; }
+    .colist li > b:first-child, .colist li > span > b:first-child, .notes figcaption b, .set-tip > b { font-size: 14px; letter-spacing: 0; }
+}
+
+/* ---- legends ---- */
+.flip.live :is(.colist, .notes) { background: var(--legend); }
+/* Beside its picture the legend's colour is on the box around both. */
+@container fg (width > 600px) { .flip.live .comap.side .colist { background: none; } }
+/* Entries with a picture: a tile each. */
+.week .colist li.pic, .notes figure { border: 1px solid #3b3b3b; border-radius: 5px; background: var(--tile); box-shadow: var(--tile-top); transition: background .15s, border-color .15s; }
+.notes figure { padding: 8px; }
+.week .colist li.pic.hot, .notes figure.hot { border-color: var(--acc); background: linear-gradient(#3b3349, #302b39); }
+/* Entries without one: a line runs down from the number, tying the text to it. */
+.colist li[data-n]:not(.pic) { margin-bottom: 10px; }
+.colist li[data-n]:not(.pic)::after { content: ""; position: absolute; left: 11px; top: 26px; bottom: 3px; width: 1px; background: linear-gradient(rgba(160,100,255,.6), rgba(160,100,255,.08)); transition: background .15s; }
+.colist li[data-n]:not(.pic).hot::after { background: var(--acc); }
 </style>
 </head>
 <body>
 <div class="fg-window">
 <div class="fg-top">
-    <div class="fg-title">Feature Guide</div>
+    <div class="fg-title"><span>Big Black Feature Guide</span></div>
+    <button type="button" class="fg-x" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     <div class="fg-tabs">
         <div class="fg-tab on" data-tab="tracking">Tracking</div>
         <div class="fg-tab" data-tab="rewards">Goals &amp; Rewards</div>
-        <div class="fg-tab" data-tab="tools">Tools</div>
+        <div class="fg-tab" data-tab="tools">Tools &amp; Settings</div>
     </div>
 </div>
 <div class="fg-chips" id="fg-chips"></div>
@@ -310,78 +523,81 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 
 <div class="tab-intro">
     <h2>Tracking</h2>
-    <p>Big Black Gym Log is a training-focused script that seamlessly integrates with Torn's native UI. It automatically logs (on your own device) all training related data and presents it in a comprehensive, feature-packed tracking suite.<br></p>
+    <p>Big Black Gym Log is a training-focused script that seamlessly integrates with Torn's native UI. It automatically logs (on your own device) all training-related data and presents it in a comprehensive, feature-packed tracking suite.</p>
     
 </div>
 
 <section class="main" id="t-calendar" data-chip="Calendar">
     <h2>Calendar</h2>
-    <p>The Calendar gives you a quickly scannable overview of your daily goals, your weekly goals, and any events that may affect your training. Click any day cell, or any Week, Month, Year or All Time summary button, to choose which data appears in the Ledger &amp; Graph.</p>
-    <p>It also fills itself in with post-its that highlight events that could affect your training, and there's a Custom Note you can use to mark up the calendar yourself.</p>
+    <p>The Calendar gives you a quickly scannable overview of your Daily Goals, your Weekly Goals, and any events that may affect your training. Post-its highlight those events, and a Custom Note lets you mark your own.</p><p>The Calendar also controls which training period appears in the Ledger &amp; Graph. Select any day cell, or any Week, Month, Year, or All Time summary button, to change what's displayed. Hover over (or tap and hold) any of them instead for a quick snapshot.</p>
     <div class="flip">
     <div class="sub" id="t-cal-main">
-        <h3>Overview</h3>
-        <p>Point at a number to see what it marks.</p>
+        <h3>Calendar Overview</h3>
+        <p>This is what you can expect your calendar to look like with active training. The focus in this section is on tracking stats. The&nbsp;<a href="#" data-goto="rewards" data-sec="top">Goals &amp; Rewards</a> page covers goals, levels, and rewards in more detail.</p>
+<p>Select any item in the image to highlight its entry in the legend, or vice versa.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/calendar.webp" alt="Calendar">
-<span class="co" data-n="2" style="left:0.63%;top:72.29%;width:98.99%;height:23.33%"></span>
-<span class="co co-shape" data-n="5" style="left:0.25%;top:24.41%;width:99.49%;height:14.42%"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 60.9H45.8V0H54.2V60.9H100V100H0Z"></path></svg></span>
-<span class="co" data-n="4" style="left:0.38%;top:66.44%;width:99.37%;height:6.26%"></span>
-<span class="co" data-n="4" style="left:0.38%;top:93.32%;width:99.37%;height:6.26%"></span>
-<span class="co" data-n="3" style="left:30.48%;top:74.24%;width:11.59%;height:19.12%"></span>
-<span class="co" data-n="3" style="left:44.62%;top:74.24%;width:11.59%;height:19.12%"></span>
-<span class="co" data-n="6" style="left:87.31%;top:2.1%;width:8.24%;height:13.59%"></span>
+<span class="co" data-n="4" style="left:0.63%;top:72.29%;width:98.99%;height:23.33%"></span>
+<span class="co co-shape" data-n="7" style="left:0.25%;top:24.41%;width:99.49%;height:14.42%"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 60.9H45.8V0H54.2V60.9H100V100H0Z"></path></svg></span>
+<span class="co" data-n="6" style="left:0.38%;top:66.44%;width:99.37%;height:6.26%"></span>
+<span class="co" data-n="6" style="left:0.38%;top:93.32%;width:99.37%;height:6.26%"></span>
+<span class="co" data-n="5" style="left:30.48%;top:74.24%;width:11.59%;height:19.12%"></span>
+<span class="co" data-n="5" style="left:44.62%;top:74.24%;width:11.59%;height:19.12%"></span>
+<span class="co" data-n="2" style="left:87.31%;top:2.1%;width:8.24%;height:13.59%"></span>
 <span class="co" data-n="1" style="left:1.22%;top:7.15%;width:4.48%;height:24.27%"></span>
 <span class="co" data-n="1" style="left:0.63%;top:66.86%;width:5.57%;height:5.43%"></span>
 <span class="co" data-n="1" style="left:0.63%;top:93.74%;width:5.57%;height:5.43%"></span>
+<span class="co" data-n="3" style="left:66.77%;top:39.56%;width:20.13%;height:31.00%"></span>
 <span class="mk" data-n="1" style="left:0.77%;top:7.15%">1</span>
-<span class="mk" data-n="2" style="left:0.63%;top:72.29%">2</span>
-<span class="mk" data-n="3" style="left:29.67%;top:72.9%">3</span>
-<span class="mk" data-n="4" style="left:0.38%;top:93.32%">4</span>
-<span class="mk" data-n="5" style="left:45.82%;top:24.41%">5</span>
-<span class="mk" data-n="6" style="left:87.31%;top:2.1%">6</span>
+<span class="mk" data-n="4" style="left:0.63%;top:72.29%">4</span>
+<span class="mk" data-n="5" style="left:29.67%;top:72.9%">5</span>
+<span class="mk" data-n="6" style="left:0.38%;top:93.32%">6</span>
+<span class="mk" data-n="7" style="left:45.82%;top:24.41%">7</span>
+<span class="mk" data-n="2" style="left:87.31%;top:2.1%">2</span>
+<span class="mk" data-n="3" style="left:66.77%;top:39.56%">3</span>
 </div>
         <ol class="colist">
-            <li data-n="1"><b>Summary buttons</b>Beside All Time, the year, the month and every week. Click one to load that period. Its four bars show the period's stat split.</li>
-            <li data-n="2"><b>Current week</b>Each pan stays empty until you reach a goal that day.</li>
-            <li data-n="3"><b>Daily Goal</b>Reach a <a href="#" data-goto="rewards" data-sec="p-daily">Daily Goal</a> and the day's pan fills with a jewel.</li>
-            <li data-n="4"><b>Weekly bar</b>Your progress toward the <a href="#" data-goto="rewards" data-sec="p-daily">Weekly Goal</a>.</li>
-            <li data-n="5"><b>Gym Level</b>Your level, and your progress toward the next. See <a href="#" data-goto="rewards" data-sec="p-lvl">Gym Level</a>.</li>
-            <li data-n="6"><b>Custom note</b>Drag it onto a day to pin your own note, or click it to write one.</li>
+            <li data-n="1"><b>Summary Buttons</b>While the day cells show daily training stats, the Summary Buttons allow you to view your All Time stats, as well as every week, month, and year since you started playing.</li>
+            <li data-n="2"><b>Custom Note</b>Drag this onto any day in your calendar to write your own Custom Note.</li>
+            <li data-n="3"><b>Snapshot Tooltip</b>Hover over (or tap and hold) a day or Summary Button to see a quick look at the period's Gains and Energy usage.</li>
+            <li data-n="4"><b>Weekly Rows</b>For the current week and beyond, all the pans are empty until a <a href="#" data-goto="rewards" data-sec="p-goals" data-page="p-daily">Daily Goal</a> is reached. They are then filled with either Emeralds, Gold Bars, or Diamonds depending on which goal is achieved that day.<span class="gap"></span>Once the week ends, the pans are turned over and painted their goal's color, then adorned with a random shiny sticker that you've unlocked in the <a href="#" data-goto="rewards" data-sec="p-rewards" data-page="p-stk-book">Sticker Book</a>.</li>
+            <li data-n="5"><b>Daily Goal</b>Spend enough Energy at the gym and the pan fills with a different precious mineral: <a href="#" data-goto="rewards" data-sec="p-goals" data-page="p-daily">1,000E for Emerald, 1,500E for Gold Bars, 2,000E for Diamonds</a>.</li>
+            <li data-n="6"><b>Weekly Goal</b>This shows your progress towards your <a href="#" data-goto="rewards" data-sec="p-goals" data-page="p-daily">Weekly Goal</a>. The week starts with five empty slots. When a <a href="#" data-goto="rewards" data-sec="p-goals" data-page="p-daily">Daily Goal</a> is reached, one of the slots will be filled with the appropriately colored tube.<span class="gap"></span>Your Weekly Goal is achieved when the bar is filled with five Emerald+ tubes. The bar will glow and you will unlock one new sticker for your Sticker Book when the week ends. If all five tubes are Gold+, you will unlock two new stickers instead.</li>
+            <li data-n="7"><b>Gym Level</b>All Energy spent at the gym is converted to experience that raises your <a href="#" data-goto="rewards" data-sec="p-rewards" data-page="p-lvl">Gym Level</a>. Every 20 levels unlocks a new <a href="#" data-goto="rewards" data-sec="p-rewards" data-page="p-lvl">Rank</a> on your path from Dry Clay to Fully Bricked.</li>
         </ol>
         </div>
     </div>
     <div class="sub" id="t-cal-notes">
         <h3>Calendar Notes</h3>
-        <p>Events from your logs, pinned to the day they happened, plus any notes you write yourself.</p>
+        <p>The calendar is automatically marked with these notes to display certain Torn events that affect training. There is also a Custom Note to highlight your own events.<i class="fn">Automatic notes do not show on the calendar until the week is over.</i></p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/calendar-notes.webp" alt="Calendar notes">
 <span class="co" data-n="1" style="left:2.48%;top:48%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="2" style="left:16.62%;top:48%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="3" style="left:30.76%;top:48%;width:10.32%;height:17.02%"></span>
-<span class="co" data-n="4" style="left:59.05%;top:48%;width:10.32%;height:17.02%"></span>
+<span class="co" data-n="4" style="left:44.91%;top:48%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="5" style="left:73.19%;top:48%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="6" style="left:87.33%;top:48%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="7" style="left:2.48%;top:74.88%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="8" style="left:16.62%;top:74.88%;width:10.32%;height:17.02%"></span>
-<span class="co" data-n="9" style="left:44.9%;top:74.88%;width:10.32%;height:17.02%"></span>
+<span class="co" data-n="9" style="left:44.91%;top:74.88%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="10" style="left:59.05%;top:74.88%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="11" style="left:73.19%;top:74.88%;width:10.32%;height:17.02%"></span>
 <span class="co" data-n="12" style="left:87.33%;top:74.88%;width:10.32%;height:17.02%"></span>
 </div>
         <div class="notes">
-            <figure data-n="1"><img src="/Assets/Calendar/wr-strt.webp" alt="War started"><figcaption><b>War Started</b>Faction war began.</figcaption></figure>
-            <figure data-n="2"><img src="/Assets/Calendar/wr-wn.webp" alt="War won"><figcaption><b>War Won</b>Faction war victory.</figcaption></figure>
-            <figure data-n="3"><img src="/Assets/Calendar/war-lst.webp" alt="War lost"><figcaption><b>War Lost</b>Faction war defeat.</figcaption></figure>
-            <figure data-n="4"><img src="/Assets/Calendar/xanx-od.webp" alt="Xanax overdose"><figcaption><b>Xanax OD</b>Overdosed on Xanax.</figcaption></figure>
-            <figure data-n="5"><img src="/Assets/Calendar/x-od.webp" alt="Ecstasy overdose"><figcaption><b>Ecstasy OD</b>Overdosed on Ecstasy.</figcaption></figure>
-            <figure data-n="6"><img src="/Assets/Calendar/lsod.webp" alt="LSD overdose"><figcaption><b>LSD OD</b>Overdosed on LSD.</figcaption></figure>
-            <figure data-n="7"><img src="/Assets/Calendar/trnbk-strt.webp" alt="Training book started"><figcaption><b>Training Book</b>Started a gym-boost book.</figcaption></figure>
-            <figure data-n="8"><img src="/Assets/Calendar/prkbk-strt.webp" alt="Perk book started"><figcaption><b>Perk Book</b>Started a 31-day perk book.</figcaption></figure>
-            <figure data-n="9"><img src="/Assets/Calendar/bkprk-rec.webp" alt="Book perk received"><figcaption><b>Perk Received</b>Instant book perk gained.</figcaption></figure>
-            <figure data-n="10"><img src="/Assets/Calendar/bkprk-end.webp" alt="Book perk ended"><figcaption><b>Book Ended</b>31-day book effect finished.</figcaption></figure>
-            <figure data-n="11"><img src="/Assets/Calendar/nw-stickr.webp" alt="New sticker"><figcaption><b>New Sticker</b>Click the day to reveal your sticker.</figcaption></figure>
-            <figure data-n="12"><img src="/Assets/Calendar/cstm-note.webp" alt="Custom note"><figcaption><b>Custom Note</b>Pin your own note to any day.</figcaption></figure>
+            <figure data-n="1"><img src="/Assets/Calendar/cstm-note.webp" alt="Custom note"><figcaption><b>Custom Note</b>Pin your own note to any day.</figcaption></figure>
+            <figure data-n="2"><img src="/Assets/Calendar/xanx-od.webp" alt="Xanax overdose"><figcaption><b>Xanax OD</b>Overdosed on Xanax.</figcaption></figure>
+            <figure data-n="3"><img src="/Assets/Calendar/x-od.webp" alt="Ecstasy overdose"><figcaption><b>Ecstasy OD</b>Overdosed on Ecstasy.</figcaption></figure>
+            <figure data-n="4"><img src="/Assets/Calendar/lsod.webp" alt="LSD overdose"><figcaption><b>LSD OD</b>Overdosed on LSD.</figcaption></figure>
+            <figure data-n="5"><img src="/Assets/Calendar/wr-strt.webp" alt="War started"><figcaption><b>War Started</b>Ranked War began.</figcaption></figure>
+            <figure data-n="6"><img src="/Assets/Calendar/wr-wn.webp" alt="War won"><figcaption><b>War Won</b>Ranked War victory.</figcaption></figure>
+            <figure data-n="7"><img src="/Assets/Calendar/war-lst.webp" alt="War lost"><figcaption><b>War Lost</b>Ranked War defeat.</figcaption></figure>
+            <figure data-n="8"><img src="/Assets/Calendar/nw-stickr.webp" alt="New sticker"><figcaption><b>New Sticker</b>A new sticker was added to your <a href="#" data-goto="rewards" data-sec="p-rewards" data-page="p-stk-book">Sticker Book</a>.</figcaption></figure>
+            <figure data-n="9"><img src="/Assets/Calendar/trnbk-strt.webp" alt="Training book started"><figcaption><b>Training Book Started</b>Started a book that grants a training-related perk.</figcaption></figure>
+            <figure data-n="10"><img src="/Assets/Calendar/prkbk-strt.webp" alt="Perk book started"><figcaption><b>Non-Training Book Started</b>Started a book unrelated to training.</figcaption></figure>
+            <figure data-n="11"><img src="/Assets/Calendar/bkprk-rec.webp" alt="Book perk received"><figcaption><b>One-Time Perk Received</b>Finished a book that grants a one-time perk.</figcaption></figure>
+            <figure data-n="12"><img src="/Assets/Calendar/bkprk-end.webp" alt="Book perk ended"><figcaption><b>31-Day Perk Ended</b>Finished a book that grants a passive perk.</figcaption></figure>
         </div>
         </div>
     </div>
@@ -389,13 +605,13 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 </section>
 
 <section class="main" id="t-ledger" data-chip="Ledger &amp; Graph">
-    <h2>Ledger</h2>
-    <p>The Ledger is the full breakdown of whatever is selected on the calendar: a single day, a week, a month, a year or all time. Each stat gets a column showing the energy spent on it, what it gained, your growth rate compared with the period before, and where the stat started and ended.</p>
-    <p>It has two pages, the breakdown and the graph. Scroll on the Ledger, or click the dots on its left, to switch.</p>
+    <h2>Ledger &amp; Graph</h2>
+    <p>The Ledger &amp; Graph is the default panel for the Gym Log. It contains a full stat breakdown for whatever period is selected on the calendar.</p><p>The <b>Ledger</b> displays the data in an easily scannable summary, while the <b>graph</b> presents the same data in a line format for more detailed statistics within a specific period.</p>
+    
     <div class="flip">
     <div class="sub" id="t-led-main">
-        <h3>Stat Breakdown</h3>
-        <p>Hover any value on either page to see what it is, or tap and hold on mobile.</p>
+        <h3>Ledger</h3>
+        <p>Each stat type gets a column showing the starting stat and the ending stat for that period. It also displays the Energy spent on it, the Gains received, and the Growth Rate (Gains per 150E) compared to the period before. An item counter at the top right shows the training items and Energy Refills used.</p>
     <div class="comap">
     <div class="shotmap"><img src="imgs/ledger.webp" alt="Ledger">
 <span class="co" data-n="6" style="left:8.56%;top:68.3%;width:83.31%;height:15.6%"></span>
@@ -415,21 +631,21 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="7" style="left:-0.59%;top:88.85%">7</span>
 <span class="mk" data-n="8" style="left:60.58%;top:88.85%">8</span>
 </div>
-    <ol class="colist">
-        <li data-n="1"><b>Navigation Toolbar</b>Switch between the Ledger, Records, Library, Rewards and Sticker Book.</li>
-        <li data-n="2"><b>Item counts</b>Xanax used (with your daily average), energy cans (with the energy they gave) and refills.</li>
-        <li data-n="3"><b>Energy used</b>Energy spent training this stat.</li>
-        <li data-n="4"><b>Stat gained</b>What the stat gained.</li>
-        <li data-n="5"><b>Growth rate</b>Gains per 150 E, and the change from the period before.</li>
-        <li data-n="6"><b>Ending &amp; starting stat</b>The stat at the end of the period, and at the start.</li>
-        <li data-n="7"><b>Period</b>What's selected on the calendar.</li>
-        <li data-n="8"><b>Totals</b>Total energy and total gains across all four stats.</li>
+    <ol class="colist three">
+        <li data-n="1"><b>Navigation Toolbar</b>Switch between the Ledger &amp; Graph, Records, Library, Achievements, and Sticker Book.</li>
+        <li data-n="2"><b>Item Counter</b>Displays which training-related items were used in the selected period.</li>
+        <li data-n="3"><b>Energy Used</b>Energy spent training this stat in the selected period.</li>
+        <li data-n="4"><b>Stat Gained</b>Total Gains in each stat for the selected period.</li>
+        <li data-n="5"><b>Growth Rate</b>Your Gains per 150E. Helps ensure your training stays optimal.</li>
+        <li data-n="6"><b>Ending &amp; Starting Stat</b>The stat at the end of the period (or current stat when today is selected), and at the beginning.</li>
+        <li data-n="7"><b>Date Range</b>Shows what period's stats are being displayed in the Ledger.</li>
+        <li data-n="8"><b>Totals</b>Total Energy and total Gains across all four stats.</li>
     </ol>
     </div>
     </div>
     <div class="sub" id="t-graph">
         <h3>Graph</h3>
-        <p>Each stat plotted over the period you've selected.</p>
+        <p>A dynamic graph that plots your Gains over the selected period. The axes scale to fit your data, so even a small stretch of progress shows up as a satisfying climb to the top.</p>
     <div class="comap">
     <div class="shotmap"><img src="imgs/graph.webp" alt="Graph">
 <span class="co" data-n="4" style="left:6.76%;top:92.59%;width:91.8%;height:5.74%"></span>
@@ -443,12 +659,12 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="4" style="left:5.36%;top:92.59%">4</span>
 <span class="mk" data-n="5" style="left:53.06%;top:14.33%">5</span>
 </div>
-    <ol class="colist">
-        <li data-n="1"><b>Gains / Rates</b>Gains plots each stat's total. Rates plots stats gained per 150 E.</li>
-        <li data-n="2"><b>Stat pills</b>Turn each stat, and the combined total, on or off.</li>
-        <li data-n="3"><b>Value axis</b>Scales to the stats shown.</li>
-        <li data-n="4"><b>Time axis</b>Follows the calendar selection: hours for a day, days for a week or month, months and years beyond.</li>
-        <li data-n="5"><b>Scrubbing</b>Hover along a line, or tap and hold on mobile, to read the value and gain at any point.</li>
+    <ol class="colist three">
+        <li data-n="1"><b>Gains / Rates</b>Switches the data displayed on the graph between Stat Gains and Growth Rates (Gains per 150E).</li>
+        <li data-n="2"><b>Stat Pills</b>Select which stats you want plotted on the graph.</li>
+        <li data-n="3"><b>Value Axis</b>Dynamically scales to the stats shown.</li>
+        <li data-n="4"><b>Time Axis</b>Dynamically changes intervals based on the range selected.</li>
+        <li data-n="5"><b>Scrubbing</b>Hover (or tap and hold) along a line to read the value and Gains at any interval.</li>
     </ol>
     </div>
     </div>
@@ -457,12 +673,12 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 
 <section class="main" id="t-stats" data-chip="Records">
     <h2>Records</h2>
-    <p>Records has five pages of bests, streaks, items and rewards from your whole log, including figures Torn doesn't track at all. Scroll, or click the dots on the left, to move between them.</p>
+    <p>Records gives you more incentive to train by tracking your personal bests, including stats exclusive to Big Black Gym Log.</p><p>It contains five pages: <b>Greatest Gains</b>, <b>Sexiest Streaks</b>, <b>Endocrine Enhancers</b>, <b>Happy Hopping</b>, and <b>Rewards Reaped</b>. Scroll through the pages below for information about each category.</p>
 
     <div class="flip">
     <div class="sub" id="t-rec-gains">
         <h3>Greatest Gains</h3>
-        <p>Your biggest gains for each stat, and when you made them.</p>
+        <p>Keeps track of your highest Gains for each stat, as well as the period each record was achieved.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/records-1.webp" alt="Greatest Gains">
 <span class="co" data-n="1" style="left:3.19%;top:20.72%;width:95.45%;height:20.49%"></span>
@@ -475,17 +691,17 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="4" style="left:0%;top:77.71%">4</span>
 </div>
         <ol class="colist">
-            <li data-n="1"><b>Highest Single Train</b>The most gained from one click.</li>
-            <li data-n="2"><b>Best Training Day</b>The most gained in one day.</li>
-            <li data-n="3"><b>Best Training Week</b>The most gained in one week.</li>
-            <li data-n="4"><b>Best Month</b>The most gained in one month.</li>
+            <li data-n="1"><b>Highest Single Train</b>The most Gains from a single click.</li>
+            <li data-n="2"><b>Best Training Day</b>The most Gains received in a calendar day.</li>
+            <li data-n="3"><b>Best Training Week</b>The most Gains achieved in a calendar week.</li>
+            <li data-n="4"><b>Best Training Month</b>The most Gains achieved in a calendar month.</li>
         </ol>
         </div>
     </div>
 
     <div class="sub" id="t-rec-streaks">
         <h3>Sexiest Streaks</h3>
-        <p>Your longest runs of consecutive days, with what each stat gained along the way.</p>
+        <p>Your longest runs of consecutive training days, the period the streak was achieved, and the Gains received for each stat.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/records-2.webp" alt="Sexiest Streaks">
 <span class="co" data-n="1" style="left:3.19%;top:20.72%;width:95.45%;height:14.15%"></span>
@@ -499,19 +715,19 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="4" style="left:0%;top:67.61%">4</span>
 <span class="mk" data-n="5" style="left:65.01%;top:83.39%">5</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Best Training Streak</b>Days in a row with any training.</li>
-            <li data-n="2"><b>Best Green Streak</b>Days in a row at 1,000 E or more.</li>
-            <li data-n="3"><b>Best Gold Streak</b>Days in a row at 1,500 E or more.</li>
-            <li data-n="4"><b>Best Diamond Streak</b>Days in a row at 2,000 E or more.</li>
-            <li data-n="5"><b>Training Consistency</b>How many of your days had training in them.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Best Training Streak</b>Days in a row where any amount of E was used training.</li>
+            <li data-n="2"><b>Best Emerald Streak</b>Days in a row where at least 1,000E was used training.</li>
+            <li data-n="3"><b>Best Gold Streak</b>Days in a row where at least 1,500E was used training.</li>
+            <li data-n="4"><b>Best Diamond Streak</b>Days in a row where at least 2,000E was used training.</li>
+            <li data-n="5"><b>Training Consistency</b>How many of your days had training versus how many total days you have logged.</li>
         </ol>
         </div>
     </div>
 
     <div class="sub" id="t-rec-enhancers">
         <h3>Endocrine Enhancers</h3>
-        <p>How many of each item you've used, and what they gave you.</p>
+        <p>How many of each training item you've used and the resources gained from them. This is the only Records page that can toggle between your whole log's stats and the stats for the selected period on the calendar.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/records-3.webp" alt="Endocrine Enhancers">
 <span class="co" data-n="2" style="left:3.19%;top:45.33%;width:95.45%;height:47.51%"></span>
@@ -521,17 +737,17 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="2" style="left:0%;top:45.33%">2</span>
 <span class="mk" data-n="3" style="left:82.96%;top:9.49%">3</span>
 </div>
-        <ol class="colist">
-        <li data-n="1"><b>Stat enhancers</b>Dumbbells, Boxing Gloves, Skateboards and Parachutes, with the stats gained.</li>
-        <li data-n="2"><b>Energy items</b>Xanax, LSD, energy cans, refills, FHCs and Green Eggs, with the energy gained.</li>
-        <li data-n="3"><b>All-Time / Selected</b>Switch between your whole log and the period selected on the calendar.</li>
+        <ol class="colist three">
+        <li data-n="1"><b>Stat Enhancers</b>Dumbbells, Boxing Gloves, Skateboards, and Parachutes, with the total stats gained for each.</li>
+        <li data-n="2"><b>Energy Items</b>Tracks Xanax, LSD, Energy cans, Energy Refills, FHCs, and Green Eggs usage, with the Energy gained from each.</li>
+        <li data-n="3"><b>All Time / Selected</b>Switch the displayed data between your entire log and the period selected on the calendar.</li>
     </ol>
         </div>
     </div>
 
     <div class="sub" id="t-rec-happy">
         <h3>Happy Hopping</h3>
-        <p>Your Happy Jumps, and the items behind them.</p>
+        <p>Keeps track of items used, total Happy Jumps, and the stats gained during your best Happy Jump.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/records-4.webp" alt="Happy Hopping">
 <span class="co" data-n="3" style="left:3.19%;top:58.23%;width:95.45%;height:30.52%"></span>
@@ -541,17 +757,17 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="2" style="left:0%;top:36.83%">2</span>
 <span class="mk" data-n="3" style="left:0%;top:58.23%">3</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Happy Jumps Performed</b>How many you've done. One counts as 1,000 E or more spent within 15 minutes of taking Ecstasy.</li>
-            <li data-n="2"><b>Best Happy Jump</b>The jump with the highest combined gains.</li>
-            <li data-n="3"><b>Happy items</b>Erotic DVDs, Ecstasy, candy and Yellow Eggs, with the happy gained.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Happy Jumps Performed</b>Total number of Happy Jumps you've performed. One counts as 1,000E or more spent within 15 minutes of taking Ecstasy.</li>
+            <li data-n="2"><b>Best Happy Jump</b>The jump with the highest combined Gains.</li>
+            <li data-n="3"><b>Happy Items</b>Tracks the number of items used in Happy Jumping and the total Happiness received from each.</li>
         </ol>
         </div>
     </div>
 
     <div class="sub" id="t-rec-rewards">
         <h3>Rewards Reaped</h3>
-        <p>A count of every <a href="#" data-goto="rewards" data-sec="p-daily">goal</a> you've reached.</p>
+        <p>Keeps track of all of the Big Black Gym Log-exclusive rewards you've received.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/records-5.webp" alt="Rewards Reaped">
 <span class="co" data-n="1" style="left:3.19%;top:20.83%;width:47.6%;height:46.51%"></span>
@@ -561,10 +777,10 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="2" style="left:51.04%;top:20.83%">2</span>
 <span class="mk" data-n="3" style="left:0%;top:68.83%">3</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Days</b>Green, Gold and Diamond days.</li>
-            <li data-n="2"><b>Weeks</b>Green, Gold and Diamond weeks.</li>
-            <li data-n="3"><b>Stickers Unlocked</b>How much of your Sticker Book is filled.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Goal Days</b>Total number of Emerald, Gold, and Diamond Days you've achieved.</li>
+            <li data-n="2"><b>Goal Weeks</b>Total number of Emerald, Gold, and Diamond Weeks you've achieved. A Goal Week is earned by filling all five slots on the weekly bar.</li>
+            <li data-n="3"><b>Stickers Unlocked</b>How many stickers you've unlocked through Weekly Goals.</li>
         </ol>
         </div>
     </div>
@@ -573,153 +789,118 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 
 <section class="main" id="t-library" data-chip="Library">
     <h2>Library</h2>
-    <p>The Library is a shelf of every book in Torn, filled in from your logs. Books you've read are lit up with the date you read them, a book you're still reading is marked <b>In Progress</b>, and books you haven't read stay dark. Use the arrows or dots at the top to move between pages.</p>
+    <p>The Library is a checklist of all the books available in Torn. It automatically keeps track of every book you've read and are currently reading.</p><p>Books associated with gym training show the Gains you receive from each perk, while all books display the time the book was active or completed.</p>
     <div class="flip">
     <div class="sub">
-        <h3>Instant Gains</h3>
-        <p>Books that raise a battle stat the moment you finish them.</p>
+        <h3>One-Time Gains</h3>
+        <p>Training books that increase a battle stat the moment you finish reading them.</p>
         <div class="comap">
-        <div class="shotmap"><img src="imgs/lib-instant.webp" alt="Instant Gains">
-<span class="co" data-n="4" style="left:52.41%;top:3.39%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="4" style="left:5.2%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="4" style="left:52.41%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="1" style="left:1.03%;top:3.39%;width:3.41%;height:93.22%"></span>
+        <div class="shotmap"><img src="imgs/lib-instant.webp" alt="One-Time Gains">
 <span class="co" data-n="2" style="left:31.31%;top:4.24%;width:20.1%;height:8.05%"></span>
-<span class="co" data-n="3" style="left:20.76%;top:36.55%;width:15.45%;height:8.26%"></span>
-<span class="mk" data-n="1" style="left:1.03%;top:3.39%">1</span>
+<span class="co" data-n="3" style="left:19.17%;top:36.55%;width:18.72%;height:8.26%"></span>
+<span class="co" data-n="1" style="left:17.56%;top:14.62%;width:21.92%;height:17.16%"></span>
+<span class="mk" data-n="1" style="left:15.9%;top:19.7%">1</span>
 <span class="mk" data-n="2" style="left:29.5%;top:6.66%">2</span>
-<span class="mk" data-n="3" style="left:18.91%;top:37.38%">3</span>
-<span class="mk" data-n="4" style="left:53.41%;top:3.39%">4</span>
+<span class="mk" data-n="3" style="left:17.32%;top:37.38%">3</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Section title</b>Click it to copy the whole section, or click a book you've read to copy just that one.</li>
-            <li data-n="2"><b>Date finished</b>The check means the book is done.</li>
-            <li data-n="3"><b>Stat gained</b>What the book gave you when you finished it.</li>
-            <li data-n="4"><b>Unread books</b>Stay dark until you read them.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Book Title</b>The name of the book and a description of its perk.</li>
+            <li data-n="2"><b>Date Finished</b>The date and time you finished reading the book.</li>
+            <li data-n="3"><b>Stats Gained</b>Gains you received from finishing the book.</li>
         </ol>
         </div>
     </div>
     <div class="sub">
         <h3>Gym Boosters</h3>
-        <p>Books that raise your gym gains for 31 days.</p>
+        <p>Training books that passively increase your gym Gains for 31 days.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/lib-gym.webp" alt="Gym Boosters">
-<span class="co" data-n="5" style="left:52.41%;top:3.39%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="5" style="left:5.2%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="5" style="left:52.41%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="1" style="left:1.03%;top:3.39%;width:3.41%;height:93.22%"></span>
 <span class="co" data-n="2" style="left:28.34%;top:4.24%;width:23.08%;height:8.05%"></span>
-<span class="co" data-n="3" style="left:19.67%;top:32.86%;width:17.63%;height:8.26%"></span>
-<span class="co" data-n="4" style="left:20.79%;top:41.41%;width:15.38%;height:4.87%"></span>
-<span class="mk" data-n="1" style="left:1.03%;top:3.39%">1</span>
+<span class="co" data-n="3" style="left:19.67%;top:32.86%;width:17.63%;height:13.42%"></span>
+<span class="co" data-n="1" style="left:11.22%;top:12.71%;width:34.55%;height:17.16%"></span>
+<span class="mk" data-n="1" style="left:9.55%;top:17.8%">1</span>
 <span class="mk" data-n="2" style="left:26.26%;top:6.66%">2</span>
 <span class="mk" data-n="3" style="left:17.73%;top:32.86%">3</span>
-<span class="mk" data-n="4" style="left:18.94%;top:45.55%">4</span>
-<span class="mk" data-n="5" style="left:53.41%;top:3.39%">5</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Section title</b>Click it to copy the whole section, or click a book you've read to copy just that one.</li>
-            <li data-n="2"><b>Dates active</b>When you used the book, and when its 31 days ran out.</li>
-            <li data-n="3"><b>Stat gained</b>Everything that stat gained while the book was active.</li>
-            <li data-n="4"><b>From book</b>How much of that gain came from the book itself.</li>
-            <li data-n="5"><b>Unread books</b>Stay dark until you read them.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Book Title</b>The name of the book and a description of its perk.</li>
+            <li data-n="2"><b>Dates Active</b>The period the book's perk was active.</li>
+            <li data-n="3"><b>Stats Gained</b>Gains you received while the perk was active, plus how much of that came from the perk itself.</li>
         </ol>
         </div>
     </div>
     <div class="sub">
         <h3>Energy Boosters</h3>
-        <p>Books that give you more energy to train with.</p>
+        <p>Training books that passively grant more Energy to train with for 31 days.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/lib-energy.webp" alt="Energy Boosters">
-<span class="co" data-n="4" style="left:5.2%;top:54.53%;width:93.77%;height:42.08%"></span>
 <span class="co" data-n="3" style="left:9.15%;top:38.87%;width:84.96%;height:8.26%"></span>
-<span class="co" data-n="1" style="left:1.03%;top:3.39%;width:3.41%;height:93.22%"></span>
 <span class="co" data-n="2" style="left:75.55%;top:4.24%;width:23.08%;height:8.05%"></span>
-<span class="mk" data-n="1" style="left:1.03%;top:3.39%">1</span>
+<span class="co" data-n="1" style="left:41.54%;top:15.68%;width:21.03%;height:17.16%"></span>
+<span class="mk" data-n="1" style="left:39.87%;top:20.76%">1</span>
 <span class="mk" data-n="2" style="left:73.47%;top:6.66%">2</span>
 <span class="mk" data-n="3" style="left:8.3%;top:38.04%">3</span>
-<span class="mk" data-n="4" style="left:7.8%;top:54.53%">4</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Section title</b>Click it to copy the whole section, or click a book you've read to copy just that one.</li>
-            <li data-n="2"><b>Dates active</b>When you used the book, and when its 31 days ran out.</li>
-            <li data-n="3"><b>Stats gained</b>What each stat gained while the book was active.</li>
-            <li data-n="4"><b>Unread books</b>Stay dark until you read them.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Book Title</b>The name of the book and a description of its perk.</li>
+            <li data-n="2"><b>Dates Active</b>The period the book's perk was active.</li>
+            <li data-n="3"><b>Stats Gained</b>Gains you received while the perk was active.</li>
         </ol>
         </div>
     </div>
     <div class="sub">
         <h3>Happy Boosters</h3>
-        <p>Books that help with your happy.</p>
+        <p>Training books that boost your Happiness for 31 days.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/lib-happy.webp" alt="Happy Boosters">
-<span class="co" data-n="4" style="left:5.2%;top:54.53%;width:93.77%;height:42.08%"></span>
 <span class="co" data-n="3" style="left:9.15%;top:38.87%;width:84.96%;height:8.26%"></span>
-<span class="co" data-n="1" style="left:1.03%;top:3.39%;width:3.41%;height:93.22%"></span>
 <span class="co" data-n="2" style="left:75.55%;top:4.24%;width:23.08%;height:8.05%"></span>
-<span class="mk" data-n="1" style="left:1.03%;top:3.39%">1</span>
+<span class="co" data-n="1" style="left:43.33%;top:15.68%;width:17.56%;height:17.16%"></span>
+<span class="mk" data-n="1" style="left:41.67%;top:20.76%">1</span>
 <span class="mk" data-n="2" style="left:73.47%;top:6.66%">2</span>
 <span class="mk" data-n="3" style="left:8.3%;top:38.04%">3</span>
-<span class="mk" data-n="4" style="left:7.8%;top:54.53%">4</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Section title</b>Click it to copy the whole section, or click a book you've read to copy just that one.</li>
-            <li data-n="2"><b>Dates active</b>When you used the book, and when its 31 days ran out.</li>
-            <li data-n="3"><b>Stats gained</b>What each stat gained while the book was active.</li>
-            <li data-n="4"><b>Unread books</b>Stay dark until you read them.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Book Title</b>The name of the book and a description of its perk.</li>
+            <li data-n="2"><b>Dates Active</b>The period the book's perk was active.</li>
+            <li data-n="3"><b>Stats Gained</b>Gains you received while the perk was active.</li>
         </ol>
         </div>
     </div>
     <div class="sub">
         <h3>One-Time Perks</h3>
-        <p>A checklist of books with a single lasting reward.</p>
+        <p>Non-training books that offer one-time perks after you've finished reading them.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/lib-perks.webp" alt="One-Time Perks">
-<span class="co" data-n="4" style="left:52.41%;top:3.39%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="4" style="left:5.2%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="4" style="left:52.41%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="1" style="left:1.03%;top:3.39%;width:3.41%;height:93.22%"></span>
-<span class="co" data-n="3" style="left:18.34%;top:28.96%;width:20.29%;height:8.05%"></span>
 <span class="co" data-n="2" style="left:31.31%;top:4.24%;width:20.1%;height:8.05%"></span>
-<span class="mk" data-n="1" style="left:1.03%;top:3.39%">1</span>
+<span class="co" data-n="1" style="left:18.4%;top:21.19%;width:20.26%;height:16.74%"></span>
+<span class="mk" data-n="1" style="left:16.73%;top:26.27%">1</span>
 <span class="mk" data-n="2" style="left:29.5%;top:6.66%">2</span>
-<span class="mk" data-n="3" style="left:16.51%;top:29.77%">3</span>
-<span class="mk" data-n="4" style="left:53.41%;top:3.39%">4</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Section title</b>Click it to copy the whole section, or click a book you've read to copy just that one.</li>
-            <li data-n="2"><b>Date finished</b>The day you finished reading it.</li>
-            <li data-n="3"><b>Effect</b>What the book does for you.</li>
-            <li data-n="4"><b>Unread books</b>Stay dark until you read them.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Book Title</b>The name of the book and a description of its perk.</li>
+            <li data-n="2"><b>Date Finished</b>The date and time you finished reading the book.</li>
         </ol>
         </div>
     </div>
     <div class="sub">
         <h3>31-Day Buffs</h3>
-        <p>A checklist of every other book with a 31-day effect.</p>
+        <p>Non-training books that offer passive perks over 31 days.</p>
         <div class="comap">
         <div class="shotmap"><img src="imgs/lib-buffs.webp" alt="31-Day Buffs">
-<span class="co" data-n="4" style="left:52.41%;top:3.39%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="4" style="left:5.2%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="4" style="left:52.41%;top:51.06%;width:46.56%;height:45.55%"></span>
-<span class="co" data-n="1" style="left:1.03%;top:3.39%;width:3.41%;height:93.22%"></span>
 <span class="co" data-n="2" style="left:28.34%;top:4.24%;width:23.08%;height:8.05%"></span>
-<span class="co" data-n="3" style="left:22.93%;top:28.96%;width:11.11%;height:8.05%"></span>
-<span class="mk" data-n="1" style="left:1.03%;top:3.39%">1</span>
+<span class="co" data-n="1" style="left:20.19%;top:21.19%;width:16.67%;height:16.74%"></span>
+<span class="mk" data-n="1" style="left:18.53%;top:26.27%">1</span>
 <span class="mk" data-n="2" style="left:26.26%;top:6.66%">2</span>
-<span class="mk" data-n="3" style="left:21.6%;top:35.4%">3</span>
-<span class="mk" data-n="4" style="left:53.41%;top:3.39%">4</span>
 </div>
-        <ol class="colist">
-            <li data-n="1"><b>Section title</b>Click it to copy the whole section, or click a book you've read to copy just that one.</li>
-            <li data-n="2"><b>Dates active</b>When you used the book, and when its 31 days ran out.</li>
-            <li data-n="3"><b>Effect</b>What the book does for you.</li>
-            <li data-n="4"><b>Unread books</b>Stay dark until you read them.</li>
+        <ol class="colist three">
+            <li data-n="1"><b>Book Title</b>The name of the book and a description of its perk.</li>
+            <li data-n="2"><b>Dates Active</b>The period the book's perk was active.</li>
         </ol>
         </div>
     </div>
     </div>
-    <p class="draft">Library images are staged: one read book per section, with sample numbers.</p>
+    
 </section>
 </div>
 
@@ -727,18 +908,18 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <div class="fg-pane" data-pane="rewards">
 
 <div class="tab-intro">
-    <h2>Rewards</h2>
-    <p>On top of tracking, BBGL turns your training into a game, so every session has something to work toward. There's a Gym Level to raise, ranks to climb, titles to earn, stickers to collect and achievements to show for it.</p>
-    <p>Hit your <b>Daily</b> and <b>Weekly Goals</b> to unlock <b>stickers</b>. The energy you train raises your <b>Gym Level</b>, which moves you up the <b>ranks</b>, and the energy you put into each stat unlocks the words that make up your <b>title</b>. It's purely cosmetic and changes nothing in Torn, with over two years of progression and plenty of surprises along the way.</p>
+    <h2>Goals &amp; Rewards</h2>
+    <p>On top of being a high-fidelity tracking suite, Big Black Gym Log adds a cosmetic element of progression. There's a Gym Level to raise, ranks to climb, titles to earn, stickers to collect, and achievements to show for it.</p><p>The path to becoming Fully Bricked is harder than it seems and there are many creative surprises along the way.</p>
+    
 </div>
 
 <section class="main" id="p-goals" data-chip="Goals">
     <h2>Goals</h2>
-    <p>Train enough energy in a day to hit a <b>Daily Goal</b>. Hit Daily Goals on five days of the same week to reach the <b>Weekly Goal</b>: each goal day fills a slot on the week's bar, and once all five are full a better goal replaces the weakest tube. A charged bar unlocks new stickers for your Sticker Book: one for a Green+ week, two for a Gold+ week. Rewards count from the day you started your log. <i>Happy Jumpers are accommodated too, so steady jumping can charge the bar and earn stickers as well.</i></p>
+    <p>Every day you train, you are working towards a <b>Daily Goal</b>. Each Daily Goal achieved contributes to your <b>Weekly Goal</b>.</p><p>Completing Weekly Goals unlocks new stickers in your Sticker Book, which add to the pool of random stickers that appear on your calendar's Goal Days.</p><p>Weekly Goals are reached by filling all five slots on the weekly bar. Five Emerald+ days in a calendar week will fill it, leaving you two rest days. Emerald weeks reward one new sticker, and Gold+ weeks reward two.</p><p>Diamond weeks don't reward any additional stickers, but reaching Diamond for your Daily Goal fills two slots on the weekly bar rather than one, so you need fewer Goal Days to reach your Weekly Goal.</p>
     <div class="flip">
     <div class="sub" id="p-daily">
         <h3>Current Week</h3>
-        <p>Pans fill with a jewel as you reach each Daily Goal, and the bar fills a tube at a time. It charges once five goal days are in.</p>
+        <p>Pans fill with a rare mineral as you reach each Daily Goal, and the weekly bar fills along with them. It glows once all five slots are filled with Emerald+ tubes.</p>
         <div class="comap week">
         <div class="shotmap"><img src="imgs/goals-current.webp" alt="The current week, partway through">
 <span class="co" data-n="1" style="left:0.63%;top:0.38%;width:14.13%;height:83.77%"></span>
@@ -763,21 +944,25 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
         <div class="colist">
             <ol>
                 <li data-n="1" class="pic"><img src="imgs/cal-cell-empty.webp" alt="Empty pan"><span><b>Empty Pan</b>No Daily Goal reached yet.</span></li>
-                <li data-n="2" class="pic"><img src="/Assets/Calendar/rwrd-grn.webp" alt="Emerald jewel"><span><b class="c-green">Emerald</b>1,000 E in a day.</span></li>
-                <li data-n="3" class="pic"><img src="/Assets/Calendar/rwrd-gold2.webp" alt="Gold jewel"><span><b class="c-gold">Gold</b>1,500 E in a day.</span></li>
+                <li data-n="2" class="pic"><img src="/Assets/Calendar/rwrd-grn.webp" alt="Emerald jewel"><span><b class="c-green">Emerald</b>Spend 1,000E+ training in one day.</span></li>
+                <li data-n="3" class="pic"><img src="/Assets/Calendar/rwrd-gold2.webp" alt="Gold jewel"><span><b class="c-gold">Gold Bars</b>Spend 1,500E+ training in one day.</span></li>
             </ol>
             <ol>
-                <li data-n="4" class="pic tube"><img src="imgs/wk-tube-1.webp" alt="Empty tube"><span><b>Empty Tube</b>A day with no training.</span></li>
-                <li data-n="5" class="pic tube"><img src="imgs/wk-tube-2.webp" alt="Steel tube"><span><b>Steel Tube</b>Trained, but short of 1,000 E.</span></li>
-                <li data-n="6" class="pic tube"><img src="imgs/wk-tube-3.webp" alt="Green tube"><span><b class="c-green">Green Tube</b>A Green day.</span></li>
-                <li data-n="7" class="pic tube"><img src="imgs/wk-tube-4.webp" alt="Gold tube"><span><b class="c-gold">Gold Tube</b>A Gold day.</span></li>
+                <li data-n="4" class="pic tube"><img src="imgs/wk-tube-1.webp" alt="Empty tube"><span><b>Empty Tube</b>Fills a weekly bar slot at the end of a day with no training.<span class="gap"></span>Can be replaced by Steel+ once all slots are filled.</span></li>
+                <li data-n="5" class="pic tube"><img src="imgs/wk-tube-2.webp" alt="Steel tube"><span><b>Steel Tube</b>Fills a weekly bar slot when you train without reaching a Daily Goal.<span class="gap"></span>Can be replaced by Emerald+ once all slots are filled.</span></li>
+                <li data-n="6" class="pic tube"><img src="imgs/wk-tube-3.webp" alt="Emerald tube"><span><b class="c-green">Emerald Tube</b>Fills a weekly bar slot when an Emerald Daily Goal is reached.<span class="gap"></span>Can be replaced by Gold+ once all slots are filled.</span></li>
+                <li data-n="7" class="pic tube"><img src="imgs/wk-tube-4.webp" alt="Gold tube"><span><b class="c-gold">Gold Tube</b>Fills a weekly bar slot when a Gold Daily Goal is reached.<span class="gap"></span>Can be replaced by Diamond once all slots are filled.</span></li>
+            </ol>
+            <ol class="secret">
+                <li class="pic"><span class="mq"><i><img src="/Assets/Calendar/rwrd-dmnd.webp" alt="Diamonds, hidden"></i></span><span><b>Diamonds</b>Spend 2,000E+ training in one day.</span></li>
+                <li class="pic"><span class="mq tubes"><i><img src="imgs/wk-tube-4.webp" alt="Diamond tube, hidden"></i><i><img src="imgs/wk-tube-4.webp" alt="A second Diamond tube, hidden"></i></span><span><b>Diamond Tubes</b>Fill two weekly bar slots instead of one when a Diamond Daily Goal is reached.</span></li>
             </ol>
         </div>
         </div>
     </div>
     <div class="sub" id="p-week-past">
         <h3>Past Week</h3>
-        <p>When a week ends, its pans flip over and its goal days show stickers. This one had five goal days, so its bar is charged and unlocked a new sticker.</p>
+        <p>When a week ends, its pans are flipped over, painted their goal's color, and its Goal Days receive random stickers from your Sticker Book. This one had five Goal Days, so its bar is glowing and a new sticker was unlocked.</p>
         <div class="comap week">
         <div class="shotmap"><img src="imgs/goals-past.webp" alt="A past week with its stickers and a charged bar">
 <span class="co" data-n="1" style="left:0.63%;top:0.39%;width:14.13%;height:86.05%"></span>
@@ -786,32 +971,32 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="co" data-n="2" style="left:28.89%;top:0.39%;width:14.13%;height:86.05%"></span>
 <span class="co" data-n="3" style="left:73.92%;top:14.73%;width:8.99%;height:53.49%"></span>
 <span class="co" data-n="4" style="left:27.49%;top:86.82%;width:17.94%;height:12.79%"></span>
-<span class="co" data-n="4" style="left:45.43%;top:86.82%;width:17.94%;height:12.79%"></span>
+<span class="co" data-n="4" style="left:9.56%;top:86.82%;width:17.94%;height:12.79%"></span>
 <span class="co" data-n="4" style="left:63.37%;top:86.82%;width:17.94%;height:12.79%"></span>
 <span class="co" data-n="4" style="left:81.3%;top:86.82%;width:17.94%;height:12.79%"></span>
-<span class="co" data-n="5" style="left:9.56%;top:86.82%;width:17.94%;height:12.79%"></span>
+<span class="co" data-n="5" style="left:45.43%;top:86.82%;width:17.94%;height:12.79%"></span>
 <span class="mk" data-n="1" style="left:0.63%;top:0.39%">1</span>
 <span class="mk" data-n="2" style="left:28.89%;top:0.39%">2</span>
 <span class="mk" data-n="3" style="left:73.92%;top:14.73%">3</span>
-<span class="mk" data-n="4" style="left:27.49%;top:86.82%">4</span>
-<span class="mk" data-n="5" style="left:9.56%;top:86.82%">5</span>
+<span class="mk" data-n="4" style="left:9.56%;top:86.82%">4</span>
+<span class="mk" data-n="5" style="left:45.43%;top:86.82%">5</span>
 </div>
         <div class="colist">
             <ol>
-                <li data-n="1" class="pic"><img src="imgs/cal-cell-green-stk.webp" alt="Green day with its sticker"><span><b class="c-green">Green Day</b>A 1,000 E day, with its sticker.</span></li>
-                <li data-n="2" class="pic"><img src="imgs/cal-cell-gold-stk.webp" alt="Gold day with its sticker"><span><b class="c-gold">Gold Day</b>A 1,500 E day, with its sticker.</span></li>
-                <li data-n="3" class="pic"><img src="/Assets/Calendar/nw-stickr.webp" alt="New sticker"><span><b>New Sticker</b>Click the day to reveal it.</span></li>
+                <li data-n="1" class="pic"><img src="imgs/cal-cell-green-stk.webp" alt="Emerald day with its sticker"><span><b class="c-green">Emerald Day</b>A 1,000E+ day with its random sticker.</span></li>
+                <li data-n="2" class="pic"><img src="imgs/cal-cell-gold-stk.webp" alt="Gold day with its sticker"><span><b class="c-gold">Gold Day</b>A 1,500E+ day with its random sticker.</span></li>
+                <li data-n="3" class="pic"><img src="/Assets/Calendar/nw-stickr.webp" alt="New sticker"><span><b>New Sticker</b>You unlocked a new sticker! Select the day to reveal it.</span></li>
             </ol>
             <ol>
-                <li data-n="4" class="pic tube"><img src="imgs/wk-tube-3-lit.webp" alt="Charged Green tube"><span><b class="c-green">Charged Green Tube</b>A Green day in a charged week.</span></li>
-                <li data-n="5" class="pic tube"><img src="imgs/wk-tube-4-lit.webp" alt="Charged Gold tube"><span><b class="c-gold">Charged Gold Tube</b>A Gold day in a charged week.</span></li>
+                <li data-n="4" class="pic tube"><img src="imgs/wk-tube-3-lit.webp" alt="Charged Emerald tube"><span><b class="c-green">Charged Emerald Tube</b>An Emerald Tube glowing because the Weekly Goal was reached.</span></li>
+                <li data-n="5" class="pic tube"><img src="imgs/wk-tube-4-lit.webp" alt="Charged Gold tube"><span><b class="c-gold">Charged Gold Tube</b>A Gold Tube glowing because the Weekly Goal was reached.</span></li>
             </ol>
         </div>
         </div>
     </div>
     <div class="sub" id="p-week-archived">
         <h3>Archived Week</h3>
-        <p>A week from before you started your log. Its goal days still show their colours, but it earns no stickers and its bar stays sealed.</p>
+        <p>A week from before you initialized your log. Its Goal Days still show their colors, but it earns no stickers or EXP, and its weekly bar stays sealed.</p>
         <div class="comap week">
         <div class="shotmap"><img src="imgs/goals-archived.webp" alt="An archived week">
 <span class="co" data-n="1" style="left:0.63%;top:1.9%;width:14.13%;height:84.41%"></span>
@@ -828,13 +1013,13 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="2" style="left:28.89%;top:1.9%">2</span>
 <span class="mk" data-n="3" style="left:9.56%;top:87.07%">3</span>
 </div>
-        <div class="colist">
+        <div class="colist one">
             <ol>
-                <li data-n="1" class="pic"><img src="imgs/cal-cell-green.webp" alt="Archived Green day"><span><b class="c-green">Archived Green Day</b>1,000 E or more in a day.</span></li>
-                <li data-n="2" class="pic"><img src="imgs/cal-cell-gold.webp" alt="Archived Gold day"><span><b class="c-gold">Archived Gold Day</b>1,500 E or more in a day.</span></li>
+                <li data-n="1" class="pic"><img src="imgs/cal-cell-green.webp" alt="Archived Emerald day"><span><b class="c-green">Archived Emerald Day</b>A 1,000E+ day from before you initialized your log.</span></li>
+                <li data-n="2" class="pic"><img src="imgs/cal-cell-gold.webp" alt="Archived Gold day"><span><b class="c-gold">Archived Gold Day</b>A 1,500E+ day from before you initialized your log.</span></li>
             </ol>
             <ol>
-                <li data-n="3" class="pic tube"><img src="imgs/wk-tube-0.webp" alt="Archived tube"><span><b>Archived Tube</b>Holds no progress.</span></li>
+                <li data-n="3" class="pic tube"><img src="imgs/wk-tube-0.webp" alt="Archived tube"><span><b>Archived Tube</b>Sealed shut, since archived weeks don't count toward Weekly Goals.</span></li>
             </ol>
         </div>
         </div>
@@ -844,11 +1029,11 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 
 <section class="main" id="p-rewards" data-chip="Rewards">
     <h2>Rewards</h2>
-    <p>Your goals are what turn training into rewards. Every <b>Weekly Goal</b> charges the week's bar and unlocks new <b>stickers</b>. Every <b>Daily Goal</b> makes the whole day count in full toward your Gym Level, and every 20 levels brings a new <b>rank</b>. All the energy you spend along the way also counts toward the <b>titles</b> for each stat you train.</p>
+    <p>There are three different rewards to earn in Big Black Gym Log: <b>stickers</b>, <b>ranks</b>, and <b>titles</b>.</p><p><b>Stickers</b> are earned by completing Weekly Goals, as explained in the section above. Each new sticker unlocked appears in your Sticker Book and adds to your pool of random stickers that appear on calendar Goal Days.</p><p><b>Ranks</b> are unlocked every 20 Gym Levels. You start as Dry Clay and work your way up the ladder to become Fully Bricked.</p><p><b>Titles</b> are unlocked by spending Energy on each battle stat. There are 10 titles to unlock for each one (40 total). Every title grants an adjective and a noun, which can be mixed and matched to create up to 1,600 unique title combinations!</p>
     <div class="flip">
     <div class="sub" id="p-stk-book">
         <h3>Sticker Book</h3>
-        <p>Every sticker you unlock is added to your Sticker Book. Select a sticker to open it in the 3D viewer, the same way Torn shows its items, and turn it around for a closer look at the front and back.</p>
+        <p>The Sticker Book contains your collection of Torn-inspired, BigBlackHawk-featured stickers. Each pack of 10 is themed around a different system in Torn. Select a sticker to open it in the Torn-style 3D item viewer.</p>
         <div class="comap book">
         <div class="shotmap"><img src="imgs/stk-book-top.webp" alt="A Sticker Book page">
 <span class="co" data-n="2" style="left:4.56%;top:12.98%;width:90.89%;height:75.55%"></span>
@@ -867,24 +1052,25 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 <span class="mk" data-n="5" style="left:0%;top:0%">5</span>
 </div>
         <ol class="colist">
-            <li data-n="1"><b>Navigation Toolbar</b>Switch between the Ledger, Records, Library, Rewards and Sticker Book.</li>
-            <li data-n="2"><b>Collected Stickers</b>Stickers you've unlocked show in full; the rest stay hidden as silhouettes until you earn them.</li>
-            <li data-n="3"><b>Page title</b>Each page is a themed set of ten.</li>
-            <li data-n="4"><b>Sponsors</b>Turns gold when the page before is the Fully Bricked Sponsors page.</li>
-            <li data-n="5"><b>Sticker viewer</b>Select an unlocked sticker to open it here. It turns so you can see the front and back; hold it to spin faster.</li>
+            <li data-n="1"><b>Navigation Toolbar</b>Switch between the Ledger, Records, Library, Achievements, and Sticker Book.</li>
+            <li data-n="2"><b>Collected Stickers</b>Your sticker collection. Each new sticker you unlock fills in its silhouette.</li>
+            <li data-n="3"><b>Page Title</b>Each page is a themed set of ten.</li>
+            <li data-n="4"><b>Sponsors</b>Takes you to the Fully Bricked Sponsors page, which contains exclusive stickers for sponsors of this script.</li>
+            <li data-n="5"><b>Sticker Viewer</b>Select an unlocked sticker to see it up close in 3D.</li>
         </ol>
         </div>
     </div>
     <div class="sub" id="p-lvl">
         <h3>Achievements</h3>
-        <p>Every bit of energy you train earns EXP toward your Gym Level, and days that reach a <a href="#" data-sec="p-daily">Daily Goal</a> earn the most: the whole day counts, 1 EXP for every E. Every <b>20 levels</b> unlocks a new rank, from <b>Dry Clay</b> all the way to <b>Fully Bricked</b>. Titles are earned separately, by the lifetime energy you spend on each stat. Hover the level (or tap and hold) for your exact EXP and what's needed for the next one.</p>
+        <p>What good is unlocking new ranks and titles if you can't see them displayed on a personalized plaque?</p>
+<p>The Achievements page displays all the information related to your ranks and titles. Check back frequently to see your progress manifest through cosmetic upgrades.</p>
         <div class="comap side">
         <div class="side-art">
         <div class="shotmap"><img src="imgs/ach-level.webp" alt="Gym Level bar">
 <span class="co co-shape" data-n="1" style="left:0%;top:0%;width:100%;height:100%"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 64H45.8V0H54.2V64H100V100H0Z"></path></svg></span>
 <span class="mk" data-n="1" style="left:44%;top:28%">1</span>
 </div>
-        <div class="shotmap"><img src="imgs/ach-page.webp" alt="Rewards page">
+        <div class="shotmap"><img src="imgs/ach-page.webp" alt="Achievements page">
 <span class="co" data-n="3" style="left:28.48%;top:18.97%;width:43.29%;height:19.83%"></span>
 <span class="co" data-n="6" style="left:0.63%;top:89.6%;width:98.73%;height:10.19%"></span>
 <span class="co" data-n="2" style="left:26.3%;top:2.4%;width:47.4%;height:15.37%"></span>
@@ -899,11 +1085,11 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
         </div>
         <ol class="colist">
             <li data-n="1"><b>Gym Level</b>Your current level, on a bar that fills as you get closer to the next one.</li>
-            <li data-n="2"><b>Title</b>Made from your two strongest stats: an adjective from one and a noun from the other. Everyone starts as <b>The Fresh Meat</b>. Keep unlocking words and you might notice the plaque change.</li>
+            <li data-n="2"><b>Title</b>Your title combines your two best unlocks: the noun comes from your highest unlocked title, and the adjective comes from your next highest in a different stat.</li>
             <li data-n="3"><b>Rank</b>Your current rank, with its own emblem.</li>
-            <li data-n="4"><b>Title emblems</b>Each stat has <b>10</b> title words, one per emblem, earned by the energy you spend on that stat: 2,500 E for the first, up to 180,000 E for the last. Mix any unlocked adjective with any noun, from any stat, in either order: up to <b>1,600</b> combinations.</li>
-            <li data-n="5"><b>Emblem</b>The glowing trace shows how close you are to unlocking its word.</li>
-            <li data-n="6"><b>Rank progress</b>A new rank every 20 levels. The names of ranks you haven't reached stay hidden until you get there.</li>
+            <li data-n="4"><b>Title Emblems</b>Each stat has 10 title emblems, and each one unlocks an adjective and a noun. To make your own title, select one emblem for the adjective, then another for the noun.</li>
+            <li data-n="5"><b>Emblem</b>The glowing trace shows how close you are to unlocking its words.</li>
+            <li data-n="6"><b>Rank Progress</b>A new rank unlocks every 20 levels. Each one stays hidden until you reach it.</li>
         </ol>
         </div>
     </div>
@@ -917,35 +1103,37 @@ h4 { font: normal 14px/1.3 var(--hd); letter-spacing: 0; text-transform: none; c
 
 <div class="tab-intro">
     <h2>Tools &amp; Settings</h2>
-    <p>Everything else BBGL can do for you, and how to set it up your way.</p>
-    <p>The <b>tools</b> help you train in the right gym, share your stats and fill in your history. The <b>settings</b> cover where your Gym Log lives, how it counts your days and weeks, and how your key and data are handled.</p>
+    <p>Big Black Gym Log doesn't stop at tracking. It also comes with a set of tools that help you train in the right gym, show off your Gains, and fill in the history from before you installed it.</p>
+    <p>The settings let you customize where your Gym Log lives, how it counts your days and weeks, and how your data is handled.</p>
 </div>
 
 <section class="main" id="o-tools" data-chip="Tools">
     <h2>Tools</h2>
-    <p>Extras that work alongside your log.</p>
+    <p>Big Black Gym Log includes several tools in addition to its tracking features. <b>BB Best Gym</b> ensures training at the best gym for each stat, the <b>Big Black Backfill</b> retrieves your past training, <b>Copy &amp; Share</b> formats your stats for easy sharing, <b>Cross-Device Syncing</b> keeps your log synchronized between multiple devices, and <b>Messages from the Dev</b> delivers news and announcements about the script.</p>
     <div class="card">
     <div class="part" id="o-messages">
         <h3><span class="ti ti-mail unread" aria-hidden="true">✉︎</span>Messages from the Dev</h3>
         <div class="card-body">
-        <p>Updates and announcements arrive under the ✉ button. A dot means there's something new.</p>
+        <p>News and announcements about the script, delivered without requiring an update. When a new message arrives, a notification dot will appear on the message symbol.</p><p>The script checks for new messages twice a day, from the same public GitHub page that holds its changelog and privacy disclosure. Your API key and log are never sent when it checks.</p>
+        
         </div>
     </div>
     <div class="part" id="o-bestgym">
         <h3><svg class="ti" viewBox="60 20 280 215" aria-hidden="true"><g transform="scale(1, 1.15)"><path d="M193.636 22.044 C 182.529 27.985,180.338 45.621,189.593 54.592 C 193.384 58.266,193.325 58.939,188.176 70.810 C 163.707 127.227,143.908 132.713,103.872 94.170 C 97.232 87.778,97.187 87.704,98.234 84.744 C 102.964 71.365,85.668 57.225,74.917 65.683 C 65.274 73.267,71.102 91.707,83.674 93.393 C 86.535 93.777,87.611 94.407,88.243 96.069 C 89.543 99.488,100.349 139.625,104.966 158.182 C 107.267 167.432,109.322 175.494,109.532 176.099 C 109.800 176.869,111.627 176.423,115.639 174.608 C 154.845 156.875,247.090 156.878,286.205 174.613 C 293.432 177.890,291.721 180.896,299.107 151.950 C 311.947 101.626,314.454 93.636,317.401 93.636 C 326.599 93.636,334.579 79.275,330.342 70.347 C 322.578 53.985,297.084 68.675,303.582 85.767 C 305.874 91.794,271.086 117.463,258.740 118.855 C 242.368 120.700,226.759 103.733,212.306 68.380 L 208.113 58.124 211.323 55.097 C 226.571 40.716,211.474 12.503,193.636 22.044 M138.379 65.055 C 132.851 68.927,132.526 85.309,137.973 85.475 C 138.338 85.486,139.582 86.223,140.738 87.112 L 142.839 88.729 139.512 98.673 C 137.682 104.142,135.612 109.726,134.911 111.082 C 133.185 114.418,133.200 114.456,136.789 115.955 C 146.318 119.937,155.721 116.589,165.869 105.601 L 168.556 102.692 162.196 96.119 C 152.170 85.755,152.287 85.936,154.000 83.490 C 160.757 73.843,147.749 58.492,138.379 65.055 M254.135 66.447 C 249.029 70.930,247.780 79.527,251.606 83.864 C 253.281 85.763,253.294 85.744,242.310 97.108 L 235.000 104.671 239.263 108.569 C 247.293 115.913,255.483 117.954,264.959 114.973 C 271.221 113.003,271.405 112.722,269.230 108.440 C 267.406 104.849,262.723 90.706,262.733 88.817 C 262.736 88.218,263.983 87.019,265.504 86.154 C 267.186 85.196,268.997 82.935,270.127 80.379 C 275.243 68.813,263.295 58.404,254.135 66.447 M190.909 167.921 C 145.964 169.201,105.455 180.299,105.455 191.333 C 105.455 199.464,110.615 201.124,121.309 196.434 C 161.535 178.793,239.237 178.622,279.896 196.086 C 290.951 200.834,296.364 199.296,296.364 191.407 C 296.364 181.127,258.823 169.956,219.545 168.547 C 212.545 168.296,204.773 168.009,202.273 167.909 C 199.773 167.809,194.659 167.815,190.909 167.921"></path></g></svg>BB Best Gym</h3>
         <div class="card-body">
+        <p>Ensures you are always training at the best gym for each stat. When training at a suboptimal gym, you will be prompted to swap to your best unlocked gym for that stat.</p><p>By default, this includes unpurchased and specialty gyms. You can turn these settings off individually if you are waiting to buy a membership or purposely training at standard gyms only.</p>
         <div class="set-group">
-        <div class="set-row" data-setting="bestGym"></div><i class="set-line"></i><p class="set-tip">Always train at your best unlocked gym. If you press Train somewhere that isn't your best for that stat, it switches you to the better gym first. You can also turn it on or off from the gym page.</p>
-        <div class="set-row" data-setting="bestGymSpecialist"></div><i class="set-line"></i><p class="set-tip">Lets it switch you to specialist gyms. When it's off, only standard gyms count.</p>
-        <div class="set-row last" data-setting="bestGymUnpurchased"></div><i class="set-line"></i><p class="set-tip">Lets it switch you to gyms you've unlocked but haven't bought. When it's off, only memberships you own count.</p>
+        <div class="tile"><div class="set-row" data-setting="bestGym"></div><p class="set-tip">Toggles BB Best Gym on or off. You can also do this from the Gym page.</p></div>
+        <div class="tile"><div class="set-row" data-setting="bestGymSpecialist"></div><p class="set-tip">Includes specialty gyms when determining your best gym. When turned off, only standard gyms are considered.</p></div>
+        <div class="tile"><div class="set-row" data-setting="bestGymUnpurchased"></div><p class="set-tip">Includes gyms you've unlocked but haven't purchased yet. When turned off, only memberships you own are considered.</p></div>
         </div>
         </div>
     </div>
     <div class="part" id="o-copy">
         <h3><svg class="ti" viewBox="0 0 20 20" aria-hidden="true"><path d="M17,2.25V18H2V2.25H5.5l-2,2.106V16.5h12V4.356L13.543,2.25H17Zm-2.734,3L11.781,2.573V2.266A2.266,2.266,0,0,0,7.25,2.25v.323L4.777,5.25ZM9.5,1.5a.75.75,0,1,1-.75.75A.75.75,0,0,1,9.5,1.5ZM5.75,12.75h7.5v.75H5.75Zm0-.75h7.5v-.75H5.75Zm0-1.5h7.5V9.75H5.75Zm0-1.5h7.5V8.25H5.75Z"></path></svg>Copy &amp; Share</h3>
         <div class="card-body">
-        <p>Your gains are made for bragging about. On the <b>Ledger</b>, <b>Records</b> and <b>Library</b> pages, you can click just about any individual stat, row, column or whole page to copy its data straight to your clipboard. It comes out neatly formatted and ready to share, so all that's left is to paste it into a chat or forum post.</p>
-        <p class="clip-label">A month copied from the Ledger, pasted:</p>
+        <p>No more littering your image folders with screenshots!</p><p>On the Ledger, Records, and Library pages, you can select just about any stat, row, column, or whole page to copy its data straight to your clipboard. It comes out neatly formatted and ready to paste into a chat, forum post, or personal note.</p>
+        <p class="clip-label">This is what a month copied from the Ledger looks like when pasted:</p>
 <pre class="clip pasted">👑Big Black Gym Log
 
 December 1, 2025 - December 31, 2025 |⚡30,290 E
@@ -958,9 +1146,20 @@ December 1, 2025 - December 31, 2025 |⚡30,290 E
     <div class="part" id="o-backfill">
         <h3>Big Black Backfill</h3>
         <div class="card-body">
-        <p>Your training didn't start the day you installed BBGL, so your log doesn't either. When you initialize your log, the Big Black Backfill works backwards through your Torn history and fills in the days that came before.</p>
-        <p>It runs by itself while you have Torn open. If you close the page, it picks up where it left off next time. Torn limits how much can be read in a day, so a very large history may pause and finish about a day later. You can also end it early and carry on whenever you like with Resume Backfill in Settings.</p>
-        <p>Backfilled days show on your calendar and count in your stats, but rewards only count from the day you started your log.</p>
+        <p>Once you initialize your log, the Big Black Backfill works through your Torn history and populates your log with training data all the way back to the day you started your account. It runs automatically while Torn is open and picks up where it left off if you close the page.</p>
+        <p>Your log is locked while this runs, but you can end it early. You'll keep every full day it has collected so far, and Resume Backfill in Settings picks up from there.</p><p>You can also explore the script in Demo Mode while you wait.</p>
+        <p>Backfilled days are fully recorded in your log, but <b>rewards are only earned from the moment the log was initialized</b> on that device.</p>
+        <p class="footnote">*Torn limits how much data can be fetched from their servers each day. If you have a very large history or run multiple user scripts, you may reach that limit before the Backfill finishes. Your log will open with the days it has so far, and the Backfill will resume automatically about 24 hours later.</p>
+        </div>
+    </div>
+    <div class="part" id="o-sync">
+        <h3>Cross-Device Syncing</h3>
+        <div class="card-body">
+        <p>Your log and API key are stored only on your own device, so there's no account to sync through. Instead, move your log to a second device once with Export and Import.</p><p>Importing carries over all your rewards progress and skips the Backfill. From then on, both devices log the same training from Torn, so it works like true cross-device syncing.</p>
+        <div class="set-group">
+        <div class="tile"><div class="set-row set-cell" data-setting="exportLog"></div><p class="set-tip">Saves your log to a file. Use this on the device that already has your log.<i class="fn">Export to Google Drive or your preferred cloud service for easier transfer between devices.</i></p></div>
+        <div class="tile"><div class="set-row set-cell" data-setting="importLog"></div><p class="set-tip"><span>Loads the exported file on your other device. This <strong>replaces any log already there</strong> and brings your rewards with it.</span><span class="gap"></span>If done prior to initializing on your second device, you won't have to do the Backfill again.</p></div>
+        </div>
         </div>
     </div>
     </div>
@@ -968,59 +1167,51 @@ December 1, 2025 - December 31, 2025 |⚡30,290 E
 
 <section class="main" id="o-settings" data-chip="Settings">
     <h2>Settings</h2>
-    <p>Open these from the settings button in your Gym Log. Point at a setting there, or tap it, to see what it does.</p>
+    <p>The Settings <span style="font: 22px/1 Arial, sans-serif; vertical-align: -3px" aria-hidden="true">⚙︎</span> button can be found at the top right of the Gym Log page or in the header bar of the Gym Log panel. From there you can choose your log's timezone, week format, and button placement in Torn's UI. It's also where you manage your data and API key.</p>
+    <p>The changelog, privacy disclosure, Demo Mode, and this guide can all be opened from there too. If you're ever unsure what a setting does, hover over (or tap) its row for a quick explanation.</p>
     <div class="card">
-    <div class="part" id="o-sync">
-        <h3>Cross-Device Syncing</h3>
-        <div class="card-body">
-        <p>Your log is stored in your browser, so each device keeps its own. Move it over with a file, and add your API key on the new device too.</p>
-        <div class="set-group">
-        <div class="set-row set-cell" data-setting="exportLog"></div><i class="set-line"></i><p class="set-tip">On the device that has your log, this saves it to a file.</p>
-        <div class="set-row set-cell last" data-setting="importLog"></div><i class="set-line"></i><p class="set-tip">On the other device, load that file. It replaces the log there and brings your rewards with it.</p>
-        </div>
-        </div>
-    </div>
     <div class="part" id="o-time">
         <h3>Log Timezone &amp; Week Start</h3>
         <div class="card-body">
+        <p>Your Daily and Weekly Goals follow these settings, so choose what fits your schedule best.</p><p>You can change these at any time, and your log will regroup your training to match. Since that can change which days and weeks reached their goals, your number of unlocked stickers may change too.</p>
         <div class="set-group">
-        <div class="set-row ruled" data-setting="dayStart"></div><i class="set-line"></i><p class="set-tip">Decides which day your training counts toward. Run your days on Torn Time or your own local time.</p>
-        <div class="set-row ruled last" data-setting="weekStart"></div><i class="set-line"></i><p class="set-tip">Decides which week your training counts toward. Start your weeks on Sunday or Monday.</p>
+        <div class="tile"><div class="set-row" data-setting="dayStart"></div><p class="set-tip">Determines when a new day starts. Choose between Torn Time (TCT) and your own local time, based on your system clock.</p></div>
+        <div class="tile"><div class="set-row" data-setting="weekStart"></div><p class="set-tip">Choose which day your week starts on. Mon-Sun matches Torn's own calendar, while Sun-Sat matches most US and Israeli calendars.</p></div>
         </div>
         </div>
     </div>
     <div class="part" id="o-panel">
-        <h3>Placement</h3>
+        <h3>Gym Log Placement</h3>
         <div class="card-body">
-        <div class="set-group">
-        <div class="set-row ruled last" data-setting="placement"></div><i class="set-line"></i><p class="set-tip">Changes where the Gym Log button appears in your Torn UI. Pick one spot, or have it in both.</p>
-        </div>
-        <div class="set-group spots">
-        <div class="spot"><img class="spot-side" src="imgs/placement-sidebar.webp" alt="Torn's sidebar with the Gym Log button under Gym"></div><i class="set-line"></i><p class="set-tip"><b>Sidebar button</b>Sits under Gym in Torn's sidebar. It opens your Gym Log as a full page.</p>
-        <div class="spot"><span class="spot-tab"><svg viewBox="60 20 280 215" aria-hidden="true"><defs><linearGradient id="spot-silver" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d9d9d9"></stop><stop offset="100%" stop-color="#999"></stop></linearGradient></defs><g transform="scale(1, 1.15)"><path d="M193.636 22.044 C 182.529 27.985,180.338 45.621,189.593 54.592 C 193.384 58.266,193.325 58.939,188.176 70.810 C 163.707 127.227,143.908 132.713,103.872 94.170 C 97.232 87.778,97.187 87.704,98.234 84.744 C 102.964 71.365,85.668 57.225,74.917 65.683 C 65.274 73.267,71.102 91.707,83.674 93.393 C 86.535 93.777,87.611 94.407,88.243 96.069 C 89.543 99.488,100.349 139.625,104.966 158.182 C 107.267 167.432,109.322 175.494,109.532 176.099 C 109.800 176.869,111.627 176.423,115.639 174.608 C 154.845 156.875,247.090 156.878,286.205 174.613 C 293.432 177.890,291.721 180.896,299.107 151.950 C 311.947 101.626,314.454 93.636,317.401 93.636 C 326.599 93.636,334.579 79.275,330.342 70.347 C 322.578 53.985,297.084 68.675,303.582 85.767 C 305.874 91.794,271.086 117.463,258.740 118.855 C 242.368 120.700,226.759 103.733,212.306 68.380 L 208.113 58.124 211.323 55.097 C 226.571 40.716,211.474 12.503,193.636 22.044 M138.379 65.055 C 132.851 68.927,132.526 85.309,137.973 85.475 C 138.338 85.486,139.582 86.223,140.738 87.112 L 142.839 88.729 139.512 98.673 C 137.682 104.142,135.612 109.726,134.911 111.082 C 133.185 114.418,133.200 114.456,136.789 115.955 C 146.318 119.937,155.721 116.589,165.869 105.601 L 168.556 102.692 162.196 96.119 C 152.170 85.755,152.287 85.936,154.000 83.490 C 160.757 73.843,147.749 58.492,138.379 65.055 M254.135 66.447 C 249.029 70.930,247.780 79.527,251.606 83.864 C 253.281 85.763,253.294 85.744,242.310 97.108 L 235.000 104.671 239.263 108.569 C 247.293 115.913,255.483 117.954,264.959 114.973 C 271.221 113.003,271.405 112.722,269.230 108.440 C 267.406 104.849,262.723 90.706,262.733 88.817 C 262.736 88.218,263.983 87.019,265.504 86.154 C 267.186 85.196,268.997 82.935,270.127 80.379 C 275.243 68.813,263.295 58.404,254.135 66.447 M190.909 167.921 C 145.964 169.201,105.455 180.299,105.455 191.333 C 105.455 199.464,110.615 201.124,121.309 196.434 C 161.535 178.793,239.237 178.622,279.896 196.086 C 290.951 200.834,296.364 199.296,296.364 191.407 C 296.364 181.127,258.823 169.956,219.545 168.547 C 212.545 168.296,204.773 168.009,202.273 167.909 C 199.773 167.809,194.659 167.815,190.909 167.921"></path></g></svg></span></div><i class="set-line"></i><p class="set-tip"><b>Chat panel button</b>Sits with the chat buttons at the bottom of the screen. It opens your Gym Log in a panel over the page you're on, which can be compact or expanded.</p>
+        <p>This setting determines where your Gym Log button appears in Torn's UI.</p>
+        <div class="tiles">
+        <div class="tile wide"><div class="set-row" data-setting="placement"></div><p class="set-tip">Choose the chat panel, the sidebar, or both.<span class="gap"></span>Both buttons access different versions of the script: a full-sized page, or a compact floating panel over whatever page you're currently viewing.</p></div>
+        <div class="tile"><div class="spot"><img class="spot-side" src="imgs/placement-sidebar.webp" alt="Torn's sidebar with the Gym Log button under Gym"></div><p class="set-tip"><b>Sidebar Button</b>Appears under Gym in Torn's sidebar, and above calendar when the Gym button isn't present (e.g., in the hospital or flying). This opens the Gym Log in a full-sized page.</p></div>
+        <div class="tile"><div class="spot"><span class="spot-tab"><svg viewBox="60 20 280 215" aria-hidden="true"><defs><linearGradient id="spot-silver" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#d9d9d9"></stop><stop offset="100%" stop-color="#999"></stop></linearGradient></defs><g transform="scale(1, 1.15)"><path d="M193.636 22.044 C 182.529 27.985,180.338 45.621,189.593 54.592 C 193.384 58.266,193.325 58.939,188.176 70.810 C 163.707 127.227,143.908 132.713,103.872 94.170 C 97.232 87.778,97.187 87.704,98.234 84.744 C 102.964 71.365,85.668 57.225,74.917 65.683 C 65.274 73.267,71.102 91.707,83.674 93.393 C 86.535 93.777,87.611 94.407,88.243 96.069 C 89.543 99.488,100.349 139.625,104.966 158.182 C 107.267 167.432,109.322 175.494,109.532 176.099 C 109.800 176.869,111.627 176.423,115.639 174.608 C 154.845 156.875,247.090 156.878,286.205 174.613 C 293.432 177.890,291.721 180.896,299.107 151.950 C 311.947 101.626,314.454 93.636,317.401 93.636 C 326.599 93.636,334.579 79.275,330.342 70.347 C 322.578 53.985,297.084 68.675,303.582 85.767 C 305.874 91.794,271.086 117.463,258.740 118.855 C 242.368 120.700,226.759 103.733,212.306 68.380 L 208.113 58.124 211.323 55.097 C 226.571 40.716,211.474 12.503,193.636 22.044 M138.379 65.055 C 132.851 68.927,132.526 85.309,137.973 85.475 C 138.338 85.486,139.582 86.223,140.738 87.112 L 142.839 88.729 139.512 98.673 C 137.682 104.142,135.612 109.726,134.911 111.082 C 133.185 114.418,133.200 114.456,136.789 115.955 C 146.318 119.937,155.721 116.589,165.869 105.601 L 168.556 102.692 162.196 96.119 C 152.170 85.755,152.287 85.936,154.000 83.490 C 160.757 73.843,147.749 58.492,138.379 65.055 M254.135 66.447 C 249.029 70.930,247.780 79.527,251.606 83.864 C 253.281 85.763,253.294 85.744,242.310 97.108 L 235.000 104.671 239.263 108.569 C 247.293 115.913,255.483 117.954,264.959 114.973 C 271.221 113.003,271.405 112.722,269.230 108.440 C 267.406 104.849,262.723 90.706,262.733 88.817 C 262.736 88.218,263.983 87.019,265.504 86.154 C 267.186 85.196,268.997 82.935,270.127 80.379 C 275.243 68.813,263.295 58.404,254.135 66.447 M190.909 167.921 C 145.964 169.201,105.455 180.299,105.455 191.333 C 105.455 199.464,110.615 201.124,121.309 196.434 C 161.535 178.793,239.237 178.622,279.896 196.086 C 290.951 200.834,296.364 199.296,296.364 191.407 C 296.364 181.127,258.823 169.956,219.545 168.547 C 212.545 168.296,204.773 168.009,202.273 167.909 C 199.773 167.809,194.659 167.815,190.909 167.921"></path></g></svg></span></div><p class="set-tip"><b>Chat Panel Button</b>Appears with the chat buttons at the bottom of the screen and opens your Gym Log in a floating panel over the current page. The panel can be expanded for better viewing.</p></div>
         </div>
         </div>
     </div>
     <div class="part" id="o-api">
         <h3>API Access</h3>
         <div class="card-body">
-        <p>BBGL reads your training from Torn with an API key. The key is read-only, stays in your browser, and is only ever sent to Torn.</p>
+        <p>Manage the API key the script uses to read your training data.</p><p>The best way to get one is the Create API Key button, which sets up a custom key with only the permissions the script needs. A full access key works too, but it allows far more than necessary, and it's safest not to keep one active for long.</p>
         <div class="set-group">
-        <div class="set-row set-cell" data-setting="apiKey"></div><i class="set-line"></i><p class="set-tip">Paste your key here.</p>
-        <div class="set-row set-cell" data-setting="createKey"></div><i class="set-line"></i><p class="set-tip">Opens Torn's key page with the right permissions already filled in.</p>
-        <div class="set-row set-cell" data-setting="clearKey"></div><i class="set-line"></i><p class="set-tip">Removes your key from this browser.</p>
-        <div class="set-row set-cell last" data-setting="registerKey"></div><i class="set-line"></i><p class="set-tip">Saves the key you pasted in.</p>
+        <div class="tile"><div class="set-row set-cell" data-setting="apiKey"></div><p class="set-tip">Paste the custom API key you create here.</p></div>
+        <div class="tile"><div class="set-row set-cell" data-setting="createKey"></div><p class="set-tip">Creates a custom API key with only the permissions the script needs to function.</p></div>
+        <div class="tile"><div class="set-row set-cell" data-setting="clearKey"></div><p class="set-tip">Removes your saved key from this browser. This does not clear it from Torn's API storage. That must be done through Torn's native settings menu.</p></div>
+        <div class="tile"><div class="set-row set-cell" data-setting="registerKey"></div><p class="set-tip">Checks the key you entered and, if valid, saves it so your Gym Log can start using it.</p></div>
         </div>
         </div>
     </div>
     <div class="part" id="o-data">
         <h3>Data Management</h3>
         <div class="card-body">
+        <p>Refresh, back up, replace, or clear the data stored in your log. This section also allows transferring your logs to a different device for <a href="#" data-goto="tools" data-sec="o-sync">Cross-Device Syncing</a>.</p>
         <div class="set-group">
-        <div class="set-row" data-setting="dataTitle"></div><i class="set-line"></i><p class="set-tip">Checks Torn for anything new right away.</p>
-        <div class="set-row set-cell" data-setting="exportLog"></div><i class="set-line"></i><p class="set-tip">Saves your log to a file, as a backup or to move it.</p>
-        <div class="set-row set-cell" data-setting="importLog"></div><i class="set-line"></i><p class="set-tip">Loads a log from a file, replacing the one you have.</p>
-        <div class="set-row set-cell last" data-setting="clearLog"></div><i class="set-line"></i><p class="set-tip">Deletes your training history from this browser. Your rewards and notes are kept, and the button becomes Refill Log, which builds the history again from Torn.</p>
+        <div class="tile"><div class="set-row" data-setting="dataTitle"></div><p class="set-tip">Checks Torn for anything new since your last sync and adds it to your log. This happens automatically every 30 minutes, but you can use this to update right away.</p></div>
+        <div class="tile"><div class="set-row set-cell" data-setting="exportLog"></div><p class="set-tip">Saves your log to a file, either as a backup or to transfer it to another device.</p></div>
+        <div class="tile"><div class="set-row set-cell" data-setting="importLog"></div><p class="set-tip"><span>Loads a log from a file and <strong>replaces your current one</strong>. For your security, the file doesn't include your API key, so if you're setting up a new device, you'll also need to register your key there.</span></p></div>
+        <div class="tile"><div class="set-row set-cell" data-setting="clearLog"></div><p class="set-tip">Deletes your training history from this browser, but keeps your Custom Notes. Your rewards are based on that history, so they'll disappear too. The button then changes to Refill Log, which rebuilds your history from Torn and brings your rewards back.</p></div>
         </div>
         </div>
     </div>
@@ -1031,145 +1222,6 @@ December 1, 2025 - December 31, 2025 |⚡30,290 E
 </div>
 </div>
 
-<script>
-(() => {
-    const body = document.getElementById('fg-body');
-    const chipsEl = document.getElementById('fg-chips');
-    let tab = 'tracking', spyOff = false;
-    const pane = () => document.querySelector(`.fg-pane[data-pane="${tab}"]`);
-    const top = el => el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
-
-    function buildChips() {
-        chipsEl.innerHTML = '';
-        pane().querySelectorAll('section.main[data-chip]').forEach((s, i) => {
-            const c = document.createElement('div');
-            c.className = 'fg-chip' + (i ? '' : ' on');
-            c.textContent = s.dataset.chip;
-            c.dataset.sec = s.id;
-            c.onclick = () => goSection(s.id);
-            chipsEl.appendChild(c);
-        });
-    }
-    function setChip(id) {
-        chipsEl.querySelectorAll('.fg-chip').forEach(c => {
-            const on = c.dataset.sec === id;
-            c.classList.toggle('on', on);
-            if (on) c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-        });
-    }
-    function goSection(id) {
-        const s = document.getElementById(id);
-        if (!s) return;
-        // A link to one page of a card turns the card to it.
-        if (s.parentElement && s.parentElement._showPage) s.parentElement._showPage(s);
-        const main = s.closest('section.main');
-        if (main) setChip(main.id);
-        spyOff = true;
-        body.scrollTo({ top: top(s) - 6, behavior: 'smooth' });
-        clearTimeout(goSection.t);
-        goSection.t = setTimeout(() => { spyOff = false; }, 700);
-    }
-    function setTab(t, sec) {
-        tab = t;
-        document.querySelectorAll('.fg-tab').forEach(e => e.classList.toggle('on', e.dataset.tab === t));
-        document.querySelectorAll('.fg-pane').forEach(e => e.classList.toggle('on', e.dataset.pane === t));
-        body.style.scrollBehavior = 'auto';
-        body.scrollTop = 0;
-        body.style.scrollBehavior = '';
-        buildChips();
-        if (sec) requestAnimationFrame(() => goSection(sec));
-    }
-    body.addEventListener('scroll', () => {
-        if (spyOff) return;
-        const secs = [...pane().querySelectorAll('section.main[data-chip]')];
-        const y = body.scrollTop + 60;
-        let cur = secs[0];
-        for (const s of secs) if (top(s) <= y) cur = s;
-        if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2) cur = secs[secs.length - 1];
-        setChip(cur.id);
-    }, { passive: true });
-    document.querySelectorAll('.fg-tab').forEach(e => e.onclick = () => setTab(e.dataset.tab));
-    document.addEventListener('click', e => {
-        const a = e.target.closest('a[data-sec]');
-        if (!a) return;
-        e.preventDefault();
-        if (a.dataset.goto && a.dataset.goto !== tab) setTab(a.dataset.goto, a.dataset.sec);
-        else goSection(a.dataset.sec);
-    });
-    // Pointing at a label, or its entry in the list, singles out the pair.
-    document.addEventListener('pointerover', e => {
-        const hit = e.target.closest('.comap [data-n]');
-        const map = hit && hit.closest('.comap');
-        document.querySelectorAll('.comap.pick').forEach(m => { if (m !== map) m.classList.remove('pick'); });
-        document.querySelectorAll('.comap .hot').forEach(n => n.classList.remove('hot'));
-        if (!map) return;
-        map.classList.add('pick');
-        map.querySelectorAll(`[data-n="${hit.dataset.n}"]`).forEach(n => n.classList.add('hot'));
-    });
-    // Flippers stay unrolled in edit mode, where every page has to be reachable and is saved as it stands.
-    if (!new URLSearchParams(location.search).has('edit')) document.querySelectorAll('.flip').forEach(f => {
-        if (f.children.length < 2) { f.classList.add('live', 'single'); f.firstElementChild.classList.add('on'); return; }
-        const pages = [...f.children], rail = document.createElement('div'), dotBox = document.createElement('div'), count = document.createElement('button');
-        const btn = (cls, label, go, html = '') => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = cls;
-            b.title = label;
-            b.setAttribute('aria-label', label);
-            b.innerHTML = html;
-            b.onclick = () => {
-                document.querySelectorAll('.flip-hint').forEach(e => e.classList.remove('flip-hint'));
-                go();
-            };
-            (cls === 'dot' ? dotBox : rail).append(b);
-            return b;
-        };
-        let cur = 0;
-        const side = document.createElement('div');
-        const fit = () => {
-            // The border's real width: on a scaled display 1px is drawn thinner, and assuming 1 puts the tab a pixel off.
-            const bw = parseFloat(getComputedStyle(f).borderTopWidth);
-            side.style.setProperty('--bw', bw + 'px');
-            // The tab rides the card's whole height.
-            side.style.height = f.getBoundingClientRect().height + 'px';
-        };
-        const show = i => {
-            cur = Math.max(0, Math.min(pages.length - 1, i));
-            pages.forEach((p, k) => p.classList.toggle('on', k === cur));
-            dots.forEach((d, k) => d.classList.toggle('on', k === cur));
-            count.innerHTML = `${cur + 1} of ${pages.length}<svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4"/></svg>`;
-            count.title = cur === pages.length - 1 ? 'Back to the first page' : 'Next page';
-            up.disabled = !cur;
-            down.disabled = cur === pages.length - 1;
-            fit();
-        };
-        const up = btn('arr', 'Previous', () => show(cur - 1), '<svg viewBox="0 0 16 16"><path d="M3 10.5 8 5.5l5 5"/></svg>');
-        rail.append(dotBox);
-        const dots = pages.map((p, k) => btn('dot', p.querySelector('h3').textContent, () => show(k)));
-        const down = btn('arr', 'Next', () => show(cur + 1), '<svg viewBox="0 0 16 16"><path d="M3 5.5l5 5 5-5"/></svg>');
-        rail.className = 'flip-rail flip-hint';
-        dotBox.className = 'dots';
-        count.className = 'flip-count';
-        count.type = 'button';
-        count.onclick = () => {
-            document.querySelectorAll('.flip-hint').forEach(e => e.classList.remove('flip-hint'));
-            show((cur + 1) % pages.length);
-        };
-        f.classList.add('live');
-        f._showPage = p => show(pages.indexOf(p));
-        side.className = 'flip-side';
-        side.append(rail);
-        f.append(side, count);
-        show(0);
-        // Pictures load late and the window resizes, both of which move the legend.
-        const ro = new ResizeObserver(fit);
-        f.querySelectorAll('.shotmap').forEach(m => ro.observe(m));
-        ro.observe(f);
-    });
-    document.querySelectorAll('img').forEach(i => i.loading = 'lazy');
-    buildChips();
-})();
-</script>
 <script src="script-parts.js"></script>
 <script src="editor.js"></script>
 </body></html>

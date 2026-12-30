@@ -252,7 +252,7 @@
             if (atrophyBtn.title !== t) atrophyBtn.title = t;
         });
         const dayTierRow = buildRow([
-            ['Green Day', 1000],
+            ['Emerald Day', 1000],
             ['Gold Day', 1500],
             ['Diamond Day', 2000]
         ].map(([label, e]) => buildDevButton(label, () => addExp(computeDailyLevelExp(e, true, false)), tierBtn)));
@@ -807,7 +807,6 @@
     // _devForceNoWebLocks, and _devTakeBackfillFail() for the next forced failure.
     const BF_DEV_KEY = 'bbgldev_backfill';
     const BF_LEASE_KEY = 'bbgl_bf_lease';
-    const BF_FAIL_KINDS = ['net', 'http', 'code5', 'code8', 'code14', 'key2', 'key16', 'key18', 'unknown'];
 
     function loadBfDev() {
         try { return JSON.parse(localStorage.getItem(BF_DEV_KEY)) || {}; } catch (e) { return {}; }

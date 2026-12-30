@@ -521,36 +521,31 @@
     // Returns 'diamond' | 'gold' | 'green' | null (null = not capsule-worthy).
     function classifyDay(d) {
         const e = d.eSpent ? d.eSpent.total : 0;
-        if (e >= 2000) return 'diamond';
-        if (e >= 1500) return 'gold';
-        if (e >= 1000) return 'green';
+        if (e >= DAY_GOALS.DIAMOND) return 'diamond';
+        if (e >= DAY_GOALS.GOLD) return 'gold';
+        if (e >= DAY_GOALS.GREEN) return 'green';
         return null;
     }
 
     // Overflow ranking — a higher tier overwrites a lower one. diamond > gold > green.
-    // silver (steel) is display-only: a trained day short of green, overwritten by any tier.
-    const CAPSULE_RANK = { silver: 0, green: 1, gold: 2, diamond: 3 };
+    // glass (an untrained day) and silver (steel, a trained day short of green) are display-only.
+    const CAPSULE_RANK = { glass: -1, silver: 0, green: 1, gold: 2, diamond: 3 };
 
     // Capsule units a tier is worth when placed (diamond counts double).
     const TIER_UNITS = { green: 1, gold: 1, diamond: 2 };
 
     // Place one capsule unit of `color` into the 5-slot array.
     //  - Fill phase: drop into the leftmost empty slot (chronological append).
-    //  - Overflow (no empty slots): overwrite the leftmost slot strictly lower in rank; a
-    //    displaced higher tier (e.g. a gold bumped by a diamond) cascades down and re-seeks the
-    //    next lower slot rather than vanishing — so the lowest tier always takes the loss.
+    //  - Overflow (no empty slots): overwrite the leftmost slot of the lowest tier in the bar, if
+    //    `color` outranks it. Every other tube keeps its slot.
     function placeCapsuleUnit(slots, color) {
         const empty = slots.indexOf(null);
         if (empty !== -1) { slots[empty] = color; return; }
-        for (let i = 0; i < slots.length; i++) {
-            if (CAPSULE_RANK[slots[i]] < CAPSULE_RANK[color]) {
-                const displaced = slots[i];
-                slots[i] = color;
-                placeCapsuleUnit(slots, displaced); // cascade the bumped tier downward
-                return;
-            }
+        let low = 0;
+        for (let i = 1; i < slots.length; i++) {
+            if (CAPSULE_RANK[slots[i]] < CAPSULE_RANK[slots[low]]) low = i;
         }
-        // nothing lower to overwrite (green overflow, or week already all-equal/higher) → dropped
+        if (CAPSULE_RANK[slots[low]] < CAPSULE_RANK[color]) slots[low] = color;
     }
 
     // Build the 5 capsule slots for a week, chronologically. Organic days: green/gold = 1 unit,
@@ -560,9 +555,9 @@
     // as upgrade credit on that jump's own units first, so a naturally gold/diamond HJ day still
     // gets credit instead of defaulting to green. Everything feeds the same rank-based overflow
     // above, so this composes correctly with unrelated diamond days elsewhere in the week.
-    // steel: display only, never for completion or rewards. A trained day short of green takes an
-    // empty slot as steel, which any tier unit overwrites before it would bump a real tier.
-    function computeWeekCapsules(days, hjDaySet = null, steel = false) {
+    // displayToday (today's date): display only, never for completion or rewards. A trained day short
+    // of green also takes a slot as steel, and an untrained day before today as glass.
+    function computeWeekCapsules(days, hjDaySet = null, displayToday = null) {
         const slots = [null, null, null, null, null];
         const hjDays = hjDaySet ? days.filter(d => hjDaySet.has(d.date)) : [];
         const jumpGold = hjDays.length >= GAME.GOLD_WEEK_JUMPS;
@@ -578,7 +573,9 @@
             } else {
                 const tier = classifyDay(d);
                 if (!tier) {
-                    if (steel && d.eSpent && d.eSpent.total > 0) placeCapsuleUnit(slots, 'silver');
+                    if (!displayToday) return;
+                    if (d.eSpent && d.eSpent.total > 0) placeCapsuleUnit(slots, 'silver');
+                    else if (d.date < displayToday) placeCapsuleUnit(slots, 'glass');
                     return;
                 }
                 placeCapsuleUnit(slots, tier);
@@ -757,7 +754,6 @@
                 start,
                 end: band.max,
                 span,
-                widthPct: (span / LEVEL_CAP) * 100,
                 unlocked,
                 label: unlocked ? (band.titles[a] || band.titles[0]) : '?'
             });
@@ -1050,10 +1046,10 @@
     // 2,000 E -> 1,000 / 1,500 / 2,000 EXP) while E short of the next goal earns less. Past diamond
     // the return falls off hard. Gold every day is 33% faster than green, diamond 50%.
     const LEVEL_BANDS = [
-        { from: 0, to: 1000, rate: 0.9, bonus: 100 },     // green
-        { from: 1000, to: 1500, rate: 0.75, bonus: 125 }, // gold
-        { from: 1500, to: 2000, rate: 0.5, bonus: 250 },  // diamond
-        { from: 2000, to: Infinity, rate: 0.1, bonus: 0 }
+        { from: 0, to: DAY_GOALS.GREEN, rate: 0.9, bonus: 100 },     // green
+        { from: DAY_GOALS.GREEN, to: DAY_GOALS.GOLD, rate: 0.75, bonus: 125 }, // gold
+        { from: DAY_GOALS.GOLD, to: DAY_GOALS.DIAMOND, rate: 0.5, bonus: 250 },  // diamond
+        { from: DAY_GOALS.DIAMOND, to: Infinity, rate: 0.1, bonus: 0 }
     ];
     // Happy Jump days: the first 1,000 E earns a flat 1.3 per E in place of the green band and its
     // bonus; E past that runs through the bands above as usual.

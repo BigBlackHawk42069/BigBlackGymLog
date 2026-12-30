@@ -7,7 +7,7 @@
 
     function buildChartSVG(sl) {
         const stats = sl && sl.stats;
-        const keys = ['str', 'def', 'spd', 'dex'];
+        const keys = STAT_KEYS;
         const colors = ['#4a6070', '#7a3d36', '#8a6530', '#486644'];
         const xs = [4, 9.5, 15, 20.5];
         const maxH = 14, minH = 2;
@@ -83,10 +83,6 @@
         `<linearGradient id="bbc-end-occl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".07" stop-color="#000" stop-opacity=".12"/><stop offset=".16" stop-color="#000" stop-opacity="0"/><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset=".93" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>` +
         `<linearGradient id="bbc-spec" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".1" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset=".9" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
         `<linearGradient id="bbc-glass-highlight" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".15" stop-color="#fff" stop-opacity=".2"/><stop offset=".4" stop-color="#fff" stop-opacity=".52"/><stop offset=".7" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
-        `<linearGradient id="bbc-recess-shadow" x1="0" y1="0" x2="0" y2="1">` +
-        `<stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".5" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>` +
-        `<linearGradient id="bbc-recess-shine" x1="0" y1="0" x2="0" y2="1">` +
-        `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>` +
         `<linearGradient id="bbc-gD" x1="0" y1="1" x2="1" y2="0">` +
         `<stop offset="0" stop-color="#004422"/><stop offset=".33" stop-color="#336611"/>` +
         `<stop offset=".66" stop-color="#006644"/><stop offset="1" stop-color="#2d5c00"/></linearGradient>` +
@@ -223,7 +219,7 @@
             }
 
             if (!color) {
-                out += `<rect class="bbgl-empty-capsule-bay" x="${f(bx)}" y="5" width="${f(slotW)}" height="90" rx="3" ry="12" fill="url(#bbc-joint-recess)" stroke="#454a47" stroke-width="1"/>
+                out += `<rect x="${f(bx)}" y="5" width="${f(slotW)}" height="90" rx="3" ry="12" fill="url(#bbc-joint-recess)" stroke="#454a47" stroke-width="1"/>
                     <rect x="${f(bx + 3)}" y="12" width="${f(slotW - 6)}" height="76" rx="3" ry="14" fill="#090c0b"/>
                     <path d="M${f(bx + 4)} 29Q${f(bx + slotW / 2)} 13 ${f(bx + slotW - 4)} 29" fill="none" stroke="#000" stroke-opacity=".7" stroke-width="8"/>
                     <path d="M${f(bx + 5)} 79Q${f(bx + slotW / 2)} 96 ${f(bx + slotW - 5)} 79" fill="none" stroke="#707a73" stroke-opacity=".4" stroke-width="2"/>`;
@@ -384,7 +380,7 @@
         Array.from(host.children).forEach((d, k) => d.classList.toggle('active', first + k === cur));
     }
 
-    // Library pages: 1 Instant Gains + Gym Boosters, 2 Energy + Happy Boosters, 3 and 4 One-Time
+    // Library pages: 1 One-Time Gains + Gym Boosters, 2 Energy + Happy Boosters, 3 and 4 One-Time
     // Perks + 31-Day Buffs, split evenly across the two pages.
     // See computeBookData() for when a book counts as read.
     const LIBRARY_PAGE_COUNT = 4;
@@ -457,7 +453,7 @@
         runtime._libCopy = copyMap;
         const nowTs = Math.floor(Date.now() / 1000);
         const fmtDay = ts => Formatter.datePretty(Formatter.dateLogical(ts * 1000));
-        const GROUP_TITLE = { stat: 'Instant Gains', gym: 'Gym Boosters', energy: 'Energy Boosters', happy: 'Happy Boosters' };
+        const GROUP_TITLE = { stat: 'One-Time Gains', gym: 'Gym Boosters', energy: 'Energy Boosters', happy: 'Happy Boosters' };
         const groupOf = meta => GROUP_TITLE[meta.training] || (meta.readPeriod ? 'One-Time Perks' : '31-Day Buffs');
         const libWrap = (title, body) => LIB_H + '\n— ' + title + ' —\n\n' + body;
         // Books with no stats copy as one checklist line.
@@ -484,7 +480,7 @@
                 const fromBook = k => d.extra ? ' (+' + Formatter.number((d.extra[k]) || 0) + ' from book)' : '';
                 if (meta.training === 'gym' && meta.stat) rows = [[meta.stat, '+' + Formatter.number(stats[meta.stat] || 0) + fromBook(meta.stat)]];
                 else if (meta.training) {
-                    rows = ['str', 'def', 'spd', 'dex'].filter(k => stats[k] != null).map(k => [k, '+' + Formatter.number(stats[k]) + fromBook(k)]);
+                    rows = STAT_KEYS.filter(k => stats[k] != null).map(k => [k, '+' + Formatter.number(stats[k]) + fromBook(k)]);
                     rows.push(['total', '+' + Formatter.number(stats.tot || 0) + fromBook('tot')]);
                 }
             }
@@ -535,16 +531,15 @@
         const ind = document.getElementById('bbgl-lib-pagination');
         if (ind) renderPageDots(ind, { count: LIBRARY_PAGE_COUNT, cur: page, go: gotoLibraryPage });
         retryToolbarPaginationLayout(() => dom.topPanel && dom.topPanel.classList.contains('viewing-library'));
-        c.dataset.libPage = String(page);
         // Page 3: every non-training book as a two-column checklist, filled top-to-bottom.
         const GROUPS = page === 0 ? [
-            ['stat', 'Instant Gains'],
+            ['stat', 'One-Time Gains'],
             ['gym', 'Gym Boosters']
         ] : [
             ['energy', 'Energy Boosters'],
             ['happy', 'Happy Boosters']
         ];
-        const STAT_NAME = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity', tot: 'Total' };
+        const STAT_NAME = { ...STAT_NAMES, tot: 'Total' };
         const STAT_ABBR = { str: 'Str', def: 'Def', spd: 'Spd', dex: 'Dex', tot: 'Tot' };
         // One number with its stat label beside it. Both label formats are emitted and CSS picks one:
         // full, or abbreviated (compact, or a page where any label didn't fit). The numbers follow the
@@ -570,7 +565,7 @@
             } else if (b.training === 'gym' && b.stat) {
                 if (stats[b.stat] != null) html = `<div class="bbgl-lib-cells">${cell(b.stat, stats[b.stat], d.extra && d.extra[b.stat])}</div>`;
             } else if (b.training === 'gym' || b.training === 'energy' || b.training === 'happy') {
-                const keys = ['str', 'def', 'spd', 'dex'].filter(k => stats[k] != null);
+                const keys = STAT_KEYS.filter(k => stats[k] != null);
                 if (keys.length) html = `<div class="bbgl-lib-cells is-multi">${keys.map(k => cell(k, stats[k], d.extra && d.extra[k])).join('')}</div>`;
             }
             // No data yet: an invisible stand-in the same shape as the real data (with a from-book line
@@ -642,7 +637,7 @@
                 const date = dateHTML(BOOK_META[id], info(id), id === MEMORIES_BOOK);
                 return `<div class="bbgl-lib-stamp"><span class="bbgl-lib-date${date ? '' : ' is-placeholder'}"${date ? '' : ' aria-hidden="true"'}>${date || '&nbsp;'}</span>${marker(id)}</div>`;
             };
-            const itemHTML = id => `<div class="bbgl-lib-item${stateClass(id)}${repeatCls(id)}" data-book="${id}"${rowCopyAttrs(id)}>${itemDate(id)}<div class="bbgl-lib-name">${achEsc(BOOK_META[id].name)}</div><div class="bbgl-lib-effect">${achEsc(bookDesc(id))}</div></div>`;
+            const itemHTML = id => `<div class="bbgl-lib-item${stateClass(id)}${repeatCls(id)}"${rowCopyAttrs(id)}>${itemDate(id)}<div class="bbgl-lib-name">${achEsc(BOOK_META[id].name)}</div><div class="bbgl-lib-effect">${achEsc(bookDesc(id))}</div></div>`;
             const OTHER_GROUPS = [['perks', 'One-Time Perks', perks], ['buffs', '31-Day Buffs', buffs]];
             const html = OTHER_GROUPS.map(([key, label, ids]) => {
                 const items = pageItems.filter(id => ids.includes(id));
@@ -657,11 +652,11 @@
         // One book, centred: its date, title and effect as one tight group, then its data.
         // The title text alone is centred; its ✓ / In progress marker hangs off its end (see .bbgl-lib-title).
         const bookHTML = (cls, id, attrs, type, name, mark, effect, data, date) =>
-            `<div class="bbgl-lib-row${cls}" data-book="${id}"${attrs} data-type="${type}"><div class="bbgl-lib-stamp"><span class="bbgl-lib-date${date ? '' : ' is-placeholder'}"${date ? '' : ' aria-hidden="true"'}>${date || '&nbsp;'}</span>${mark}</div><div class="bbgl-lib-text"><div class="bbgl-lib-name"><span class="bbgl-lib-title"><span class="bbgl-lib-title-text">${name}</span></span></div><div class="bbgl-lib-effect">${effect}</div></div><div class="bbgl-lib-data">${data}</div></div>`;
-        const row = (id, extraCls = '') => {
+            `<div class="bbgl-lib-row${cls}"${attrs} data-type="${type}"><div class="bbgl-lib-stamp"><span class="bbgl-lib-date${date ? '' : ' is-placeholder'}"${date ? '' : ' aria-hidden="true"'}>${date || '&nbsp;'}</span>${mark}</div><div class="bbgl-lib-text"><div class="bbgl-lib-name"><span class="bbgl-lib-title"><span class="bbgl-lib-title-text">${name}</span></span></div><div class="bbgl-lib-effect">${effect}</div></div><div class="bbgl-lib-data">${data}</div></div>`;
+        const row = id => {
             const b = BOOK_META[id];
             const repeated = memRow && memRow.repeats === id ? ' is-repeated' : '';
-            return bookHTML(stateClass(id) + repeated + extraCls, id, rowCopyAttrs(id), b.training, achEsc(b.name), marker(id), achEsc(b.short || b.effect), dataCell(b, info(id)), dateHTML(b, info(id)));
+            return bookHTML(stateClass(id) + repeated, id, rowCopyAttrs(id), b.training, achEsc(b.name), marker(id), achEsc(b.short || b.effect), dataCell(b, info(id)), dateHTML(b, info(id)));
         };
         // Memories And Mammaries' own row, once read, when the book it repeated is a training book:
         // its title, with the repeated book's effect measured over Memories' own period. It goes at the
@@ -694,9 +689,8 @@
             const paired = ids.filter(id => BOOK_META[id].stat),
                 single = ids.filter(id => !BOOK_META[id].stat),
                 pairRows = Math.ceil(paired.length / 2),
-                lastRowFrom = (pairRows - 1) * 2,
                 mem = memType === type ? memHTML : '';
-            const pairs = paired.length ? `<div class="bbgl-lib-pairs" style="--bbgl-lib-pair-rows:${pairRows}">${paired.map((id, i) => row(id, i >= lastRowFrom ? ' is-last-row' : '')).join('')}</div>` : '';
+            const pairs = paired.length ? `<div class="bbgl-lib-pairs" style="--bbgl-lib-pair-rows:${pairRows}">${paired.map(id => row(id)).join('')}</div>` : '';
             return `<div class="bbgl-lib-section" style="--bbgl-lib-panel-rows:${pairRows + single.length + (mem ? 1 : 0)}"><div class="bbgl-lib-group" data-type="${type}"${headerCopyAttrs('g' + type, label, ids, mem ? ['bMem', memBlock] : null)}><span class="bbgl-lib-group-label">${label}</span></div><div class="bbgl-lib-panel">${pairs}${single.map(id => row(id)).join('')}${mem}</div></div>`;
         }).join('');
         c.innerHTML = `<div class="bbgl-lib-list">${html}</div>`;
@@ -1106,7 +1100,6 @@
                 g: true
             });
         }
-        calendarState.visibleCells = cells.map(z => Formatter.dateISO(z.y, z.m, z.d));
         c.style.setProperty('--total-rows', 6);
         c.style.setProperty('--bg-url', `url(${CAL_IMG_BASE}cal-grid-futr.webp)`);
         const todayStr = Formatter.dateLogical();
@@ -1957,23 +1950,10 @@
             if (viewState.activeViewLabel === sl.label && calendarState.selectedLabel !== sl.label) runtime._pendingHistoryRestore = { sl, label: sl.label };
             return;
         }
-        const { capsules, isCompleted } = computeWeekCompletion(sl._dailyList, hjDaySet);
+        const { isCompleted } = computeWeekCompletion(sl._dailyList, hjDaySet);
         if (isCompleted) tr.classList.add('track-polished');
-        // Display slots: days trained short of green show as steel, untrained slots stay empty glass.
-        // Completion is decided above from the real capsules.
-        const shown = isCompleted ? capsules : computeWeekCapsules(sl._dailyList, hjDaySet, true);
-        // Each past day with no training fills the next free slot with an unfilled glass tube, after
-        // every real unit, so glass never displaces anything. Slots left null are days still to come.
-        if (!isCompleted) {
-            const today = Formatter.dateLogical();
-            const trained = new Set(sl._dailyList.filter(d => d.eSpent && d.eSpent.total > 0).map(d => d.date));
-            for (const w of batch) {
-                if (w.date >= today || trained.has(w.date)) continue;
-                const free = shown.indexOf(null);
-                if (free === -1) break;
-                shown[free] = 'glass';
-            }
-        }
+        // The whole week in day order, untrained days included. Slots left null are days still to come.
+        const shown = computeWeekCapsules(batch.map(w => w.data || { date: w.date }), hjDaySet, Formatter.dateLogical());
         tr.innerHTML = buildCapsuleBar(shown, isCompleted,isCompleted && userConfig.animations);
         anchor.appendChild(tr);
         addCenterTab(sl);
@@ -2460,8 +2440,6 @@
         if (scaleTop === null || !(scale.offsetHeight > 0)) return false;
 
         const paddingBottom = parseFloat(getComputedStyle(page).paddingBottom) || 0;
-        // Card growth may occupy the gap without moving the rank cluster's reference bounds.
-        const cardOverhang = parseFloat(getComputedStyle(page).getPropertyValue('--bbgl-t-rank-card-overhang')) || 0;
         const availableTop = scaleTop;
         const availableBottom = page.clientHeight - paddingBottom;
         if (!(availableBottom > availableTop)) return false;
@@ -3494,7 +3472,7 @@
         if (!want.length) return;
         runtime._levelDocsFetching = true;
         return Promise.allSettled(want.map(n => {
-            delete docCache['levels/' + n];
+            delete docCache[docsBase() + 'levels/' + n + '.html'];
             return fetchDoc('levels/' + n).then(html => { docs[n] = html; });
         })).then(results => {
             const ok = results.every(r => r.status === 'fulfilled');
@@ -3513,7 +3491,7 @@
         const top = kind.story ? '' : `<div class="close-settings-btn bbgl-close-x" id="bbgl-reward-close" title="Close">${ICONS.CLOSE}</div>`;
         const actions = kind.story ? `<div class="bbgl-reward-actions">${buildButton('bbgl-reward-reject', kind.refuse(evt).label, '', 'border-radius:4px 0 0 4px;')}${buildButton('bbgl-reward-accept', 'ACCEPT', 'purple', 'border-radius:0 4px 4px 0;')}</div>` : '';
         const title = typeof kind.title === 'function' ? kind.title(evt) : kind.title;
-        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal" data-reward-tone="${kind.tone}"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}">${top}${buildSection(title, body + actions, kind.story ? '' : 'margin-bottom:8px;')}</div></div>`;
+        return `<div class="bbgl-modal-overlay" id="bbgl-reward-modal"><div class="bbgl-modal-window${kind.story ? ' bbgl-modal-story' : ''}">${top}${buildSection(title, body + actions, kind.story ? '' : 'margin-bottom:8px;')}</div></div>`;
     }
 
     function closeRewardModal() {
@@ -3692,13 +3670,6 @@
         }
         const sumEl = dom.summaryLabel;
         if (sumEl) sumEl.innerHTML = `Total E: ${numHTML(s.total.cost)} <span style="opacity:0.3; margin:0 6px">|</span> Total Gains: ${numHTML(s.total.gain)}`;
-        const lm = {
-            'STR': 'Strength',
-            'DEF': 'Defense',
-            'SPD': 'Speed',
-            'DEX': 'Dexterity',
-            'TOT': 'Total'
-        };
         runtime.currentStats = {
             sl,
             s
@@ -3767,7 +3738,7 @@
         const isCurrentPeriod = sl.resolution === 'ALL' || slLastDate >= todayStr;
         const col = (lc, k, cl) => {
             const d = s[k],
-                ft = lm[lc] || lc;
+                ft = STAT_NAMES[k];
             let rh = '',
                 rt = '';
             const fmtR = (n) => Formatter.num(n, 'mid');
@@ -4157,7 +4128,7 @@
         const peopBtn = (dom.peopleBtn && dom.peopleBtn.isConnected) ? dom.peopleBtn : (dom.peopleBtn = document.getElementById('people_panel_button'));
         const settBtn = (dom.settingsBtn && dom.settingsBtn.isConnected) ? dom.settingsBtn : (dom.settingsBtn = document.getElementById('notes_settings_button'));
         const noteBtn = (dom.notesBtn && dom.notesBtn.isConnected) ? dom.notesBtn : (dom.notesBtn = document.getElementById('notes_panel_button'));
-        const chatRoot = (dom.chatRoot && dom.chatRoot.isConnected) ? dom.chatRoot : (dom.chatRoot = _bbglGetChatRoot());
+        if (!dom.chatRoot || !dom.chatRoot.isConnected) dom.chatRoot = _bbglGetChatRoot();
         const isOpen = (b) => b && b.className.includes('opened___');
         const peopOpen = isOpen(peopBtn),
             settOpen = isOpen(settBtn),
@@ -4633,14 +4604,11 @@
         LEDGER_VIEW: "Ledger",
         STATS_VIEW: "Records",
         STICKERBOOK: "Stickerbook",
-        ACHIEVEMENTS: "Rewards",
+        ACHIEVEMENTS: "Achievements",
         LIBRARY: "Library",
         CUSTOM_NOTE: "Tap to write a note, or drag it onto a day",
         CLEAR_NOTES: "Remove custom notes",
         COPY_SESSION: "Copy Session Data",
-        ALL_TIME_SUMMARY: "All-Time Summary",
-        YEARLY_SUMMARY: "Yearly Summary",
-        MONTHLY_SUMMARY: "Monthly Summary",
         DEMO_EXIT: "Exit Demo Mode",
         DEMO_EXIT_HTML: "Exit Demo Mode<i>Stats shown here are for previewing the functions of the script only — they do not reflect realistic Torn growth.</i>",
         REFRESH_COOLDOWN: (remaining) => `Please wait ${remaining}s before refreshing the log again`,
@@ -4750,18 +4718,18 @@
         syncSiblingSelect('init-week-start', 'set-week-start', val);
     }
     const docCache = {};
-    function fetchDoc(name) {
-        if (docCache[name]) return Promise.resolve(docCache[name]);
+    const docsBase = () => runtime._devDocsBase || BASE_DOCS_URL;
+    function fetchDoc(name, base = docsBase()) {
+        const file = base + name + '.html';
+        if (docCache[file]) return Promise.resolve(docCache[file]);
         return new Promise((resolve, reject) => {
             GM_xmlhttpRequest({
                 method: 'GET',
                 // Dev builds cache-bust so a docs push shows up without waiting out raw GitHub's 5-minute cache.
-                url: runtime._devDocsBase
-                    ? runtime._devDocsBase + name + '.html?_=' + Date.now()
-                    : BASE_DOCS_URL + name + '.html',
+                url: runtime._devDocsBase ? file + '?_=' + Date.now() : file,
                 onload(res) {
                     if (res.status >= 200 && res.status < 300) {
-                        docCache[name] = res.responseText;
+                        docCache[file] = res.responseText;
                         resolve(res.responseText);
                     } else {
                         reject(new Error(`Doc fetch failed: ${res.status}`));
@@ -4775,12 +4743,12 @@
     const DOC_ERROR_HTML   = `<div style="padding:20px; text-align:center; color:#888;">Could not load document. Check your connection.</div>`;
 
     // A pop-up with a title bar and a scrolling body, closed by its X or a click outside it. The body is
-    // a UserDocs file, or html when there's no doc. An element in a doc with data-bbgl-doc="<name>"
+    // a UserDocs file. An element in a doc with data-bbgl-doc="<name>"
     // (e.g. privacy.html's link to privacy-tech) swaps that doc in without leaving the pop-up.
-    async function openDocModal(id, title, { doc, html = DOC_LOADING_HTML, bodyStyle = '' }) {
+    async function openDocModal(id, title, { doc, bodyStyle = '' }) {
         const open = document.getElementById(id);
         if (open) open.remove();
-        const box = `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div class="bbgl-doc-body" style="${bodyStyle}">${html}</div></div>`;
+        const box = `<div class="bbgl-modal-scrollbox" style="max-height:calc(68vh - 80px); min-height:300px;"><div class="bbgl-doc-body" style="${bodyStyle}">${DOC_LOADING_HTML}</div></div>`;
         document.body.insertAdjacentHTML('beforeend', `<div class="bbgl-modal-overlay" id="${id}"><div class="bbgl-modal-window"><div class="close-settings-btn bbgl-close-x" title="Close">${ICONS.CLOSE}</div>${buildSection(title, box, 'margin-bottom:8px;')}</div></div>`);
         const modal = document.getElementById(id);
         if (!modal) return;
@@ -4805,7 +4773,7 @@
                 };
             });
         };
-        if (doc) await show(doc);
+        await show(doc);
     }
 
     function openPrivacyModal() {
@@ -4819,8 +4787,337 @@
         return openDocModal('bbgl-changelog-modal', 'BBGL Test Phase Changelog', { doc: 'changelog', bodyStyle: 'font-family:Arial,sans-serif; font-size:12px; color:#ccc; line-height:1.7;' });
     }
 
-    function openFeatureGuideModal() {
-        return openDocModal('bbgl-feature-guide-modal', 'Feature Guide', { html: '<div style="padding:20px; text-align:center; color:#888;">Cumming Soon...</div>' });
+    // ─── Feature Guide ──────────────────────────────────────────────────────
+    // The page itself (text, styles, pictures) is Assets/Feature Guide/index.html, fetched like the
+    // docs. Only its behaviour is here: code is never run from a download. The page's own preview
+    // (script-parts.js beside it) lifts mountFeatureGuide and guideControlCSS from the dev build.
+    // root: the shadow root in the script, the document in the preview. edit: the preview's edit mode,
+    // where flippers stay unrolled and clicks edit the text. back() closes an expanded picture, if one is open.
+    function mountFeatureGuide(root, { edit = false } = {}) {
+        const body = root.getElementById('fg-body');
+        const chipsEl = root.getElementById('fg-chips');
+        let tab = 'tracking', spyOff = false;
+        const pane = () => root.querySelector(`.fg-pane[data-pane="${tab}"]`);
+        const top = el => el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+
+        function buildChips() {
+            chipsEl.innerHTML = '';
+            pane().querySelectorAll('section.main[data-chip]').forEach((s, i) => {
+                const c = document.createElement('div');
+                c.className = 'fg-chip' + (i ? '' : ' on');
+                c.textContent = s.dataset.chip;
+                c.dataset.sec = s.id;
+                c.onclick = () => goSection(s.id);
+                chipsEl.appendChild(c);
+            });
+        }
+        function setChip(id) {
+            chipsEl.querySelectorAll('.fg-chip').forEach(c => {
+                const on = c.dataset.sec === id;
+                c.classList.toggle('on', on);
+                if (on) c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+            });
+        }
+        function goSection(id) {
+            const s = root.getElementById(id);
+            if (!s) return;
+            // A link to one page of a card turns the card to it.
+            if (s.parentElement && s.parentElement._showPage) s.parentElement._showPage(s);
+            const main = s.closest('section.main');
+            if (main) setChip(main.id);
+            spyOff = true;
+            body.scrollTo({ top: top(s) - 6, behavior: 'smooth' });
+            clearTimeout(goSection.t);
+            goSection.t = setTimeout(() => { spyOff = false; }, 700);
+        }
+        function setTab(t, sec) {
+            tab = t;
+            root.querySelectorAll('.fg-tab').forEach(e => e.classList.toggle('on', e.dataset.tab === t));
+            root.querySelectorAll('.fg-pane').forEach(e => e.classList.toggle('on', e.dataset.pane === t));
+            body.style.scrollBehavior = 'auto';
+            body.scrollTop = 0;
+            body.style.scrollBehavior = '';
+            buildChips();
+            if (sec) requestAnimationFrame(() => goSection(sec));
+        }
+        body.addEventListener('scroll', () => {
+            if (spyOff) return;
+            const secs = [...pane().querySelectorAll('section.main[data-chip]')];
+            const y = body.scrollTop + 60;
+            let cur = secs[0];
+            for (const s of secs) if (top(s) <= y) cur = s;
+            if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2) cur = secs[secs.length - 1];
+            setChip(cur.id);
+        }, { passive: true });
+        root.querySelectorAll('.fg-tab').forEach(e => e.onclick = () => setTab(e.dataset.tab));
+        root.addEventListener('click', e => {
+            const a = e.target.closest('a[data-sec]');
+            if (!a) return;
+            e.preventDefault();
+            // data-sec: the section to scroll to, or "top" for the start of the tab. data-page: the card page to turn to first.
+            const { goto = tab, sec, page } = a.dataset;
+            const turn = page && root.getElementById(page);
+            if (turn && turn.parentElement._showPage) turn.parentElement._showPage(turn);
+            if (sec === 'top') setTab(goto);
+            else if (goto !== tab) setTab(goto, sec);
+            else goSection(sec);
+        });
+        // Pointing at a label, or its entry in the list, singles out the pair. A click or tap keeps it lit until the next one
+        // on it, one pair per picture. A finger held down only points, for as long as it stays.
+        const kept = new WeakMap(); // picture and legend (.comap) -> the number kept lit
+        let point = null, muted = null, press = null;
+        const same = (a, b) => !!a && !!b && a.map === b.map && a.n === b.n;
+        const pairAt = el => {
+            const hit = el && el.closest('.comap [data-n]');
+            return hit && { map: hit.closest('.comap'), n: hit.dataset.n };
+        };
+        const light = () => root.querySelectorAll('.comap').forEach(map => {
+            const on = [kept.get(map), point && point.map === map ? point.n : undefined].filter(n => n !== undefined);
+            map.classList.toggle('pick', on.length > 0);
+            map.querySelectorAll('[data-n]').forEach(e => e.classList.toggle('hot', on.includes(e.dataset.n)));
+        });
+        root.addEventListener('pointerover', e => {
+            const p = pairAt(e.target);
+            // Just let go of: it stays unlit until the mouse has been elsewhere.
+            if (muted && same(p, muted)) return;
+            muted = null;
+            if (same(p, point) || (!p && !point)) return;
+            point = p;
+            light();
+        });
+        root.addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, at: e.timeStamp, touch: e.pointerType !== 'mouse' }; }, true);
+        ['pointerup', 'pointercancel'].forEach(t => root.addEventListener(t, e => {
+            if (e.pointerType === 'mouse' || !point) return;
+            point = null;
+            light();
+        }));
+        // The browser's own long-press menu would cut a hold short.
+        root.addEventListener('contextmenu', e => { if (press && press.touch && pairAt(e.target) && !e.target.closest('a')) e.preventDefault(); });
+        if (!edit) root.addEventListener('click', e => {
+            if (!press || e.target.closest('a, button')) return;
+            if (press.touch && e.timeStamp - press.at > 400) return;
+            if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) return;
+            // The expanded picture captures the mouse for dragging, so its clicks land on the frame.
+            const p = pairAt(e.target.closest('.zoom-pan') ? root.elementFromPoint(e.clientX, e.clientY) : e.target);
+            if (!p) return;
+            if (kept.get(p.map) === p.n) {
+                kept.delete(p.map);
+                point = null;
+                muted = press.touch ? null : p;
+            } else {
+                kept.set(p.map, p.n);
+                muted = null;
+            }
+            light();
+        });
+        // Flippers stay unrolled in edit mode, where every page has to be reachable and is saved as it stands.
+        if (!edit) root.querySelectorAll('.flip').forEach(f => {
+            if (f.children.length < 2) { f.classList.add('live', 'single'); f.firstElementChild.classList.add('on'); return; }
+            const pages = [...f.children], rail = document.createElement('div'), dotBox = document.createElement('div'), count = document.createElement('button');
+            const btn = (cls, label, go, html = '') => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = cls;
+                b.title = label;
+                b.setAttribute('aria-label', label);
+                b.innerHTML = html;
+                b.onclick = () => {
+                    root.querySelectorAll('.flip-hint').forEach(e => e.classList.remove('flip-hint'));
+                    go();
+                };
+                (cls === 'dot' ? dotBox : rail).append(b);
+                return b;
+            };
+            let cur = 0;
+            const side = document.createElement('div');
+            const fit = () => {
+                // The border's real width: on a scaled display 1px is drawn thinner, and assuming 1 puts the tab a pixel off.
+                const bw = parseFloat(getComputedStyle(f).borderTopWidth);
+                side.style.setProperty('--bw', bw + 'px');
+                // The tab rides the card's whole height.
+                side.style.height = f.getBoundingClientRect().height + 'px';
+            };
+            const show = i => {
+                cur = Math.max(0, Math.min(pages.length - 1, i));
+                pages.forEach((p, k) => p.classList.toggle('on', k === cur));
+                dots.forEach((d, k) => d.classList.toggle('on', k === cur));
+                count.innerHTML = `${cur + 1} of ${pages.length}<svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4"/></svg>`;
+                count.title = cur === pages.length - 1 ? 'Back to the first page' : 'Next page';
+                up.disabled = !cur;
+                down.disabled = cur === pages.length - 1;
+                fit();
+            };
+            const up = btn('arr', 'Previous', () => show(cur - 1), '<svg viewBox="0 0 16 16"><path d="M3 10.5 8 5.5l5 5"/></svg>');
+            rail.append(dotBox);
+            const dots = pages.map((p, k) => btn('dot', p.querySelector('h3').textContent, () => show(k)));
+            const down = btn('arr', 'Next', () => show(cur + 1), '<svg viewBox="0 0 16 16"><path d="M3 5.5l5 5 5-5"/></svg>');
+            rail.className = 'flip-rail flip-hint';
+            dotBox.className = 'dots';
+            count.className = 'flip-count';
+            count.type = 'button';
+            count.onclick = () => {
+                root.querySelectorAll('.flip-hint').forEach(e => e.classList.remove('flip-hint'));
+                show((cur + 1) % pages.length);
+            };
+            f.classList.add('live');
+            f._showPage = p => show(pages.indexOf(p));
+            side.className = 'flip-side';
+            side.append(rail);
+            f.append(side, count);
+            show(0);
+            // Pictures load late and the window resizes, both of which move the legend.
+            const ro = new ResizeObserver(fit);
+            f.querySelectorAll('.shotmap').forEach(m => ro.observe(m));
+            ro.observe(f);
+        });
+        root.querySelectorAll('img').forEach(i => i.loading = 'lazy');
+        buildChips();
+        if (edit) return { back: () => false };
+
+        // Pictures: an expand button (shown by the stylesheet at phone width) opening the picture at a
+        // readable size over its legend.
+        const icon = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`;
+        const win = root.querySelector('.fg-window');
+        let closeZoom = null;
+        function open(map, btn) {
+            const name = map.closest('.sub').querySelector('h3').textContent;
+            const from0 = map.closest('.comap');
+            const view = document.createElement('div');
+            view.className = 'zoom';
+            view.setAttribute('role', 'dialog');
+            view.setAttribute('aria-label', name);
+            view.innerHTML = `<div class="zoom-top"><span></span><button type="button" class="zoom-x" aria-label="Close">${icon('M2 2 14 14M14 2 2 14')}</button></div><div class="comap"><div class="zoom-pan"><div class="zoom-art"></div></div><div class="zoom-legend"></div></div>`;
+            view.querySelector('.zoom-top span').textContent = name;
+            const comap = view.querySelector('.comap'), art = view.querySelector('.zoom-art');
+            comap.classList.toggle('week', from0.classList.contains('week'));
+            from0.querySelectorAll('.shotmap:has(> img)').forEach(m => art.append(m.cloneNode(true)));
+            const legend = from0.querySelector('.colist, .notes').cloneNode(true);
+            view.querySelector('.zoom-legend').append(legend);
+            view.querySelectorAll('.zoom-btn').forEach(e => e.remove());
+            view.querySelectorAll('.hot').forEach(e => e.classList.remove('hot'));
+            // Entries for a part that isn't shown here (the turning sticker) are left out.
+            if (art.querySelector('.mk')) legend.querySelectorAll('[data-n]').forEach(e => { if (!art.querySelector(`.mk[data-n="${e.dataset.n}"]`)) e.remove(); });
+            // Pointing at the picture brings the entry into view; a link leaves for its page.
+            art.addEventListener('click', e => {
+                const hit = e.target.closest('[data-n]');
+                const entry = hit && legend.querySelector(`[data-n="${hit.dataset.n}"]`);
+                if (entry) entry.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            });
+            legend.addEventListener('click', e => { if (e.target.closest('a[data-sec]')) closeZoom(); });
+            win.append(view);
+            const list = view.querySelector('.zoom-legend');
+            const fit = new ResizeObserver(() => {
+                const pad = getComputedStyle(list);
+                comap.classList.toggle('roomy', art.offsetHeight + legend.offsetHeight + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom) + 1 <= comap.clientHeight);
+            });
+            [comap, art, legend].forEach(e => fit.observe(e));
+            closeZoom = () => { fit.disconnect(); view.remove(); closeZoom = null; btn.focus({ preventScroll: true }); };
+            const x = view.querySelector('.zoom-x');
+            x.onclick = closeZoom;
+            x.focus({ preventScroll: true });
+            // Touch scrolls by itself; a mouse drags.
+            const pan = view.querySelector('.zoom-pan');
+            let from = null;
+            pan.onpointerdown = e => {
+                if (e.pointerType !== 'mouse' || e.button) return;
+                from = { x: e.clientX + pan.scrollLeft, y: e.clientY + pan.scrollTop };
+                pan.setPointerCapture(e.pointerId);
+                pan.classList.add('drag');
+            };
+            pan.onpointermove = e => { if (from) pan.scrollTo(from.x - e.clientX, from.y - e.clientY); };
+            pan.onpointerup = pan.onpointercancel = () => { from = null; pan.classList.remove('drag'); };
+        }
+        // The level bar has nothing to read up close.
+        root.querySelectorAll('.shotmap:has(> img):not(:has(> img[src$="ach-level.webp"]))').forEach(map => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'zoom-btn';
+            btn.setAttribute('aria-label', 'Expand picture');
+            btn.innerHTML = icon('M10 2h4v4M14 2 9.5 6.5M6 14H2v-4M2 14l4.5-4.5');
+            btn.onclick = () => open(map, btn);
+            (map.closest('.side-art') || map).append(btn);
+        });
+        return { back: () => !!closeZoom && (closeZoom(), true) };
+    }
+
+    // The stylesheet's rules for the settings rows and the sticker viewer the guide shows. The guide
+    // sits in a shadow root, which the script's own stylesheet can't reach.
+    function guideControlCSS() {
+        const cut = (from, to) => {
+            const a = CSS_STYLES.indexOf(from), b = CSS_STYLES.indexOf(to, a + 1);
+            return a < 0 || b < 0 ? '' : CSS_STYLES.slice(a, b);
+        };
+        return cut('.bbgl-prefs-tab-title {', '.bbgl-settings-body .bbgl-btn-grid {') + cut('.viewer-window {', '#bbgl-panel.bbgl-mode-page #bbgl-item-viewer {');
+    }
+
+    async function openFeatureGuideModal() {
+        const id = 'bbgl-feature-guide-modal';
+        const open = document.getElementById(id);
+        if (open) open.remove();
+        const overlay = document.createElement('div');
+        overlay.id = id;
+        overlay.className = 'bbgl-modal-overlay';
+        const host = document.createElement('div');
+        host.style.cssText = 'position:absolute; inset:0;';
+        overlay.append(host);
+        document.body.append(overlay);
+        // A shadow root, so neither Torn's styles nor the guide's reach each other.
+        const root = host.attachShadow({ mode: 'open' });
+        const base = document.createElement('style');
+        base.textContent = `:host { all: initial; } .fg-root { display: flow-root; height: 100%; } .fg-note { padding: 40vh 20px 0; color: #aaa; font: 14px Arial, sans-serif; text-align: center; }`;
+        const page = document.createElement('div');
+        page.className = 'fg-root';
+        page.innerHTML = '<div class="fg-note">Loading...</div>';
+        root.append(base, page);
+
+        let guide = null;
+        const close = () => {
+            window.removeEventListener('keydown', onKey, true);
+            overlay.remove();
+        };
+        const onKey = e => {
+            if (!overlay.isConnected) return close();
+            if (e.key !== 'Escape') return;
+            e.stopImmediatePropagation();
+            if (!guide || !guide.back()) close();
+        };
+        window.addEventListener('keydown', onKey, true);
+        // Both the press and the release have to land outside, so dragging out of the window keeps it open.
+        const outside = e => !e.target.closest('.fg-window');
+        let pressedOutside = false;
+        root.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
+        page.addEventListener('click', e => { if (pressedOutside && outside(e)) close(); });
+
+        try {
+            const assets = docsBase().replace(/UserDocs\/$/, '');
+            const dir = assets + 'Feature%20Guide/';
+            const doc = new DOMParser().parseFromString(await fetchDoc('index', dir), 'text/html');
+            if (!overlay.isConnected) return;
+            const win = doc.querySelector('.fg-window');
+            if (!win) throw new Error('Feature Guide page not recognised');
+            const at = u => u.startsWith('/Assets/') ? assets + u.slice(8) : /^imgs\//.test(u) ? dir + u : u;
+            win.querySelectorAll('script').forEach(e => e.remove());
+            win.querySelectorAll('img').forEach(i => {
+                i.loading = 'lazy';
+                i.setAttribute('src', at(i.getAttribute('src')));
+            });
+            win.querySelectorAll('[data-sticker-viewer]').forEach(e => { e.dataset.stickerViewer = at(e.dataset.stickerViewer); });
+            const css = document.createElement('style');
+            // The page's :root and body are the host and .fg-root here.
+            css.textContent = guideControlCSS() + [...doc.querySelectorAll('style')].map(s => s.textContent).join('\n')
+                .replace(/:root\b/g, ':host')
+                .replace(/(^|[\s,}])body(?=[\s{:.])/g, '$1.fg-root')
+                + '.fg-root { background: none; } .fg-body { overscroll-behavior: contain; }';
+            root.insertBefore(css, page);
+            page.replaceChildren(document.adoptNode(win));
+            root.querySelector('.fg-x').onclick = close;
+            fillSettingDemos(root);
+            fillStickerDemos(root);
+            guide = mountFeatureGuide(root);
+        } catch (e) {
+            Log.debug('[guide] ' + e.message);
+            if (overlay.isConnected) page.innerHTML = '<div class="fg-note">Could not load the Feature Guide. Check your connection.</div>';
+        }
     }
 
     // ─── Messages from the Dev ──────────────────────────────────────────────
@@ -5289,7 +5586,7 @@
 
     function buildLevelTrackSVG() {
         const gradientPrefix = `bbgl-level-${++levelTrackSvgSerial}-`;
-        const defs = `<defs><linearGradient id="lvl-tube-metal" x1="0" y1="0" x2="0" y2="1">${vmStops('collar', [0, .22, .42, .5, .6, .8, 1])}</linearGradient><linearGradient id="lvl-tube-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".32"/><stop offset=".23" stop-color="#fff" stop-opacity=".07"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".6" stop-color="#000" stop-opacity=".06"/><stop offset=".8" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient><linearGradient id="lvl-channel-lower" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040805"/><stop offset=".55" stop-color="#11180e"/><stop offset="1" stop-color="#1b2216"/></linearGradient><radialGradient id="lvl-glass-reflection" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#dce7df" stop-opacity=".34"/><stop offset=".45" stop-color="#c1d4c7" stop-opacity=".12"/><stop offset="1" stop-color="#c1d4c7" stop-opacity="0"/></radialGradient></defs>`;
+        const defs = `<defs><linearGradient id="lvl-tube-metal" x1="0" y1="0" x2="0" y2="1">${vmStops('collar', [0, .22, .42, .5, .6, .8, 1])}</linearGradient><linearGradient id="lvl-tube-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".32"/><stop offset=".23" stop-color="#fff" stop-opacity=".07"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".6" stop-color="#000" stop-opacity=".06"/><stop offset=".8" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient><radialGradient id="lvl-glass-reflection" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#dce7df" stop-opacity=".34"/><stop offset=".45" stop-color="#c1d4c7" stop-opacity=".12"/><stop offset="1" stop-color="#c1d4c7" stop-opacity="0"/></radialGradient></defs>`;
         const housingDefs = `<defs><linearGradient id="lvl-collar-depth" x1="0" y1="0" x2="1" y2="0">${COLLAR_DEPTH_STOPS}</linearGradient><linearGradient id="lvl-collar-depth-r" x1="1" y1="0" x2="0" y2="0">${COLLAR_DEPTH_STOPS}</linearGradient><linearGradient id="lvl-collar-rim" x1="0" y1="0" x2="0" y2="1">${vmStops('collarRim', [0, .2, .3, .45, .7, .86, 1])}</linearGradient><linearGradient id="lvl-smoked-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05090c" stop-opacity=".3"/><stop offset=".16" stop-color="#effaff" stop-opacity=".48"/><stop offset=".3" stop-color="#d9edf5" stop-opacity=".12"/><stop offset=".48" stop-color="#101820" stop-opacity=".08"/><stop offset=".78" stop-color="#080e14" stop-opacity=".2"/><stop offset="1" stop-color="#dceff7" stop-opacity=".3"/></linearGradient><linearGradient id="lvl-rim-reflection" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#effaff" stop-opacity=".15"/><stop offset=".18" stop-color="#fff" stop-opacity=".8"/><stop offset=".56" stop-color="#e7f6ff" stop-opacity=".5"/><stop offset="1" stop-color="#e7f6ff" stop-opacity=".12"/></linearGradient><linearGradient id="lvl-housing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#242424"/><stop offset=".22" stop-color="#333333"/><stop offset=".55" stop-color="#202020"/><stop offset="1" stop-color="#101010"/></linearGradient><linearGradient id="lvl-shoulder" x1="0" y1="0" x2="0" y2="1">${CAST_SHOULDER_STOPS}</linearGradient></defs>`;
         const body = `<rect x="25" y="27.05" width="450" height="45.9" rx="2" ry="10.2" fill="url(#lvl-tube-glass)"/>
                 <g class="bbgl-calendar-glass">
@@ -5376,7 +5673,7 @@
 
     const LEVEL_CARD_BTNS = `<div class="bbgl-level-card-btns">` +
         `<button type="button" class="bbgl-level-card-btn bbgl-level-card-view" data-tooltip="View full page" aria-label="View full page">${ICONS.DOUBLE_CHEVRON}</button>` +
-        `<button type="button" class="bbgl-level-card-btn bbgl-level-card-close" data-tooltip="Close" aria-label="Close">${ICONS.CLOSE}</button></div>`;
+        `<button type="button" class="bbgl-level-card-btn" data-tooltip="Close" aria-label="Close">${ICONS.CLOSE}</button></div>`;
 
     function fillLevelCardTip() {
         const args = levelCard.bar && levelCard.bar._levelTip;
@@ -5669,7 +5966,7 @@
     function getDashboardHTML() {
         const weekDays = userConfig.weekStartMode === 'mon' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const weekRowHTML = weekDays.map(d => `<span>${d}</span>`).join('');
-        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-msg-btn" class="bbgl-custom-icon" title="Messages">${MAIL_GLYPH}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-stats-toggle" data-tooltip="${TOOLTIPS.STATS_VIEW}">${ICONS.STATS}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots" class="bbgl-dots bbgl-dots-v"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination" class="bbgl-dots"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn"><span class="snb-glyph">❮</span>${sponsorArrowHTML()}</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination" class="bbgl-dots"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row header-row--alltime"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row header-row--year"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer">${VIEWER_WINDOW_HTML}<div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
+        return `<div class="bbgl-header" id="bbgl-header-bar"><div class="bbgl-header-left">${ICONS.LOGO}<span class="bbgl-header-text"><span class="bbgl-short-title">Big Black Log</span><span class="bbgl-long-title">Big Black Gym Log</span></span></div><div class="bbgl-header-right"><span id="bbgl-demo-exit-btn" class="close-settings-btn bbgl-close-purple" style="display:${runtime.demoMode ? 'flex' : 'none'};" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}"><span class="bbgl-demo-x-label">Demo</span>${ICONS.CLOSE}</span><span id="bbgl-msg-btn" class="bbgl-custom-icon" title="Messages">${MAIL_GLYPH}</span><span id="bbgl-settings-btn" class="bbgl-custom-icon">⚙</span><span id="bbgl-close-btn" class="bbgl-native-icon">${ICONS.MINIMIZE}</span><span id="bbgl-pop-btn" class="bbgl-native-icon">${viewState.expanded ? ICONS.COMPRESS : ICONS.POPOUT}</span></div></div><div id="bbgl-content-wrapper"><div id="bbgl-top-panel"><div id="bbgl-toolbar"><div id="bbgl-toolbar-icons"><div id="bbgl-ledger-toggle" data-tooltip="${TOOLTIPS.LEDGER_VIEW}">${ICONS.LEDGER}</div><div id="bbgl-stats-toggle" data-tooltip="${TOOLTIPS.STATS_VIEW}">${ICONS.STATS}</div><div id="bbgl-library-toggle" data-tooltip="${TOOLTIPS.LIBRARY}">${ICONS.LIBRARY}</div><div id="bbgl-achievements-toggle" data-tooltip="${TOOLTIPS.ACHIEVEMENTS}">${ICONS.ACHIEVEMENTS}</div><div id="bbgl-sticker-toggle" data-tooltip="${TOOLTIPS.STICKERBOOK}">${ICONS.STICKERBOOK}</div><div class="g-hud-sep"></div><div class="g-toggles g-mode"><div class="g-pill active" data-type="mode" data-val="values">Gains</div><div class="g-pill" data-type="mode" data-val="rates">Rates</div></div></div><div id="bbgl-item-counters"></div><div id="bbgl-copy-btn" class="copy-hist-btn" data-tooltip="${TOOLTIPS.COPY_SESSION}">${ICONS.CLIPBOARD}</div><div class="g-toggles g-stat"><div class="g-pill p-str active" data-type="stat" data-val="str">STR</div><div class="g-pill p-def" data-type="stat" data-val="def">DEF</div><div class="g-pill p-spd active" data-type="stat" data-val="spd">SPD</div><div class="g-pill p-dex" data-type="stat" data-val="dex">DEX</div><div class="g-pill p-tot" data-type="stat" data-val="total">TOT</div></div></div><div id="bbgl-sticker-title"></div><div class="ui-floating-label" id="bbgl-date-label">LOADING...</div><div class="ui-floating-summary" id="bbgl-summary-label"></div><div id="bbgl-ledger"><div id="bbgl-ledger-view" class="ledger-content"></div><div id="bbgl-ledger-stats" class="ledger-content"></div><div id="bbgl-ledger-rail"><button type="button" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous ledger page">${ICONS.CHEVRON}</button><div id="bbgl-ledger-rail-dots" class="bbgl-dots bbgl-dots-v"></div><button type="button" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next ledger page">${ICONS.CHEVRON}</button></div></div><div id="bbgl-graph-container"><svg id="bbgl-graph-svg"></svg></div><div id="bbgl-titles-container"></div><div id="bbgl-library-container"></div><div id="bbgl-lib-pagination-bar"><button type="button" id="lib-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous library page">${ICONS.CHEVRON}</button><div id="bbgl-lib-pagination" class="bbgl-dots"></div><button type="button" id="lib-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next library page">${ICONS.CHEVRON}</button></div><div id="bbgl-ach-bg"></div><div id="bbgl-sticker-bg"></div><div id="bbgl-sticker-container"><div id="sticker-prev-btn" class="sticker-nav-btn"><span class="snb-glyph">❮</span>${sponsorArrowHTML()}</div><div id="sticker-next-btn" class="sticker-nav-btn">❯</div><div id="bbgl-sticker-grid"></div></div><div id="bbgl-sticker-pagination-bar"><button type="button" id="sticker-mini-prev-btn" class="bbgl-ach-nav bbgl-ach-prev" aria-label="Previous sticker page">${ICONS.CHEVRON}</button><div id="bbgl-sticker-pagination" class="bbgl-dots"></div><button type="button" id="sticker-mini-next-btn" class="bbgl-ach-nav bbgl-ach-next" aria-label="Next sticker page">${ICONS.CHEVRON}</button></div><div class="glass-overlay"></div></div><div id="bbgl-bottom-panel"><div id="bbgl-demo-exit" style="display: ${runtime.demoMode ? 'flex' : 'none'};" data-tooltip="${TOOLTIPS.DEMO_EXIT}" data-tooltip-html="${TOOLTIPS.DEMO_EXIT_HTML}">DEMO MODE</div><div class="bbgl-header-wrapper"><div id="bbgl-header-bg" class="bbgl-header-bg"></div><div class="bbgl-month-header"><div class="title-group"><div class="title-stack"><div class="header-row"><div class="stats-btn" id="all-time-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="all-time-trigger">All Time</div></div><div class="header-row"><div class="stats-btn" id="year-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="year-trigger"></div><div id="bbgl-year-dropdown" class="bbgl-dropdown-menu"></div></div><div class="header-row header-row--month"><div class="stats-btn" id="month-stats-btn">${buildChartSVG(null)}</div><div class="header-trigger" id="month-trigger"></div><div id="bbgl-month-dropdown" class="bbgl-dropdown-menu"></div></div></div></div><div class="bbgl-month-nav">${buildNoteToolsHTML()}<button class="arrow-btn" id="prev-month-btn">❮</button><button class="arrow-btn" id="next-month-btn">❯</button></div></div><div class="bbgl-level-lens" aria-hidden="true"></div>${buildLevelBarHTML()}</div><div class="bbgl-grid-container"><div class="bbgl-week-row">${weekRowHTML}</div><div class="calendar-wrapper" id="swipe-area"><div id="bbgl-cal-container" class="bbgl-cal-container"></div></div></div></div><div id="bbgl-item-viewer">${VIEWER_WINDOW_HTML}<div class="viewer-info-overlay"><div class="vi-name" id="vi-name-target">Item Name</div></div></div><div id="bbgl-settings-view">${getSettingsHTML()}</div><div id="bbgl-welcome-view"></div></div>`;
     }
 
     /**

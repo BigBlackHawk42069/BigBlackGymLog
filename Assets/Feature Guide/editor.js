@@ -18,6 +18,12 @@ body.fg-edit [contenteditable]:focus { outline: 1px solid #6af; background: rgba
 body.fg-edit .fge-hl { box-shadow: 0 0 0 2px rgba(100,170,255,.55); border-radius: 3px; }
 body.fg-edit .pin { cursor: grab; }
 body.fg-edit .pin.fge-drag { cursor: grabbing; background: #246; }
+body.fg-edit .colist li[data-n]::before, body.fg-edit .colist li[data-n] > img, body.fg-edit .notes figure[data-n] > img { cursor: grab; }
+body.fge-sorting, body.fge-sorting * { cursor: grabbing !important; user-select: none; }
+body.fg-edit .fge-src { opacity: .35; }
+body.fg-edit .fge-swap { outline: 2px solid #6af; outline-offset: 2px; background: rgba(100,170,255,.18); }
+#fge-line { position: fixed; z-index: 9998; background: #6af; border-radius: 2px; pointer-events: none; }
+#fge-ghost { position: fixed; z-index: 9999; padding: 5px 9px; border-radius: 5px; background: #1b1b1b; border: 1px solid #6af; color: #ddd; font: 12px Arial, sans-serif; white-space: nowrap; pointer-events: none; }
 #fge-bar { position: fixed; z-index: 9999; display: none; gap: 2px; padding: 3px; background: #1b1b1b; border: 1px solid #555; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.6); font: 12px Arial, sans-serif; }
 #fge-bar button { background: #333; color: #ddd; border: 0; border-radius: 4px; padding: 3px 7px; cursor: pointer; font: inherit; }
 #fge-bar button:hover { background: #4a6fa5; color: #fff; }
@@ -38,7 +44,7 @@ body.fg-edit .pin.fge-drag { cursor: grabbing; background: #246; }
 
     const help = document.createElement('div');
     help.id = 'fge-help';
-    help.innerHTML = '<b>Edit mode</b> · autosaves<br>Click text to edit · hover a block for tools<br>Drag markers · <b>Alt+click</b> an image to add a marker · <b>Shift+click</b> a marker to remove it<br><b>Ctrl+Z</b> / <b>Ctrl+Y</b> undo / redo · <a href="#" id="fge-hide" style="color:#8ab">hide</a>';
+    help.innerHTML = '<b>Edit mode</b> · autosaves<br>Click text to edit · hover a block for tools<br>Drag markers · <b>Alt+click</b> an image to add a marker · <b>Shift+click</b> a marker to remove it<br>Drag a legend entry by its <b>number or picture</b>: drop between two to insert, on one to swap · <b>Esc</b> cancels<br><b>Ctrl+Z</b> / <b>Ctrl+Y</b> undo / redo · <a href="#" id="fge-hide" style="color:#8ab">hide</a>';
     document.body.appendChild(help);
     help.querySelector('#fge-hide').onclick = e => { e.preventDefault(); help.remove(); };
 
@@ -139,7 +145,7 @@ body.fg-edit .pin.fge-drag { cursor: grabbing; background: #246; }
     }
     body.addEventListener('scroll', place, { passive: true });
     body.addEventListener('mouseover', e => {
-        if (pinDrag) return;
+        if (pinDrag || sort) return;
         const el = e.target.closest(BLOCK);
         if (el && body.contains(el)) showBar(el);
     });
@@ -222,6 +228,120 @@ body.fg-edit .pin.fge-drag { cursor: grabbing; background: #246; }
     // Markers number themselves in page order; the list below is left alone so its order stays yours to set.
     function renumber(map) { map.querySelectorAll('.pin').forEach((p, i) => { p.textContent = i + 1; }); }
 
+    // ---------- legend order ----------
+    const ENTRY = '.comap .colist li[data-n], .comap .notes figure[data-n]';
+    let sort = null;
+    const entriesOf = list => [...list.children].filter(n => n.matches(ENTRY));
+    // The number or the picture is the handle; the rest of an entry stays editable text.
+    function sortHandle(e) {
+        const el = e.button === 0 && e.target.closest(ENTRY);
+        if (!el || !body.contains(el)) return null;
+        if (e.target !== el) return e.target.parentElement === el && e.target.matches('img') ? el : null;
+        if (el.matches('.pic, figure')) return el;
+        const r = el.getBoundingClientRect();
+        return e.clientX < r.left + 26 && e.clientY < r.top + 26 ? el : null;
+    }
+    function flowsAcross(list) {
+        const s = getComputedStyle(list);
+        return s.display === 'grid' ? s.gridTemplateColumns.split(' ').length > 1 : s.display === 'flex' && !s.flexDirection.startsWith('column');
+    }
+    // The middle half of an entry swaps; its outer quarters and the gaps around it insert.
+    function dropAt(items, src, across, x, y) {
+        let best = null;
+        items.forEach((el, i) => {
+            const r = el.getBoundingClientRect();
+            const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+            if (!best || d < best.d) best = { i, r, d };
+        });
+        if (!best || best.d > 60) return null;
+        const { i, r, d } = best;
+        const at = across ? (x - r.left) / r.width : (y - r.top) / r.height;
+        if (!d && at > .25 && at < .75) return i === src ? null : { swap: true, i, to: i };
+        const slot = at < .5 ? i : i + 1;
+        if (slot === src || slot === src + 1) return null;
+        return { swap: false, i, after: slot > i, to: slot > src ? slot - 1 : slot };
+    }
+    function reorder(items, src, drop) {
+        const next = items.slice();
+        if (drop.swap) { next[src] = items[drop.i]; next[drop.i] = items[src]; }
+        else next.splice(drop.to, 0, next.splice(src, 1)[0]);
+        return next;
+    }
+    // Entries trade places in the page, then take the list's numbers in order; the picture's labels follow their entry.
+    function applyOrder(items, next) {
+        const map = items[0].closest('.comap');
+        const nums = items.map(n => n.dataset.n).sort((a, b) => a - b);
+        const marks = next.map(n => [...map.querySelectorAll(`.shotmap [data-n="${n.dataset.n}"]`)]);
+        const holes = items.map(n => { const h = document.createComment(''); n.replaceWith(h); return h; });
+        next.forEach((n, i) => {
+            holes[i].replaceWith(n);
+            n.dataset.n = nums[i];
+            marks[i].forEach(m => { m.dataset.n = nums[i]; if (m.matches('.mk')) m.textContent = nums[i]; });
+        });
+    }
+    function showDrop(x, y) {
+        const s = sort, d = s.drop, line = s.line;
+        s.items.forEach((n, i) => n.classList.toggle('fge-swap', !!d && d.swap && d.i === i));
+        line.style.display = d && !d.swap ? '' : 'none';
+        if (d && !d.swap) {
+            const r = s.items[d.i].getBoundingClientRect();
+            const box = s.across ? [(d.after ? r.right + 3 : r.left - 6), r.top, 3, r.height] : [r.left, (d.after ? r.bottom + 2 : r.top - 5), r.width, 3];
+            ['left', 'top', 'width', 'height'].forEach((k, i) => { line.style[k] = box[i] + 'px'; });
+        }
+        const to = d && s.nums[d.to];
+        s.ghost.textContent = s.name + (!d ? '' : d.swap ? ` ⇄ swap with ${to}` : ` → becomes ${to}`);
+        s.ghost.style.left = x + 14 + 'px';
+        s.ghost.style.top = y + 14 + 'px';
+    }
+    function endSort(commit) {
+        const s = sort;
+        if (!s) return;
+        sort = null;
+        if (!s.ghost) return;
+        s.ghost.remove();
+        s.line.remove();
+        document.body.classList.remove('fge-sorting');
+        s.items.forEach(n => n.classList.remove('fge-src', 'fge-swap'));
+        if (!commit || !s.drop) return;
+        snapshot();
+        applyOrder(s.items, reorder(s.items, s.src, s.drop));
+        markDirty();
+    }
+    // Keeps the grab from placing the text cursor or starting the browser's own image drag.
+    body.addEventListener('mousedown', e => { if (sortHandle(e)) e.preventDefault(); });
+    body.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest(ENTRY)) e.preventDefault(); });
+    body.addEventListener('pointerdown', e => {
+        const el = sortHandle(e);
+        if (!el || sort) return;
+        const items = entriesOf(el.parentElement);
+        if (items.length < 2) return;
+        sort = { el, items, src: items.indexOf(el), across: flowsAcross(el.parentElement), x: e.clientX, y: e.clientY, drop: null };
+        el.setPointerCapture(e.pointerId);
+    });
+    body.addEventListener('pointermove', e => {
+        const s = sort;
+        if (!s) return;
+        if (!s.ghost) {
+            if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 5) return;
+            hideBar();
+            s.nums = s.items.map(n => n.dataset.n).sort((a, b) => a - b);
+            const b = s.el.querySelector('b');
+            s.name = (b || s.el).textContent.trim().slice(0, 40);
+            s.line = document.createElement('div');
+            s.line.id = 'fge-line';
+            s.ghost = document.createElement('div');
+            s.ghost.id = 'fge-ghost';
+            document.body.append(s.line, s.ghost);
+            document.body.classList.add('fge-sorting');
+            s.el.classList.add('fge-src');
+        }
+        s.drop = dropAt(s.items, s.src, s.across, e.clientX, e.clientY);
+        showDrop(e.clientX, e.clientY);
+    });
+    body.addEventListener('pointerup', () => endSort(true));
+    body.addEventListener('pointercancel', () => endSort(false));
+    document.addEventListener('keydown', e => { if (sort && e.key === 'Escape') { e.preventDefault(); endSort(false); } });
+
     // ---------- save ----------
     function markDirty() {
         dirty = true;
@@ -231,13 +351,14 @@ body.fg-edit .pin.fge-drag { cursor: grabbing; background: #246; }
     }
     function serialize() {
         const root = document.documentElement.cloneNode(true);
-        root.querySelectorAll('#fge-style, #fge-bar, #fge-status, #fge-help').forEach(n => n.remove());
+        root.querySelectorAll('#fge-style, #fge-bar, #fge-status, #fge-help, #fge-line, #fge-ghost').forEach(n => n.remove());
         root.querySelectorAll('[contenteditable]').forEach(n => { n.removeAttribute('contenteditable'); n.removeAttribute('spellcheck'); });
-        root.querySelectorAll('.fge-hl, .fge-drag').forEach(n => n.classList.remove('fge-hl', 'fge-drag'));
+        root.querySelectorAll('.fge-hl, .fge-drag, .fge-src, .fge-swap').forEach(n => n.classList.remove('fge-hl', 'fge-drag', 'fge-src', 'fge-swap'));
+        root.querySelectorAll('.comap.pick, .comap .hot').forEach(n => n.classList.remove('pick', 'hot'));
         root.querySelectorAll('[class=""]').forEach(n => n.removeAttribute('class'));
         root.querySelectorAll('img[loading]').forEach(n => n.removeAttribute('loading'));
         const b = root.querySelector('body');
-        b.classList.remove('fg-edit');
+        b.classList.remove('fg-edit', 'fge-sorting');
         if (!b.getAttribute('class')) b.removeAttribute('class');
         while (b.lastChild && b.lastChild.nodeType === 3 && !b.lastChild.nodeValue.trim()) b.lastChild.remove();
         b.appendChild(document.createTextNode(String.fromCharCode(10)));
@@ -286,7 +407,7 @@ body.fg-edit .pin.fge-drag { cursor: grabbing; background: #246; }
             requestAnimationFrame(() => { body.style.scrollBehavior = 'auto'; body.scrollTop = v.y; body.style.scrollBehavior = ''; });
         }
         setInterval(async () => {
-            if (dirty || saving || Date.now() - lastInput < 1500 || pinDrag) return;
+            if (dirty || saving || Date.now() - lastInput < 1500 || pinDrag || sort) return;
             try {
                 const m = (await (await fetch('/guide/__version')).json()).mtime;
                 if (knownMtime && m !== knownMtime) { keepView(); location.reload(); }

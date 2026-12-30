@@ -16,14 +16,6 @@
                 performance.measure('bbgl:' + n, 'bbgl:' + n + ':start', 'bbgl:' + n + ':end');
             } catch (e) {}
         },
-        async wrapAsync(n, fn) {
-            this.start(n);
-            try {
-                return await fn();
-            } finally {
-                this.end(n);
-            }
-        },
         wrap(n, fn) {
             this.start(n);
             try {
@@ -48,7 +40,6 @@
         PENDING_SYNC: 'bbgl_pending_full_sync_v1',   // time of the last Train press still owed a full sync
         KEY_NOTICE: 'bbgl_key_notice',                // 'removed:2' etc.: the rejected-key popup already shown
         LAST_SYNC: 'bbgl_last_data_sync_v1',
-        SESSION_CACHE: 'bbgl_session_cache_v1',
         DEMO: 'bbgl_demo_mode',
         SB_NOTIF: 'bbgl_sb_notif_seen',
         DEV_MODE: 'bbgl_dev_mode',
@@ -112,12 +103,11 @@
     const BASE_DOCS_URL = 'https://raw.githubusercontent.com/BigBlackHawk42069/BigBlackGymLog/assets/Assets/UserDocs/';
     // Messages from the Dev: UserDocs/messages/messages.json lists the messages, each in its own
     // .html file beside it. Checked at 00:00 and 12:00 TCT; a new install waits for the first of
-    // those at least FIRST_WAIT_MS after it first ran. SCHEMA is the manifest version this build
-    // reads; entries it can't interpret are hidden, never shown.
+    // those at least FIRST_WAIT_MS after it first ran. Entries this build can't interpret
+    // are hidden, never shown.
     const MESSAGES = {
         DIR: 'messages/',
         MANIFEST: 'messages.json',
-        SCHEMA: 1,
         SLOT_MS: 12 * 3600000,
         FIRST_WAIT_MS: 12 * 3600000,
         // Open tabs spread their check over this window after a slot, so they don't all fetch at once.
@@ -136,6 +126,8 @@
             GAINS: '#69f0ae'
         }
     };
+    // Energy in a day that earns each tier.
+    const DAY_GOALS = { GREEN: 1000, GOLD: 1500, DIAMOND: 2000 };
     const GAME = {
         GOLD_WEEK_JUMPS: 3,
         HJ_QUARTER_SECONDS: 900, // real HJ windows run from an Ecstasy dose to the next :00/:15/:30/:45 happy reset
@@ -397,7 +389,6 @@
         currentStats: null,
         demoMode: false,
         demoHistory: null,
-        demoEnteredFrom: null,
         devMode: false,
         _achCache: null,
         _achPrewarm: null,
@@ -467,7 +458,6 @@
     let calendarState = {
         year: new Date().getUTCFullYear(),
         month: new Date().getUTCMonth(),
-        visibleCells: [],
         selectedLabel: null,
         selectedData: null
     };
@@ -502,6 +492,8 @@
         titleAutoReached: null,
         titleAutoSeq: 0
     };
+    // For factoryReset (06): the defaults above, before any saved config is applied.
+    const CONFIG_DEFAULTS = { ...userConfig };
     // animations, ratesEnabled and drugTracker used to be Settings options (Animations, Rate
     // Displays, Drug Use Tracker). They're fixed at the defaults above now: kept out of the
     // saved config so old saved values can't override them. To restore one, remove it here and

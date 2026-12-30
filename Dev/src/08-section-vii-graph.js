@@ -89,14 +89,11 @@
                 },
                 startTs = 0;
             if (vt === 'DAY') {
-                const _p = sl.date.split('-');
                 startTs = TimeManager.dayStartTs(sl.date);
             } else if (vt === 'MONTH') {
                 startTs = new Date(Date.UTC(year, CONSTANTS.MONTHS.indexOf(lbl), 1)).getTime();
             } else if (vt === 'YEAR') {
                 startTs = new Date(Date.UTC(parseInt(lbl), 0, 1)).getTime();
-            } else if (vt === 'ALL' && sl._dailyList.length > 0) {
-                startTs = Formatter.parse(sl._dailyList[0].date).getTime();
             } else if (sl._dailyList.length > 0) {
                 startTs = Formatter.parse(sl._dailyList[0].date).getTime();
             }
@@ -119,54 +116,81 @@
                 ...ZERO_BREAKDOWN
             };
             const _hv = (o) => o && (o.str || o.def || o.spd || o.dex);
-            const _updRates = (d, base) => {
-                let ur = {
+            // Plots one x across all five lines: rates or values, whichever the graph is showing.
+            const _push = (x, vals, rates) => {
+                st.forEach(s => tr[s].push({
+                    x,
+                    y: isR ? rates[s] : (vals[s] || 0)
+                }));
+                tr.total.push({
+                    x,
+                    y: isR ? rates.total : sumStats(vals)
+                });
+            };
+            // Each stat's rate at its last train in the series up to a cutoff, or the base rate.
+            const _ratesAt = (base, ser, cutoffMs = Infinity) => {
+                const rates = {
                     ...base
                 };
-                const ser = (d && d.series) || [];
                 st.forEach(s => {
-                    for (let j = ser.length - 1; j >= 0; j--) {
-                        const e = ser[j];
-                        if (e.stat === s && e.cost > 0) {
-                            ur[s] = e.rate;
+                    for (let i = ser.length - 1; i >= 0; i--) {
+                        const e = ser[i];
+                        if (e.stat === s && e.cost > 0 && (e.ts * 1000) <= cutoffMs) {
+                            rates[s] = e.rate;
                             break;
                         }
                     }
                 });
-                ur.total = st.reduce((a, s) => a + (ur[s] || 0), 0);
-                return ur;
+                rates.total = sumStats(rates);
+                return rates;
+            };
+            const _valsAt = (base, ser, cutoffMs) => {
+                const vals = {
+                    ...base
+                };
+                ser.filter(e => (e.ts * 1000) <= cutoffMs).forEach(e => {
+                    vals[e.stat] = e.after;
+                });
+                return vals;
             };
             const _snapAt = (cutoffMs, d, baseVals, baseRates) => {
-                let vals = {
-                        ...baseVals
-                    },
-                    rates = {
-                        ...baseRates
-                    };
-                if (d) {
-                    const ser = d.series || [];
-                    const dStart = d.startBreakdown || d.start;
-                    if (_hv(dStart)) vals = {
-                        ...dStart
-                    };
-                    ser.filter(e => (e.ts * 1000) <= cutoffMs).forEach(e => {
-                        vals[e.stat] = e.after;
-                    });
-                    st.forEach(s => {
-                        for (let i = ser.length - 1; i >= 0; i--) {
-                            const e = ser[i];
-                            if (e.stat === s && e.cost > 0 && (e.ts * 1000) <= cutoffMs) {
-                                rates[s] = e.rate;
-                                break;
-                            }
-                        }
-                    });
-                    rates.total = st.reduce((a, s) => a + (rates[s] || 0), 0);
-                }
-                return {
-                    vals,
-                    rates
+                if (!d) return {
+                    vals: baseVals,
+                    rates: baseRates
                 };
+                const ser = d.series || [];
+                return {
+                    vals: _valsAt(_hv(d.startBreakdown) ? d.startBreakdown : baseVals, ser, cutoffMs),
+                    rates: _ratesAt(baseRates, ser, cutoffMs)
+                };
+            };
+            const dl = sl._dailyList.sort((a, b) => a.date.localeCompare(b.date));
+            const byDate = {};
+            dl.forEach(d => byDate[d.date] = d);
+            const todayStr = Formatter.dateLogical();
+            const nowMs = Date.now();
+            // Running state, carried from day to day: starts at the last stats held before the
+            // period, or the period's own opening stats if nothing came before it.
+            const _prevDay = hist.find(d => _hv(d.endBreakdown));
+            let runningRates = sr,
+                curVals = _prevDay ? _prevDay.endBreakdown : (dl[0] && _hv(dl[0].startBreakdown)) ? dl[0].startBreakdown : globalBaseline;
+            const _startDay = (d) => {
+                if (d && _hv(d.startBreakdown)) curVals = d.startBreakdown;
+            };
+            const _endDay = (d) => {
+                runningRates = _ratesAt(runningRates, d.series || []);
+                if (_hv(d.endBreakdown)) curVals = d.endBreakdown;
+            };
+            // Runs fn(k, left, centre) for each x-axis section in view, skipping a first section less
+            // than half visible. offset is how far into its first section the axis starts.
+            const _eachSection = (width, offset, fn) => {
+                const total = Math.ceil((xp.max + offset) / width);
+                for (let k = 0; k < total; k++) {
+                    const left = Math.max(k * width - offset, xp.min);
+                    const right = Math.min((k + 1) * width - offset, xp.max);
+                    if (right <= left || (k === 0 && (right - left) / width < 0.5)) continue;
+                    fn(k, left, (left + right) / 2);
+                }
             };
             if (vt === 'DAY') {
                 const raw = DataController.getDateMap()[sl.date],
@@ -181,16 +205,7 @@
                     }
                 });
                 const ser = (raw && raw.series) ? raw.series : [];
-                const sSt = (raw && (raw.startBreakdown || raw.start)) ? (raw.startBreakdown || raw.start) : (hist[0] && (hist[0].endBreakdown || hist[0].end)) ? (hist[0].endBreakdown || hist[0].end) : globalBaseline;
-                const getSt = (ts) => {
-                    let r = {
-                        ...sSt
-                    };
-                    ser.filter(s => (s.ts * 1000) <= ts).forEach(s => {
-                        r[s.stat] = s.after;
-                    });
-                    return r;
-                };
+                const sSt = (raw && raw.startBreakdown) ? raw.startBreakdown : (hist[0] && hist[0].endBreakdown) ? hist[0].endBreakdown : globalBaseline;
                 const getRt = (tsS, tsE) => {
                     const rel = ser.filter(s => (s.ts * 1000) > tsS && (s.ts * 1000) <= tsE);
                     if (rel.length === 0) return null;
@@ -266,63 +281,12 @@
                             st.forEach(s => {
                                 if (rt[s] > 0) lr[s] = rt[s];
                             });
-                            lr.total = st.reduce((a, s) => a + (lr[s] || 0), 0);
+                            lr.total = sumStats(lr);
                         }
-                        st.forEach(s => tr[s].push({
-                            x: pt,
-                            y: lr[s]
-                        }));
-                        tr.total.push({
-                            x: pt,
-                            y: lr.total
-                        });
-                    } else {
-                        const sn = getSt(pt);
-                        st.forEach(s => tr[s].push({
-                            x: pt,
-                            y: (sn[s] || 0)
-                        }));
-                        tr.total.push({
-                            x: pt,
-                            y: (sn.str || 0) + (sn.def || 0) + (sn.spd || 0) + (sn.dex || 0)
-                        });
-                    }
+                        _push(pt, null, lr);
+                    } else _push(pt, _valsAt(sSt, ser, pt));
                 });
             } else if (vt === 'MONTH' || vt === 'WEEK') {
-                const dl = sl._dailyList.sort((a, b) => a.date.localeCompare(b.date));
-                const byDate = {};
-                dl.forEach(d => byDate[d.date] = d);
-                let runningRates = {
-                    ...sr
-                };
-                let curVals = {
-                    ...globalBaseline
-                };
-                const _prePeriodDay = hist.find(d => {
-                    const e = d.endBreakdown || d.end;
-                    return _hv(e);
-                });
-                if (_prePeriodDay) curVals = {
-                    ...(_prePeriodDay.endBreakdown || _prePeriodDay.end)
-                };
-                else if (dl.length > 0) {
-                    const f = dl[0].startBreakdown || dl[0].start;
-                    if (_hv(f)) curVals = {
-                        ...f
-                    };
-                }
-                const todayStr = Formatter.dateLogical();
-                const nowMs = Date.now();
-                const _push = (x, vals, rates) => {
-                    st.forEach(s => tr[s].push({
-                        x,
-                        y: isR ? rates[s] : (vals[s] || 0)
-                    }));
-                    tr.total.push({
-                        x,
-                        y: isR ? rates.total : ((vals.str || 0) + (vals.def || 0) + (vals.spd || 0) + (vals.dex || 0))
-                    });
-                };
                 if (vt === 'WEEK') {
                     xp.min = 0;
                     xp.max = 7;
@@ -358,13 +322,7 @@
                                 runningRates = live.rates;
                                 const liveX = i + Math.min((nowMs - dayStart) / 864e5, 1);
                                 _push(liveX, live.vals, live.rates);
-                            } else {
-                                const end = d.endBreakdown || d.end;
-                                if (_hv(end)) curVals = {
-                                    ...end
-                                };
-                                runningRates = _updRates(d, runningRates);
-                            }
+                            } else _endDay(d);
                         }
                     }
                     if (labs[6] < todayStr) _push(7, curVals, runningRates);
@@ -384,27 +342,14 @@
                         if (d) _mHasData = true;
                         _push(dayNum, curVals, runningRates);
                         if (dateStr === todayStr) {
-                            if (!isR) {
-                                const startV = d && (d.startBreakdown || d.start);
-                                if (_hv(startV)) curVals = {
-                                    ...startV
-                                };
-                            }
+                            _startDay(d);
                             const _dayStart = TimeManager.dayStartTs(dateStr);
                             const _frac = Math.min((nowMs - _dayStart) / 864e5, 1);
                             const live = _snapAt(nowMs, d, curVals, runningRates);
                             if (_frac > 0.005) _push(dayNum + _frac, live.vals, live.rates);
                             curVals = live.vals;
                             runningRates = live.rates;
-                        } else if (d) {
-                            if (isR) runningRates = _updRates(d, runningRates);
-                            else {
-                                const end = d.endBreakdown || d.end;
-                                if (_hv(end)) curVals = {
-                                    ...end
-                                };
-                            }
-                        }
+                        } else if (d) _endDay(d);
                     }
                     if (Formatter.dateISO(yForMonth, mIdx, dim) < todayStr) _push(dim + 1, curVals, runningRates);
                 }
@@ -416,70 +361,18 @@
                     curM = TimeManager.month(now);
                 xp.min = 0;
                 xp.max = 12;
-                const dl = sl._dailyList.sort((a, b) => a.date.localeCompare(b.date));
-                let baseline = {
-                    ...globalBaseline
-                };
-                const _preYearDay = hist.find(d => {
-                    const e = d.endBreakdown || d.end;
-                    return _hv(e);
-                });
-                if (_preYearDay) baseline = {
-                    ...(_preYearDay.endBreakdown || _preYearDay.end)
-                };
-                else if (dl.length > 0) {
-                    const f = dl[0].startBreakdown || dl[0].start;
-                    if (_hv(f)) baseline = {
-                        ...f
-                    };
-                }
+                const baseline = curVals;
                 const getStatsAsOf = (dateStr) => {
                     const prev = dl.filter(d => d.date < dateStr);
                     if (prev.length > 0) {
                         const l = prev[prev.length - 1];
-                        return l.endBreakdown || l.end || baseline;
+                        return l.endBreakdown || baseline;
                     }
                     return baseline;
                 };
-                const getRateAsOf = (dateStr) => {
-                    const allSer = dl.filter(d => d.date < dateStr).flatMap(d => d.series || []);
-                    let r = {
-                        ...sr
-                    };
-                    st.forEach(s => {
-                        for (let j = allSer.length - 1; j >= 0; j--) {
-                            const e = allSer[j];
-                            if (e.stat === s && e.cost > 0) {
-                                r[s] = e.rate;
-                                break;
-                            }
-                        }
-                    });
-                    r.total = st.reduce((a, s) => a + (r[s] || 0), 0);
-                    return r;
-                };
                 const _pushAsOf = (x, dateStr) => {
-                    if (isR) {
-                        const r = getRateAsOf(dateStr);
-                        st.forEach(s => tr[s].push({
-                            x,
-                            y: r[s]
-                        }));
-                        tr.total.push({
-                            x,
-                            y: r.total
-                        });
-                    } else {
-                        const v = getStatsAsOf(dateStr);
-                        st.forEach(s => tr[s].push({
-                            x,
-                            y: v[s] || 0
-                        }));
-                        tr.total.push({
-                            x,
-                            y: (v.str || 0) + (v.def || 0) + (v.spd || 0) + (v.dex || 0)
-                        });
-                    }
+                    if (isR) _push(x, null, _ratesAt(sr, dl.filter(d => d.date < dateStr).flatMap(d => d.series || [])));
+                    else _push(x, getStatsAsOf(dateStr));
                 };
                 const firstLogDate = dl.length > 0 ? Formatter.parse(dl[0].date) : null;
                 const firstLogMonth = firstLogDate ? firstLogDate.getUTCMonth() : 12;
@@ -497,87 +390,21 @@
                     const nowX = curM + (curDay - 1) / dim;
                     const isDup = Math.abs(nowX - curM) < 0.005 || Math.abs(nowX - (curM + 0.5)) < 0.005;
                     if (!isDup) {
-                        if (isR) {
-                            let liveRates = {
-                                ...sr
-                            };
-                            const allSer = dl.flatMap(d => d.series || []);
-                            st.forEach(s => {
-                                for (let j = allSer.length - 1; j >= 0; j--) {
-                                    const e = allSer[j];
-                                    if (e.stat === s && e.cost > 0) {
-                                        liveRates[s] = e.rate;
-                                        break;
-                                    }
-                                }
-                            });
-                            liveRates.total = st.reduce((a, s) => a + (liveRates[s] || 0), 0);
-                            st.forEach(s => tr[s].push({
-                                x: nowX,
-                                y: liveRates[s]
-                            }));
-                            tr.total.push({
-                                x: nowX,
-                                y: liveRates.total
-                            });
-                        } else {
-                            const todayRaw = DataController.getDateMap()[Formatter.dateLogical()];
+                        if (isR) _push(nowX, null, _ratesAt(sr, dl.flatMap(d => d.series || [])));
+                        else {
+                            const todayRaw = DataController.getDateMap()[todayStr];
                             let liveVals;
                             if (todayRaw) {
-                                const ser = todayRaw.series || [];
-                                const base = todayRaw.startBreakdown || todayRaw.start || getStatsAsOf(Formatter.dateLogical());
-                                liveVals = {
-                                    ...base
-                                };
-                                ser.filter(e => (e.ts * 1000) <= now.getTime()).forEach(e => {
-                                    liveVals[e.stat] = e.after;
-                                });
+                                liveVals = _valsAt(todayRaw.startBreakdown || getStatsAsOf(todayStr), todayRaw.series || [], now.getTime());
                             } else {
-                                liveVals = getStatsAsOf(Formatter.dateLogical());
-                                if (dl.length > 0) {
-                                    const last = dl[dl.length - 1];
-                                    const e = last.endBreakdown || last.end;
-                                    if (_hv(e)) liveVals = {
-                                        ...e
-                                    };
-                                }
+                                const last = dl[dl.length - 1];
+                                liveVals = last && _hv(last.endBreakdown) ? last.endBreakdown : getStatsAsOf(todayStr);
                             }
-                            st.forEach(s => tr[s].push({
-                                x: nowX,
-                                y: liveVals[s] || 0
-                            }));
-                            tr.total.push({
-                                x: nowX,
-                                y: (liveVals.str || 0) + (liveVals.def || 0) + (liveVals.spd || 0) + (liveVals.dex || 0)
-                            });
+                            _push(nowX, liveVals);
                         }
                     }
-                } else {
-                    const _yearEndStr = Formatter.dateISO(yInt + 1, 0, 1);
-                    if (isR) {
-                        const r = getRateAsOf(_yearEndStr);
-                        st.forEach(s => tr[s].push({
-                            x: 12,
-                            y: r[s]
-                        }));
-                        tr.total.push({
-                            x: 12,
-                            y: r.total
-                        });
-                    } else {
-                        const v = getStatsAsOf(_yearEndStr);
-                        st.forEach(s => tr[s].push({
-                            x: 12,
-                            y: v[s] || 0
-                        }));
-                        tr.total.push({
-                            x: 12,
-                            y: (v.str || 0) + (v.def || 0) + (v.spd || 0) + (v.dex || 0)
-                        });
-                    }
-                }
+                } else _pushAsOf(12, Formatter.dateISO(yInt + 1, 0, 1));
             } else if (vt === 'ALL') {
-                const dl = sl._dailyList.sort((a, b) => a.date.localeCompare(b.date));
                 if (dl.length === 0) return {
                     labels: [],
                     trends: tr,
@@ -593,34 +420,7 @@
                 if (daysElapsed <= 29) {
                     vt = 'ALL_TIME';
                     xp.min = 0;
-                    const byDate = {};
-                    dl.forEach(d => byDate[d.date] = d);
-                    const todayStr = Formatter.dateLogical();
-                    const nowMs = Date.now();
-                    const ci = 1;
                     const tier = 'Day-1';
-                    let runningRates = {
-                        ...sr
-                    };
-                    let curVals = {
-                        ...globalBaseline
-                    };
-                    if (dl.length > 0) {
-                        const f = dl[0].startBreakdown || dl[0].start;
-                        if (_hv(f)) curVals = {
-                            ...f
-                        };
-                    }
-                    const _push = (x, vals, rates) => {
-                        st.forEach(s => tr[s].push({
-                            x,
-                            y: isR ? rates[s] : (vals[s] || 0)
-                        }));
-                        tr.total.push({
-                            x,
-                            y: isR ? rates.total : ((vals.str || 0) + (vals.def || 0) + (vals.spd || 0) + (vals.dex || 0))
-                        });
-                    };
                     const actualDates = [];
                     let lastX = 0;
                     for (let i = 0; i <= daysElapsed; i++) {
@@ -629,70 +429,29 @@
                         const dateStr = Formatter.dateISO(dateObj.getUTCFullYear(), dateObj.getUTCMonth(), dateObj.getUTCDate());
                         const d = byDate[dateStr];
                         const isToday = (dateStr === todayStr);
-                        if (i % ci === 0) {
-                            const x = i / ci;
-                            lastX = x;
-                            actualDates.push(dateStr);
-                            _push(x, curVals, runningRates);
-                            if (isToday) {
-                                if (!isR && d) {
-                                    const startV = d.startBreakdown || d.start;
-                                    if (_hv(startV)) curVals = {
-                                        ...startV
-                                    };
-                                }
-                                const _dayStart = TimeManager.dayStartTs(dateStr);
-                                const _frac = Math.min((nowMs - _dayStart) / 864e5, 1);
-                                const live = _snapAt(nowMs, d, curVals, runningRates);
-                                const liveX = (i + _frac) / ci;
-                                if (_frac > 0.005) _push(liveX, live.vals, live.rates);
-                                lastX = liveX;
-                            } else if (d) {
-                                if (isR) runningRates = _updRates(d, runningRates);
-                                else {
-                                    const end = d.endBreakdown || d.end;
-                                    if (_hv(end)) curVals = {
-                                        ...end
-                                    };
-                                }
-                            }
-                        } else {
-                            if (isToday) {
-                                const _dayStart = TimeManager.dayStartTs(dateStr);
-                                const _frac = Math.min((nowMs - _dayStart) / 864e5, 1);
-                                const live = _snapAt(nowMs, d, curVals, runningRates);
-                                const liveX = (i + _frac) / ci;
-                                _push(liveX, live.vals, live.rates);
-                                lastX = liveX;
-                            } else if (d) {
-                                if (isR) runningRates = _updRates(d, runningRates);
-                                else {
-                                    const end = d.endBreakdown || d.end;
-                                    if (_hv(end)) curVals = {
-                                        ...end
-                                    };
-                                }
-                            }
-                        }
+                        lastX = i;
+                        actualDates.push(dateStr);
+                        _push(i, curVals, runningRates);
+                        if (isToday) {
+                            _startDay(d);
+                            const _dayStart = TimeManager.dayStartTs(dateStr);
+                            const _frac = Math.min((nowMs - _dayStart) / 864e5, 1);
+                            const live = _snapAt(nowMs, d, curVals, runningRates);
+                            const liveX = i + _frac;
+                            if (_frac > 0.005) _push(liveX, live.vals, live.rates);
+                            lastX = liveX;
+                        } else if (d) _endDay(d);
                     }
                     xp.max = lastX;
                     const labelMeta = [];
-                    const secWidth = 1;
-                    const totalSections = Math.ceil(xp.max / secWidth);
-                    for (let k = 0; k < totalSections; k++) {
-                        const left = Math.max(k * secWidth, xp.min);
-                        const right = Math.min((k + 1) * secWidth, xp.max);
-                        if (right <= left) continue;
-                        const sectionRatio = (right - left) / secWidth;
-                        const cx = (left + right) / 2;
-                        if (k === 0 && sectionRatio < 0.5) continue;
+                    _eachSection(1, 0, (k, left, cx) => {
                         const dObj = new Date(firstDate);
-                        dObj.setUTCDate(firstDate.getUTCDate() + (k * ci));
+                        dObj.setUTCDate(firstDate.getUTCDate() + k);
                         labelMeta.push({
                             text: String(dObj.getUTCDate()),
                             x: cx
                         });
-                    }
+                    });
                     return {
                         labels: [],
                         trends: tr,
@@ -705,48 +464,17 @@
                     };
                 } else {
                     vt = 'ALL_TIME';
-                    const byDate = {};
-                    dl.forEach(d => byDate[d.date] = d);
-                    const todayStr = Formatter.dateLogical();
-                    const nowMs = Date.now();
                     const originY = firstDate.getUTCFullYear();
                     const originM = firstDate.getUTCMonth();
                     const originD = firstDate.getUTCDate();
                     const nowY = now.getUTCFullYear();
                     const nowM = now.getUTCMonth();
                     const monthsElapsed = (nowY - originY) * 12 + (nowM - originM);
-                    let tier, secWidth;
-                    if (daysElapsed < 60) {
-                        tier = 'Mo-1-2d';
-                        secWidth = 1;
-                    } else if (monthsElapsed < 6) {
-                        tier = 'Mo-1-Wk';
-                        secWidth = 1;
-                    } else if (monthsElapsed < 12) {
-                        tier = 'Mo-1-Bi';
-                        secWidth = 1;
-                    } else if (monthsElapsed < 30) {
-                        tier = 'Yr-Mo';
-                        secWidth = 12;
-                    } else if (monthsElapsed < 60) {
-                        tier = 'Yr-Bi';
-                        secWidth = 12;
-                    } else {
-                        tier = 'Yr-Semi';
-                        secWidth = 12;
-                    }
-                    let runningRates = {
-                        ...sr
-                    };
-                    let curVals = {
-                        ...globalBaseline
-                    };
-                    if (dl.length > 0) {
-                        const f = dl[0].startBreakdown || dl[0].start;
-                        if (_hv(f)) curVals = {
-                            ...f
-                        };
-                    }
+                    const tier = daysElapsed < 60 ? 'Mo-1-2d' :
+                        monthsElapsed < 6 ? 'Mo-1-Wk' :
+                        monthsElapsed < 12 ? 'Mo-1-Bi' :
+                        monthsElapsed < 30 ? 'Yr-Mo' :
+                        monthsElapsed < 60 ? 'Yr-Bi' : 'Yr-Semi';
                     const dateToX = (dObj) => {
                         const y = dObj.getUTCFullYear();
                         const m = dObj.getUTCMonth();
@@ -758,41 +486,14 @@
                     const originX = (originD - 1) / dimOrigin;
                     xp.min = originX;
                     const advanceState = (fromIso, toIso) => {
-                        const logs = dl.filter(d => d.date > fromIso && d.date <= toIso);
-                        logs.forEach(d => {
-                            if (isR) runningRates = _updRates(d, runningRates);
-                            else {
-                                const end = d.endBreakdown || d.end;
-                                if (_hv(end)) curVals = {
-                                    ...end
-                                };
-                            }
-                        });
-                    };
-                    const _push = (x, vals, rates) => {
-                        st.forEach(s => tr[s].push({
-                            x,
-                            y: isR ? rates[s] : (vals[s] || 0)
-                        }));
-                        tr.total.push({
-                            x,
-                            y: isR ? rates.total : ((vals.str || 0) + (vals.def || 0) + (vals.spd || 0) + (vals.dex || 0))
-                        });
+                        dl.filter(d => d.date > fromIso && d.date <= toIso).forEach(_endDay);
                     };
                     const actualDates = [];
                     const originIso = Formatter.dateISO(originY, originM, originD);
                     actualDates.push(originIso);
                     _push(originX, curVals, runningRates);
                     const originLog = byDate[originIso];
-                    if (originLog && originIso !== todayStr) {
-                        if (isR) runningRates = _updRates(originLog, runningRates);
-                        else {
-                            const end = originLog.endBreakdown || originLog.end;
-                            if (_hv(end)) curVals = {
-                                ...end
-                            };
-                        }
-                    }
+                    if (originLog && originIso !== todayStr) _endDay(originLog);
                     const scheduled = [];
                     let tParts = tier.split('-');
                     if (tParts[0] === 'Mo') {
@@ -804,8 +505,7 @@
                                 const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
                                 for (let i = 1; i <= dim; i += 2) pushDays.push(i);
                             } else if (tier === 'Mo-1-Wk') pushDays = [1, 8, 15, 22];
-                            else if (tier === 'Mo-1-Bi') pushDays = [1, 15];
-                            else pushDays = [1];
+                            else pushDays = [1, 15];
                             let stop = false;
                             pushDays.forEach(day => {
                                 const d = new Date(Date.UTC(y, m, day));
@@ -844,25 +544,12 @@
                         actualDates.push(sd.iso);
                         _push(dateToX(sd.date), curVals, runningRates);
                         const sdLog = byDate[sd.iso];
-                        if (sdLog && sd.iso !== todayStr) {
-                            if (isR) runningRates = _updRates(sdLog, runningRates);
-                            else {
-                                const end = sdLog.endBreakdown || sdLog.end;
-                                if (_hv(end)) curVals = {
-                                    ...end
-                                };
-                            }
-                        }
+                        if (sdLog && sd.iso !== todayStr) _endDay(sdLog);
                         prevIso = sd.iso;
                     });
                     if (todayStr > prevIso) advanceState(prevIso, todayStr);
                     const todayD = byDate[todayStr];
-                    if (!isR && todayD) {
-                        const startV = todayD.startBreakdown || todayD.start;
-                        if (_hv(startV)) curVals = {
-                            ...startV
-                        };
-                    }
+                    _startDay(todayD);
                     const liveSnap = _snapAt(nowMs, todayD, curVals, runningRates);
                     const todayDate = Formatter.parse(todayStr);
                     const todayDay = todayDate.getUTCDate();
@@ -878,43 +565,26 @@
                     xp.max = Math.max(liveX, originX + 0.001);
                     const labelMeta = [];
                     if (tier.startsWith('Yr')) {
-                        const totalSections = Math.ceil((xp.max + originM) / 12);
-                        for (let k = 0; k < totalSections; k++) {
-                            const left = Math.max(k * 12 - originM, xp.min);
-                            const right = Math.min((k + 1) * 12 - originM, xp.max);
-                            if (right <= left) continue;
-                            const sectionRatio = (right - left) / 12;
-                            const cx = (left + right) / 2;
-                            if (k === 0 && sectionRatio < 0.5) continue;
+                        _eachSection(12, originM, (k, left, cx) => {
                             labelMeta.push({
                                 text: String(originY + k),
                                 x: cx
                             });
-                        }
+                        });
                     } else {
-                        const totalSections = Math.ceil(xp.max / secWidth);
-                        let isFirstLabel = true;
-                        for (let k = 0; k < totalSections; k++) {
-                            const left = Math.max(k * secWidth, xp.min);
-                            const right = Math.min((k + 1) * secWidth, xp.max);
-                            if (right <= left) continue;
-                            const sectionRatio = (right - left) / secWidth;
-                            const cx = (left + right) / 2;
-                            const monthsFromOrigin = Math.floor(left);
-                            const totalM = originM + monthsFromOrigin;
+                        _eachSection(1, 0, (k, left, cx) => {
+                            const totalM = originM + Math.floor(left);
                             const m = ((totalM % 12) + 12) % 12;
                             const currentY = originY + Math.floor(totalM / 12);
-                            if (k === 0 && sectionRatio < 0.5) continue;
                             let text = CONSTANTS.MONTHS_SHORT[m];
-                            if (isFirstLabel || m === 0) {
+                            if (!labelMeta.length || m === 0) {
                                 text += ` '${String(currentY).slice(-2)}`;
                             }
-                            isFirstLabel = false;
                             labelMeta.push({
                                 text,
                                 x: cx
                             });
-                        }
+                        });
                     }
                     return {
                         labels: labs,
@@ -999,7 +669,6 @@
         _drawBody() {
             Perf.start('graphDraw');
             if (document.hidden) {
-                runtime.graphDirty = true;
                 Perf.end('graphDraw');
                 return;
             }
@@ -1479,10 +1148,6 @@
                 };
             };
             const clientXY = (e) => (e.type.includes('touch') && e.touches.length > 0) ? [e.touches[0].clientX, e.touches[0].clientY] : [e.clientX, e.clientY];
-            const gp = (e) => {
-                const [cx, cy] = clientXY(e);
-                return gpFromClient(cx, cy);
-            };
             const f = (x, y, st = null) => {
                 let min = Infinity,
                     cl = null;

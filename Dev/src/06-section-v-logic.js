@@ -6,6 +6,7 @@
  */
 
 const STAT_KEYS = ['str', 'def', 'spd', 'dex'];
+const STAT_NAMES = { str: 'Strength', def: 'Defense', spd: 'Speed', dex: 'Dexterity' };
 
 function sumStats(o) {
     return (o.str || 0) + (o.def || 0) + (o.spd || 0) + (o.dex || 0);
@@ -97,22 +98,6 @@ const DataController = {
     hydrate(loaded) {
         _historyCache = loaded || null;
         this.invalidate();
-    },
-    syncCache(stored) {
-        Perf.start('syncCache');
-        if (stored) {
-            const clean = sanitizeStorageRecord(stored);
-            const rebuilt = this._rebuildFromSeries(clean.series || [], (clean.meta && clean.meta.baselineBreakdown) || ZERO_BREAKDOWN);
-            _historyCache = {
-                meta: clean.meta || {},
-                history: rebuilt.history,
-                today: rebuilt.today
-            };
-        } else {
-            _historyCache = null;
-        }
-        this.invalidate();
-        Perf.end('syncCache');
     },
     isStickerCleared(id) {
         if (runtime.demoMode) return id === 1;
@@ -253,12 +238,11 @@ const DataController = {
                 });
             }
             if (wk >= todayWeekKey) return;
-            const stickerworthyDays = days.filter(d => d.eSpent && d.eSpent.total >= 1000);
+            const stickerworthyDays = days.filter(d => d.eSpent && d.eSpent.total >= DAY_GOALS.GREEN);
             if (!stickerworthyDays.length) return;
             const {
                 isCompleted,
-                isGold,
-                isDiamond
+                isGold
             } = computeWeekCompletion(days, hjDaySet);
             const numFeatured = isGold ? 2 : (isCompleted ? 1 : 0);
             const splitIdx = Math.max(0, stickerworthyDays.length - numFeatured);
@@ -316,10 +300,6 @@ const DataController = {
     getUnlockedCount() {
         this.buildProgressionCache();
         return this._cache.unlockedCount || 0;
-    },
-    getFeaturedDays() {
-        this.buildProgressionCache();
-        return this._cache.featuredDays;
     },
     getTimeline() {
         if (this._cache.timeline) return this._cache.timeline;
@@ -460,12 +440,14 @@ const DataController = {
         if (this._cache.slices[k]) return this._cache.slices[k];
         let raw = null,
             res = mode,
-            list = [];
+            list = [],
+            emptyDate = target;
         if (mode === 'DAY') raw = this.getDateMap()[target];
         else if (mode === 'MONTH') {
             const idx = CONSTANTS.MONTHS.indexOf(target);
             if (idx > -1) {
                 const p = `${year}-${String(idx + 1).padStart(2, '0')}`;
+                emptyDate = `${p}-01`;
                 list = this.getTimeline().filter(d => d.date.startsWith(p));
             }
         } else if (mode === 'YEAR') list = this.getTimeline().filter(d => d.date.startsWith(target));
@@ -476,7 +458,7 @@ const DataController = {
             list = target;
             res = 'WEEK';
         }
-        const sl = this._hydrate(raw, list, target, res);
+        const sl = this._hydrate(raw, list, target, res, emptyDate);
         this._cache.slices[k] = sl;
         return sl;
     },
@@ -491,11 +473,12 @@ const DataController = {
         }
         return r2((totalGain / totalCost) * 150);
     },
-    _hydrate(sDay, dList, lbl, res) {
+    // emptyDate: the date a period with no days gets. A month's label ("March") isn't one.
+    _hydrate(sDay, dList, lbl, res, emptyDate = lbl) {
         const r = {
             label: lbl,
             resolution: res,
-            date: (sDay ? sDay.date : (dList[0] ? dList[0].date : lbl)),
+            date: (sDay ? sDay.date : (dList[0] ? dList[0].date : emptyDate)),
             stats: {},
             meta: {
                 tier: 0,
@@ -506,8 +489,8 @@ const DataController = {
         };
         const ge = (d, k) => (!d || !d.eSpent) ? 0 : (d.eSpent[k] || 0);
         const gg = (d, k) => d && d.gains ? (d.gains[k] || 0) : 0;
-        const gend = (d, k) => d && (d.endBreakdown || d.end) ? (d.endBreakdown || d.end)[k] || 0 : 0;
-        const gst = (d, k) => d && (d.startBreakdown || d.start) ? (d.startBreakdown || d.start)[k] || 0 : 0;
+        const gend = (d, k) => d && d.endBreakdown ? d.endBreakdown[k] || 0 : 0;
+        const gst = (d, k) => d && d.startBreakdown ? d.startBreakdown[k] || 0 : 0;
         const keys = [...STAT_KEYS, 'total'];
         if (sDay) {
             keys.forEach(k => {
@@ -581,30 +564,19 @@ const DataController = {
             if (r.stats[k]) r.stats[k].gain = Math.max(0, r2(r.stats[k].end - r.stats[k].start));
         });
         const e = r.meta.totalEnergy;
-        let hjDaySet;
-        if (this.getHappyJumpData) {
-            const hjData = this.getHappyJumpData();
-            hjDaySet = hjData.hjDaySet;
-        } else {
-            hjDaySet = new Set();
-        }
+        const hjDaySet = this.getHappyJumpData().hjDaySet;
         const isHJ = r.date && hjDaySet.has(r.date);
-        if (e >= 2000) r.meta.tier = 3;
-        else if (e >= 1500) r.meta.tier = 2;
-        else if (e >= 1000 || isHJ) r.meta.tier = 1;
+        if (e >= DAY_GOALS.DIAMOND) r.meta.tier = 3;
+        else if (e >= DAY_GOALS.GOLD) r.meta.tier = 2;
+        else if (e >= DAY_GOALS.GREEN || isHJ) r.meta.tier = 1;
         else r.meta.tier = 0;
         // Item-use totals for the period (powers the ledger counters). Merge per-day `items`
-        // counts and sum the cans' extra energy; dayCount drives the Xanax avg/day readout.
-        // The energy/lost totals are derived from `series` rather than the persisted
-        // itemEnergy/itemEnergyLost/itemHappyLost scalars: those scalars are written once when
-        // a day is first processed and never revisited, so a day saved under an older build can
-        // carry stale values forever. Deriving from series here keeps this in sync with
-        // computeAchievements, which sums the same per-entry `energy` field fresh every time.
+        // counts and sum the cans' extra energy (cans only: ecanEnergy is the "Cans (+N)"
+        // readout). The energy/lost totals come from `series`, the same as computeAchievements.
         const itemDays = sDay ? [sDay] : (dList || []);
         const items = {};
         let itemEnergy = 0;
         let odEnergyLost = 0;
-        let odHappyLost = 0;
         itemDays.forEach(d => {
             if (d && d.items) Object.keys(d.items).forEach(id => {
                 items[id] = (items[id] || 0) + d.items[id];
@@ -613,7 +585,6 @@ const DataController = {
                 if (e.type !== 'item') return;
                 if (e.logId === ECAN_LOG && e.energy) itemEnergy += e.energy;
                 if (e.energyLost != null) odEnergyLost += e.energyLost;
-                if (e.happyLost != null) odHappyLost += e.happyLost;
             });
         });
         r.items = items;
@@ -622,10 +593,7 @@ const DataController = {
         r.lsdODs = items[LSD_OD_LOG] || 0;
         r.exODs = items[EX_OD_LOG] || 0;
         r.odEnergyLost = odEnergyLost;
-        r.exHappyLost = odHappyLost;
-        r.ecans = items[ECAN_LOG] || 0;
         r.ecanEnergy = itemEnergy;
-        r.dayCount = sDay ? 1 : (dList ? dList.length : 0);
         return r;
     },
     async processDataPayload(apiLogs, apiBattlestats, opts = {}) {
@@ -782,22 +750,7 @@ const DataController = {
             if (day.series && day.series.length > 0) {
                 day.series.forEach(e => all.push(e));
             } else {
-                const base = Formatter.parse(day.date);
-                const ts = Math.floor(base.getTime() / 1000) + 43200;
-                STAT_KEYS.forEach(stat => {
-                    const gain = (day.gains && day.gains[stat]) || 0;
-                    const cost = (day.eSpent && day.eSpent[stat]) || 0;
-                    const after = (day.endBreakdown && day.endBreakdown[stat]) || 0;
-                    if (gain > 0 || cost > 0) all.push({
-                        ts,
-                        stat,
-                        gain,
-                        cost,
-                        after,
-                        rate: cost > 0 ? r2((gain / cost) * 150) : 0,
-                        synthetic: true
-                    });
-                });
+                all.push(...buildDayTotalEntries(day));
             }
         });
         return all.sort((a, b) => a.ts - b.ts);
@@ -811,50 +764,36 @@ const DataController = {
         validLogs.forEach(l => this._applyLogToState(l, s));
         if (bs) this._snapToBattlestats(bs, s);
     },
+    // Adds one log entry to a day's totals. The caller stores the entry itself in day.series.
+    _tallyEntry(day, e) {
+        if (e.type === 'item') {
+            if (!day.items) day.items = {};
+            if (!day.itemLogIds) day.itemLogIds = [];
+            // Same (ts, logId) dedup key as seriesDedupKey() above.
+            const itemKey = `${e.ts}_${e.logId}`;
+            if (!day.itemLogIds.includes(itemKey)) {
+                day.itemLogIds.push(itemKey);
+                day.items[e.logId] = (day.items[e.logId] || 0) + 1;
+            }
+            return;
+        }
+        day.gains[e.stat] += e.gain;
+        day.gains.total += e.gain;
+        day.eSpent[e.stat] += e.cost;
+        day.eSpent.total += e.cost;
+        day.endBreakdown[e.stat] = e.after;
+        if (e.ts > day.lastLogTimestamp) day.lastLogTimestamp = e.ts;
+    },
     _applyLogToState(l, s) {
         const logDate = Formatter.dateLogical(l.ts * 1000);
         if (s.today.date !== logDate) {
             if (s.today.series && s.today.series.length > 0) s.history.push(s.today);
             s.today = initializeDayObject(logDate, s.today.endBreakdown);
         }
+        this._tallyEntry(s.today, l);
         if (l.type === 'item') {
-            if (!s.today.items) s.today.items = {};
-            if (!s.today.itemLogIds) s.today.itemLogIds = [];
-            // Same (ts, logId) dedup key as seriesDedupKey() above.
-            const itemKey = `${l.ts}_${l.logId}`;
-            if (!s.today.itemLogIds.includes(itemKey)) {
-                s.today.itemLogIds.push(itemKey);
-                s.today.items[l.logId] = (s.today.items[l.logId] || 0) + 1;
-                // itemEnergy is surfaced as ecanEnergy (the "Cans (+N)" readout) so it must track
-                // ONLY energy-can energy — not Xanax/LSD/refill/coupon/egg energy.
-                if (l.logId === ECAN_LOG && l.energy) s.today.itemEnergy = (s.today.itemEnergy || 0) + l.energy;
-                if (l.energyLost != null) s.today.itemEnergyLost = (s.today.itemEnergyLost || 0) + l.energyLost;
-                if (l.happyLost != null) s.today.itemHappyLost = (s.today.itemHappyLost || 0) + l.happyLost;
-                if (l.happy) s.today.itemHappy = (s.today.itemHappy || 0) + l.happy;
-            }
-            const entry = {
-                type: 'item',
-                id: l.id,
-                ts: l.ts,
-                logId: l.logId
-            };
-            if (l.energy) entry.energy = l.energy;
-            if (l.energyLost != null) entry.energyLost = l.energyLost;
-            if (l.happyLost != null) entry.happyLost = l.happyLost;
-            if (l.happy) entry.happy = l.happy;
-            if (l.bookId) entry.bookId = l.bookId;
-            if (l.statKey) {
-                entry.statKey = l.statKey;
-                entry.statGain = l.statGain;
-            }
-            s.today.series.push(entry);
+            s.today.series.push(buildItemEntry(l));
         } else {
-            s.today.gains[l.stat] += l.gain;
-            s.today.gains.total += l.gain;
-            s.today.eSpent[l.stat] += l.cost;
-            s.today.eSpent.total += l.cost;
-            s.today.endBreakdown[l.stat] = l.after;
-            if (l.ts > s.today.lastLogTimestamp) s.today.lastLogTimestamp = l.ts;
             s.today.series.push({
                 type: 'gym',
                 id: l.id,
@@ -865,7 +804,6 @@ const DataController = {
                 after: l.after,
                 rate: l.cost > 0 ? r2((l.gain / l.cost) * 150) : 0
             });
-            s.today.endTotal = sumStats(s.today.endBreakdown);
         }
     },
     _snapToBattlestats(bs, s) {
@@ -882,7 +820,6 @@ const DataController = {
             }
         });
         if (upd) {
-            s.today.endTotal = sumStats(s.today.endBreakdown);
             s.today.startTotal = sumStats(s.today.startBreakdown);
         }
         return upd;
@@ -898,32 +835,11 @@ const DataController = {
             if (!days[dateKey]) days[dateKey] = initializeDayObject(dateKey, {
                 ...running
             });
-            if (e.type === 'item') {
-                if (!days[dateKey].items) days[dateKey].items = {};
-                if (!days[dateKey].itemLogIds) days[dateKey].itemLogIds = [];
-                const itemKey = `${e.ts}_${e.logId}`;
-                if (!days[dateKey].itemLogIds.includes(itemKey)) {
-                    days[dateKey].itemLogIds.push(itemKey);
-                    days[dateKey].items[e.logId] = (days[dateKey].items[e.logId] || 0) + 1;
-                    if (e.logId === ECAN_LOG && e.energy) days[dateKey].itemEnergy = (days[dateKey].itemEnergy || 0) + e.energy;
-                    if (e.energyLost != null) days[dateKey].itemEnergyLost = (days[dateKey].itemEnergyLost || 0) + e.energyLost;
-                    if (e.happyLost != null) days[dateKey].itemHappyLost = (days[dateKey].itemHappyLost || 0) + e.happyLost;
-                    if (e.happy) days[dateKey].itemHappy = (days[dateKey].itemHappy || 0) + e.happy;
-                }
-                if (!e.synthetic) days[dateKey].series.push(e);
-            } else {
-                days[dateKey].gains[e.stat] += e.gain;
-                days[dateKey].gains.total += e.gain;
-                days[dateKey].eSpent[e.stat] += e.cost;
-                days[dateKey].eSpent.total += e.cost;
-                days[dateKey].endBreakdown[e.stat] = e.after;
-                if (e.ts > days[dateKey].lastLogTimestamp) days[dateKey].lastLogTimestamp = e.ts;
-                if (!e.synthetic) days[dateKey].series.push(e);
-                running[e.stat] = e.after;
-            }
+            this._tallyEntry(days[dateKey], e);
+            if (!e.synthetic) days[dateKey].series.push(e);
+            if (e.type !== 'item') running[e.stat] = e.after;
         });
         Object.values(days).forEach(day => {
-            day.endTotal = sumStats(day.endBreakdown);
             day.startTotal = sumStats(day.startBreakdown);
         });
         const logicalToday = Formatter.dateLogical(),
@@ -1104,7 +1020,6 @@ function generateDemoData() {
         const s = Math.min(S, 50000000);
         return (s * r4(1 + 0.07 * r4(Math.log(1 + H / 250))) + 8 * Math.pow(H, 1.05) + (1 - Math.pow(H / 99999, 2)) * A + B) * (GYM_DOTS * E / 200000);
     }
-    const statKeys = ['str', 'def', 'spd', 'dex'];
     const STAT_WEIGHTS = [0.3, 0.25, 0.25, 0.2];
     const STAT_ENH_STAT = { 2150: 'str', 2130: 'spd', 2140: 'def', 2120: 'dex' };
     // Yearly totals for every other item, each spread over random days. `energy`/`happy` are what
@@ -1161,10 +1076,6 @@ function generateDemoData() {
             series.push(e);
             day.items[logId] = (day.items[logId] || 0) + 1;
             day.itemLogIds.push(`${ts}_${logId}`);
-            if (logId === ECAN_LOG && e.energy) day.itemEnergy += e.energy;
-            if (e.energyLost != null) day.itemEnergyLost = (day.itemEnergyLost || 0) + e.energyLost;
-            if (e.happyLost != null) day.itemHappyLost = (day.itemHappyLost || 0) + e.happyLost;
-            if (e.happy) day.itemHappy += e.happy;
             return e;
         };
         // Energy sessions: [energy, item log that supplied it or null].
@@ -1207,7 +1118,7 @@ function generateDemoData() {
             const trains = Math.floor(Math.min(energy, cap - spent) / E_PER_TRAIN);
             if (trains <= 0) return;
             spent += trains * E_PER_TRAIN;
-            const stat = statKeys[pickWeighted(STAT_WEIGHTS)];
+            const stat = STAT_KEYS[pickWeighted(STAT_WEIGHTS)];
             const clicks = trains >= 4 && rand() < 0.4 ? 2 : 1;
             let happy = BASE_HAPPY;
             let left = trains;
@@ -1258,7 +1169,6 @@ function generateDemoData() {
         series.sort((a, b) => a.ts - b.ts);
         day.series = series;
         day.endBreakdown = { ...running };
-        day.endTotal = sumStats(day.endBreakdown);
         const lastGym = series.filter(e => e.type === 'gym').pop();
         day.lastLogTimestamp = lastGym ? lastGym.ts : 0;
         history.push(day);
@@ -1294,6 +1204,11 @@ function getActiveHistory() {
     };
 }
 
+// Torn's stat name ("strength") to the key used here ("str").
+function statKeyOf(apiName) {
+    return BS_STAT_ROWS.find(row => row.api === apiName).abbr;
+}
+
 function normalizeApiLogs(rawLogs) {
     if (!rawLogs || Object.keys(rawLogs).length === 0) return [];
     return Object.keys(rawLogs).map(k => {
@@ -1309,9 +1224,9 @@ function normalizeApiLogs(rawLogs) {
             if (meta.book && d.item != null) e.bookId = parseInt(d.item);
             if (meta.stat) {
                 // Stat enhancers carry their gain under <stat>_increased; detect which stat.
-                const sn = ['strength', 'defense', 'speed', 'dexterity'].find(s => d[`${s}_increased`] != null);
+                const sn = Object.values(GAME.STAT_MAP).find(s => d[`${s}_increased`] != null);
                 if (sn) {
-                    e.statKey = (sn === 'strength') ? 'str' : (sn === 'defense') ? 'def' : (sn === 'speed') ? 'spd' : 'dex';
+                    e.statKey = statKeyOf(sn);
                     e.statGain = r2(parseFloat(d[`${sn}_increased`] || 0));
                 }
             }
@@ -1319,7 +1234,7 @@ function normalizeApiLogs(rawLogs) {
         }
         const sn = GAME.STAT_MAP[l.log];
         if (!sn) return null;
-        const ab = (sn === 'strength') ? 'str' : (sn === 'defense') ? 'def' : (sn === 'speed') ? 'spd' : 'dex';
+        const ab = statKeyOf(sn);
         const gain = r2(parseFloat(l.data[`${sn}_increased`] || 0));
         const cost = parseInt(l.data.energy_used || 0);
         return {
@@ -1343,7 +1258,6 @@ function initializeDayObject(dateStr, baseBreakdown) {
     return {
         date: dateStr,
         startTotal: b.str + b.def + b.spd + b.dex,
-        endTotal: b.str + b.def + b.spd + b.dex,
         startBreakdown: {
             ...b
         },
@@ -1360,11 +1274,71 @@ function initializeDayObject(dateStr, baseBreakdown) {
         },
         items: {},
         itemLogIds: [],
-        itemEnergy: 0,
-        itemHappy: 0,
         lastLogTimestamp: 0,
         series: []
     };
+}
+
+// Item-use totals over a run of days: happy, energy and OD items by log type, stat enhancers by stat.
+function tallyItems(days) {
+    const totalsFor = (ids, zero) => Object.fromEntries(ids.map(id => [id, { count: 0, ...zero }]));
+    const happyItemTotals = totalsFor(HAPPY_LOGS, { happy: 0 }),
+        energyItemTotals = totalsFor(ENERGY_LOGS, { energy: 0 }),
+        odItemTotals = totalsFor(OD_LOGS, { energyLost: 0, happyLost: 0 }),
+        statEnhByStat = totalsFor(STAT_KEYS, { gain: 0 });
+    days.forEach(day => {
+        if (!day) return;
+        if (day.items) [happyItemTotals, energyItemTotals, odItemTotals].forEach(totals => {
+            Object.keys(totals).forEach(id => {
+                const qty = day.items[id] || 0;
+                if (qty > 0) totals[id].count += qty;
+            });
+        });
+        (day.series || []).forEach(e => {
+            if (e.type !== 'item') return;
+            const od = odItemTotals[e.logId],
+                enh = statEnhByStat[e.statKey];
+            if (e.happy && happyItemTotals[e.logId]) happyItemTotals[e.logId].happy += e.happy;
+            if (e.energy && energyItemTotals[e.logId]) energyItemTotals[e.logId].energy += e.energy;
+            if (od && e.energyLost != null) od.energyLost += e.energyLost;
+            if (od && e.happyLost != null) od.happyLost += e.happyLost;
+            if (enh) {
+                enh.count++;
+                enh.gain = Math.round((enh.gain + (e.statGain || 0)) * 100) / 100;
+            }
+        });
+    });
+    return { happyItemTotals, energyItemTotals, odItemTotals, statEnhByStat };
+}
+
+// Longest run of back-to-back days that each pass qualifies(energy), with the gains made over it.
+// A tie keeps the earlier run.
+function longestDayStreak(allDays, qualifies) {
+    const noGains = () => ({ ...ZERO_BREAKDOWN });
+    const best = { days: 0, start: null, end: null, gains: noGains() };
+    let len = 0,
+        start = null,
+        gains = null,
+        prevDate = null;
+    allDays.forEach(day => {
+        const consecutive = prevDate && (new Date(day.date + 'T00:00:00Z') - new Date(prevDate + 'T00:00:00Z')) / 86400000 === 1;
+        prevDate = day.date;
+        if (!qualifies((day.eSpent && day.eSpent.total) || 0)) {
+            len = 0;
+            return;
+        }
+        if (!consecutive || len === 0) {
+            len = 0;
+            start = day.date;
+            gains = noGains();
+        }
+        len++;
+        STAT_KEYS.forEach(k => {
+            gains[k] += (day.gains && day.gains[k]) || 0;
+        });
+        if (len > best.days) Object.assign(best, { days: len, start, end: day.date, gains: { ...gains } });
+    });
+    return best;
 }
 
 function computeAchievements(s) {
@@ -1377,9 +1351,7 @@ function computeAchievements(s) {
     }
     allDays.sort((a, b) => a.date.localeCompare(b.date));
     if (!allDays.length) return null;
-    const GREEN = 1000,
-        GOLD = 1500,
-        DIAMOND = 2000;
+    const { GREEN, GOLD, DIAMOND } = DAY_GOALS;
     let greenDays = 0,
         goldDays = 0,
         diamondDays = 0,
@@ -1435,13 +1407,7 @@ function computeAchievements(s) {
         dex: null,
         total: null
     };
-    const happyItemTotals = {};
-    HAPPY_LOGS.forEach(id => { happyItemTotals[id] = { count: 0, happy: 0 }; });
-    const energyItemTotals = {};
-    ENERGY_LOGS.forEach(id => { energyItemTotals[id] = { count: 0, energy: 0 }; });
-    const odItemTotals = {};
-    OD_LOGS.forEach(id => { odItemTotals[id] = { count: 0, energyLost: 0, happyLost: 0 }; });
-    const statEnhByStat = { str: { count: 0, gain: 0 }, def: { count: 0, gain: 0 }, spd: { count: 0, gain: 0 }, dex: { count: 0, gain: 0 } };
+    const { happyItemTotals, energyItemTotals, odItemTotals, statEnhByStat } = tallyItems(allDays);
     const weekE = {},
         weekG = {},
         monthE = {},
@@ -1499,7 +1465,7 @@ function computeAchievements(s) {
         monthG[mk] = (monthG[mk] || 0) + g;
         if (!weekDayMap[wk]) weekDayMap[wk] = [];
         weekDayMap[wk].push(day);
-        ['str', 'def', 'spd', 'dex'].forEach(sk => {
+        STAT_KEYS.forEach(sk => {
             const sg = (day.gains && day.gains[sk]) || 0;
             if (!sg) return;
             if (sg > maxStatGainDay.value) maxStatGainDay = {
@@ -1518,38 +1484,6 @@ function computeAchievements(s) {
                 msk = sk + '\x00' + mk;
             weekStatG[wsk] = (weekStatG[wsk] || 0) + sg;
             monthStatG[msk] = (monthStatG[msk] || 0) + sg;
-        });
-        if (day.items) {
-            HAPPY_LOGS.forEach(id => {
-                const qty = day.items[id] || 0;
-                if (qty > 0) happyItemTotals[id].count += qty;
-            });
-            ENERGY_LOGS.forEach(id => {
-                const qty = day.items[id] || 0;
-                if (qty > 0) energyItemTotals[id].count += qty;
-            });
-            OD_LOGS.forEach(id => {
-                const qty = day.items[id] || 0;
-                if (qty > 0) odItemTotals[id].count += qty;
-            });
-        }
-        (day.series || []).forEach(e => {
-            if (e.type === 'item' && e.happy && happyItemTotals[e.logId]) {
-                happyItemTotals[e.logId].happy += e.happy;
-            }
-            if (e.type === 'item' && e.energy && energyItemTotals[e.logId]) {
-                energyItemTotals[e.logId].energy += e.energy;
-            }
-            if (e.type === 'item' && e.energyLost != null && odItemTotals[e.logId]) {
-                odItemTotals[e.logId].energyLost += e.energyLost;
-            }
-            if (e.type === 'item' && e.happyLost != null && odItemTotals[e.logId]) {
-                odItemTotals[e.logId].happyLost += e.happyLost;
-            }
-            if (e.type === 'item' && e.statKey && statEnhByStat[e.statKey]) {
-                statEnhByStat[e.statKey].count++;
-                statEnhByStat[e.statKey].gain = Math.round((statEnhByStat[e.statKey].gain + (e.statGain || 0)) * 100) / 100;
-            }
         });
     });
     const maxOf = (obj, key) => Object.entries(obj).reduce((best, [k, v]) => v > best.value ? {
@@ -1607,163 +1541,10 @@ function computeAchievements(s) {
             if (wc.isDiamond) diamondWeeks++;
         }
     });
-    const _zg = () => ({
-        str: 0,
-        def: 0,
-        spd: 0,
-        dex: 0
-    });
-    let longestStreak = 0,
-        longestStreakStart = null,
-        longestStreakEnd = null,
-        longestStreakGains = _zg();
-    let longestGoalStreak = 0,
-        longestGoalStreakStart = null,
-        longestGoalStreakEnd = null,
-        longestGoalStreakGains = _zg();
-    let longestGoldStreak = 0,
-        longestGoldStreakStart = null,
-        longestGoldStreakEnd = null,
-        longestGoldStreakGains = _zg();
-    let longestDiamondStreak = 0,
-        longestDiamondStreakStart = null,
-        longestDiamondStreakEnd = null,
-        longestDiamondStreakGains = _zg();
-    let sT = 0,
-        sTStart = null,
-        sTGains = _zg(),
-        sG = 0,
-        sGStart = null,
-        sGGains = _zg(),
-        sGo = 0,
-        sGoStart = null,
-        sGoGains = _zg(),
-        sDi = 0,
-        sDiStart = null,
-        sDiGains = _zg(),
-        prevDate = null;
-    allDays.forEach(day => {
-        const e = (day.eSpent && day.eSpent.total) || 0;
-        const g = day.gains || {};
-        const consecutive = prevDate && (new Date(day.date + 'T00:00:00Z') - new Date(prevDate + 'T00:00:00Z')) / 86400000 === 1;
-        if (e > 0) {
-            if (consecutive && sT > 0) {
-                sT++;
-                ['str', 'def', 'spd', 'dex'].forEach(k => {
-                    sTGains[k] += g[k] || 0;
-                });
-            } else {
-                sT = 1;
-                sTStart = day.date;
-                sTGains = {
-                    str: g.str || 0,
-                    def: g.def || 0,
-                    spd: g.spd || 0,
-                    dex: g.dex || 0
-                };
-            }
-            if (sT > longestStreak) {
-                longestStreak = sT;
-                longestStreakStart = sTStart;
-                longestStreakEnd = day.date;
-                longestStreakGains = {
-                    ...sTGains
-                };
-            }
-        } else {
-            sT = 0;
-            sTStart = null;
-            sTGains = _zg();
-        }
-        if (e >= GREEN) {
-            if (consecutive && sG > 0) {
-                sG++;
-                ['str', 'def', 'spd', 'dex'].forEach(k => {
-                    sGGains[k] += g[k] || 0;
-                });
-            } else {
-                sG = 1;
-                sGStart = day.date;
-                sGGains = {
-                    str: g.str || 0,
-                    def: g.def || 0,
-                    spd: g.spd || 0,
-                    dex: g.dex || 0
-                };
-            }
-            if (sG > longestGoalStreak) {
-                longestGoalStreak = sG;
-                longestGoalStreakStart = sGStart;
-                longestGoalStreakEnd = day.date;
-                longestGoalStreakGains = {
-                    ...sGGains
-                };
-            }
-        } else {
-            sG = 0;
-            sGStart = null;
-            sGGains = _zg();
-        }
-        if (e >= GOLD) {
-            if (consecutive && sGo > 0) {
-                sGo++;
-                ['str', 'def', 'spd', 'dex'].forEach(k => {
-                    sGoGains[k] += g[k] || 0;
-                });
-            } else {
-                sGo = 1;
-                sGoStart = day.date;
-                sGoGains = {
-                    str: g.str || 0,
-                    def: g.def || 0,
-                    spd: g.spd || 0,
-                    dex: g.dex || 0
-                };
-            }
-            if (sGo > longestGoldStreak) {
-                longestGoldStreak = sGo;
-                longestGoldStreakStart = sGoStart;
-                longestGoldStreakEnd = day.date;
-                longestGoldStreakGains = {
-                    ...sGoGains
-                };
-            }
-        } else {
-            sGo = 0;
-            sGoStart = null;
-            sGoGains = _zg();
-        }
-        if (e >= 2000) {
-            if (consecutive && sDi > 0) {
-                sDi++;
-                ['str', 'def', 'spd', 'dex'].forEach(k => {
-                    sDiGains[k] += g[k] || 0;
-                });
-            } else {
-                sDi = 1;
-                sDiStart = day.date;
-                sDiGains = {
-                    str: g.str || 0,
-                    def: g.def || 0,
-                    spd: g.spd || 0,
-                    dex: g.dex || 0
-                };
-            }
-            if (sDi > longestDiamondStreak) {
-                longestDiamondStreak = sDi;
-                longestDiamondStreakStart = sDiStart;
-                longestDiamondStreakEnd = day.date;
-                longestDiamondStreakGains = {
-                    ...sDiGains
-                };
-            }
-        } else {
-            sDi = 0;
-            sDiStart = null;
-            sDiGains = _zg();
-        }
-        prevDate = day.date;
-    });
+    const trainStreak = longestDayStreak(allDays, e => e > 0),
+        greenStreak = longestDayStreak(allDays, e => e >= GREEN),
+        goldStreak = longestDayStreak(allDays, e => e >= GOLD),
+        diamondStreak = longestDayStreak(allDays, e => e >= DIAMOND);
     let happyJumps = 0;
     const hjWeek = {},
         hjMonth = {};
@@ -1774,7 +1555,7 @@ function computeAchievements(s) {
         hjWeek[wk] = (hjWeek[wk] || 0) + 1;
         hjMonth[mk] = (hjMonth[mk] || 0) + 1;
         const tot = sumStats(jump.stats);
-        ['str', 'def', 'spd', 'dex'].forEach(sk => {
+        STAT_KEYS.forEach(sk => {
             const sv = jump.stats[sk] || 0;
             if (sv > 0 && (!bestHJByStat[sk] || sv > bestHJByStat[sk].value)) bestHJByStat[sk] = {
                 value: sv,
@@ -1830,18 +1611,18 @@ function computeAchievements(s) {
         diamondWeeks,
         stickersUnlocked,
         trainingRestRatio: calDays > 0 ? ((trainingDays / calDays) * 100).toFixed(1) + '%' : 'N/A',
-        longestStreak,
-        longestStreakStart,
-        longestStreakEnd,
-        longestStreakGains,
-        longestGoalStreak,
-        longestGoalStreakStart,
-        longestGoalStreakEnd,
-        longestGoalStreakGains,
-        longestGoldStreak,
-        longestGoldStreakStart,
-        longestGoldStreakEnd,
-        longestGoldStreakGains,
+        longestStreak: trainStreak.days,
+        longestStreakStart: trainStreak.start,
+        longestStreakEnd: trainStreak.end,
+        longestStreakGains: trainStreak.gains,
+        longestGoalStreak: greenStreak.days,
+        longestGoalStreakStart: greenStreak.start,
+        longestGoalStreakEnd: greenStreak.end,
+        longestGoalStreakGains: greenStreak.gains,
+        longestGoldStreak: goldStreak.days,
+        longestGoldStreakStart: goldStreak.start,
+        longestGoldStreakEnd: goldStreak.end,
+        longestGoldStreakGains: goldStreak.gains,
         happyJumps,
         happyJumpsWeekBest: hjWeekBest.weekOf ? hjWeekBest : null,
         happyJumpsMonthBest: hjMonthBest.month ? {
@@ -1877,10 +1658,10 @@ function computeAchievements(s) {
             bestMonth: bestMonthByStat
         },
         bestHappyJump: bestHJByStat,
-        longestDiamondStreak,
-        longestDiamondStreakStart,
-        longestDiamondStreakEnd,
-        longestDiamondStreakGains,
+        longestDiamondStreak: diamondStreak.days,
+        longestDiamondStreakStart: diamondStreak.start,
+        longestDiamondStreakEnd: diamondStreak.end,
+        longestDiamondStreakGains: diamondStreak.gains,
         happyItemTotals,
         energyItemTotals,
         odItemTotals,
@@ -2243,7 +2024,7 @@ function rankNameMetricsAttrs(name) {
     if (!m) return '';
     const [w, h, top] = m;
     const B = RANK_TEXT_BOX;
-    return ` data-fit="${(w / B).toFixed(4)}" data-base="${(RANK_TEXT_BASELINE / B).toFixed(4)}" data-low="${((top + h) / B).toFixed(4)}" data-top="${(top / B).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"${RANK_TEXT_SQUEEZE[name] ? ` data-sqmin="${RANK_TEXT_SQUEEZE[name]}"` : ''}`;
+    return ` data-fit="${(w / B).toFixed(4)}" data-base="${(RANK_TEXT_BASELINE / B).toFixed(4)}" data-low="${((top + h) / B).toFixed(4)}" data-lift="${RANK_TEXT_LIFT[name] || 0}"${RANK_TEXT_SQUEEZE[name] ? ` data-sqmin="${RANK_TEXT_SQUEEZE[name]}"` : ''}`;
 }
 
 // The bar's lettering image. The wrapper carries the image as a CSS mask (--rank-name) for the effects
@@ -2609,7 +2390,7 @@ function achTitleStarHTML(stat, phase, unlockedPhase, statE, role) {
     } else {
         tip = `<strong>${words.adj} • ${words.noun}</strong><i>${achStatFull(stat)} · Tier ${phase + 1}</i>`;
     }
-    return `<div class="${cls.join(' ')}" data-title-stat="${stat}" data-title-phase-idx="${phase}"${unlocked ? '' : ' data-locked="1"'} data-tooltip="${achEsc(tip)}" style="--star-fill:${(pct / 100).toFixed(3)}">` +
+    return `<div class="${cls.join(' ')}" data-title-stat="${stat}" data-title-phase-idx="${phase}" data-tooltip="${achEsc(tip)}" style="--star-fill:${(pct / 100).toFixed(3)}">` +
         achStatEmblemHTML(stat, phase, pct) +
         `</div>`;
 }
@@ -2698,13 +2479,6 @@ function achBuildPage0(d) {
         bestWeek: {},
         bestMonth: {}
     };
-    const STATS = ['str', 'def', 'spd', 'dex'];
-    const STAT_LABEL = {
-        str: 'Strength',
-        def: 'Defense',
-        spd: 'Speed',
-        dex: 'Dexterity'
-    };
     const rows = [{
         key: 'best-train',
         short: 'Single Train',
@@ -2733,17 +2507,17 @@ function achBuildPage0(d) {
     }, {
         key: 'best-month',
         short: 'Best Month',
-        long: 'Best Month',
+        long: 'Best Training Month',
         tip: 'Highest gains achieved in a single calendar month, per individual stat.',
         recs: ps.bestMonth,
         getDate: r => achFmtMonthLong(r.rawMonth),
         getDateC: r => achFmtMonthCompact(r.rawMonth)
     }];
-    const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk} bbgl-ach-col-copy" data-stat="${sk}" data-tooltip="Click to copy ${STAT_LABEL[sk]} column" style="cursor:pointer"><span class="ach-stat-header-txt"><span class="ach-lbl-l">${STAT_LABEL[sk]}</span><span class="ach-lbl-s">${sk.toUpperCase()}</span></span></div>`).join('');
+    const headerStats = STAT_KEYS.map(sk => `<div class="ach-stat-header ach-stat-${sk} bbgl-ach-col-copy" data-stat="${sk}" data-tooltip="Click to copy ${STAT_NAMES[sk]} column" style="cursor:pointer"><span class="ach-stat-header-txt"><span class="ach-lbl-l">${STAT_NAMES[sk]}</span><span class="ach-lbl-s">${sk.toUpperCase()}</span></span></div>`).join('');
     const header = `<div class="bbgl-ach-grid-header"><div class="ach-grid-label-area"><span class="bbgl-ach-section-title" data-ach-section="greatest-gains" data-clip-title="Greatest Gains" data-tooltip="Click any stat or row to copy its data, or click this title to copy the entire section to your clipboard.">Greatest Gains</span></div>${headerStats}</div>`;
     const rowsHTML = rows.map(r => {
         const labelArea = `<div class="ach-grid-label-area"><div class="ach-k"><span class="ach-title-short">${achEsc(r.short)}</span><span class="ach-title-long">${achEsc(r.long)}</span></div></div>`;
-        const cells = STATS.map(sk => {
+        const cells = STAT_KEYS.map(sk => {
             const rec = r.recs ? r.recs[sk] : null;
             const valHTML = rec ? numHTML(rec.value, 'mid', '+') : '<span class="ach-null">—</span>';
             const dateHTML = rec ? `<div class="ach-date">${achEsc(r.getDate(rec))}</div><div class="ach-date-c">${achEsc(r.getDateC(rec))}</div>` : '';
@@ -2757,13 +2531,6 @@ function achBuildPage0(d) {
 }
 
 function achBuildPage1(d) {
-    const STATS = ['str', 'def', 'spd', 'dex'];
-    const STAT_LABEL = {
-        str: 'Strength',
-        def: 'Defense',
-        spd: 'Speed',
-        dex: 'Dexterity'
-    };
     const rows = [{
         key: 'training-streak',
         short: 'Best Streak',
@@ -2775,9 +2542,9 @@ function achBuildPage1(d) {
         gains: d.longestStreakGains
     }, {
         key: 'green-streak',
-        short: 'Best Green',
-        long: 'Best Green Streak',
-        tip: 'Total stats gained during your longest streak of achieving at least Green (1,000E+).',
+        short: 'Best Emerald',
+        long: 'Best Emerald Streak',
+        tip: 'Total stats gained during your longest streak of achieving at least Emerald (1,000E+).',
         len: d.longestGoalStreak,
         start: d.longestGoalStreakStart,
         end: d.longestGoalStreakEnd,
@@ -2801,11 +2568,11 @@ function achBuildPage1(d) {
         end: d.longestDiamondStreakEnd,
         gains: d.longestDiamondStreakGains
     }];
-    const headerStats = STATS.map(sk => `<div class="ach-stat-header ach-stat-${sk}"><span class="ach-stat-header-txt"><span class="ach-lbl-l">${STAT_LABEL[sk]}</span><span class="ach-lbl-s">${sk.toUpperCase()}</span></span></div>`).join('') + `<div class="ach-stat-header ach-stat-tot"><span class="ach-stat-header-txt"><span class="ach-lbl-l">Total</span><span class="ach-lbl-s">TOT</span></span></div>`;
+    const headerStats = STAT_KEYS.map(sk => `<div class="ach-stat-header ach-stat-${sk}"><span class="ach-stat-header-txt"><span class="ach-lbl-l">${STAT_NAMES[sk]}</span><span class="ach-lbl-s">${sk.toUpperCase()}</span></span></div>`).join('') + `<div class="ach-stat-header ach-stat-tot"><span class="ach-stat-header-txt"><span class="ach-lbl-l">Total</span><span class="ach-lbl-s">TOT</span></span></div>`;
     const header = `<div class="bbgl-ach-grid-header"><div class="ach-grid-label-area"><span class="bbgl-ach-section-title" data-ach-section="sexiest-streaks" data-clip-title="Sexiest Streaks" data-tooltip="Click any stat or row to copy its data, or click this title to copy the entire section to your clipboard.">SEXIEST STREAKS</span></div>${headerStats}</div>`;
     const rowsHTML = rows.map(r => {
         const dayBit = `<span class="ach-streak-days">${r.len ? r.len + 'd' : '—'}</span>`;
-        const presentStats = (r.gains ? STATS.filter(sk => (r.gains[sk] || 0) > 0) : []);
+        const presentStats = (r.gains ? STAT_KEYS.filter(sk => (r.gains[sk] || 0) > 0) : []);
         const total = presentStats.reduce((a, sk) => a + (r.gains[sk] || 0), 0);
         const dateText = (r.start && r.end) ? achEsc(achFmtStreakRange(r.start, r.end)) : '—';
         const dateHTML = `<div class="ach-date ach-streak-date">${dayBit}<span class="ach-streak-sep">•</span><span class="ach-streak-daterange">${dateText}</span></div>`;
@@ -2813,7 +2580,7 @@ function achBuildPage1(d) {
         const inlineDays = r.len ? `<span class="ach-streak-days ach-streak-days-inline"> · ${r.len}d</span>` : '';
         const inlineDate = (r.start && r.end) ? `<span class="bbgl-ach-streak-date-inline">&nbsp;&nbsp;${dateText}</span>` : '';
         const labelArea = `<div class="ach-grid-label-area"><div class="ach-k"><span class="ach-title-short">${achEsc(r.short)}</span><span class="ach-title-long">${achEsc(r.long)}</span>${inlineDays}${inlineDate}</div></div>`;
-        const cells = STATS.map(sk => {
+        const cells = STAT_KEYS.map(sk => {
             const v = (r.gains && r.gains[sk]) || 0;
             const valHTML = v > 0 ? numHTML(v, 'mid', '+') : '<span class="ach-null">—</span>';
             return `<div class="bbgl-ach-stat-cell" data-ach-key="${r.key}" data-stat="${sk}"><span class="ach-value">${valHTML}</span></div>`;
@@ -2823,7 +2590,6 @@ function achBuildPage1(d) {
         return `<div class="bbgl-ach-row bbgl-ach-row-multi" data-ach-key="${r.key}"${tipAttr}>${labelArea}${cells}${totalCell}${dateHTML}</div>`;
     }).join('');
     const consVal = d.trainingRestRatio || '—';
-    const consDaysShort = '';
     const consDaysLong = '(' + (d.trainingDays || 0) + '/' + (d.calDays || 0) + ' Days)';
     const consRow = `<div class="bbgl-ach-row bbgl-ach-row-multi bbgl-ach-consistency-row" data-ach-key="consistency" data-tooltip="Your lifetime ratio of active training days versus total calendar days."><div class="bbgl-ach-consistency-text">Training Consistency: <span class="ach-cons-val">${achEsc(consVal)}</span> <span class="ach-cons-days">${achEsc(consDaysLong)}</span></div></div>`;
     return `<div class="bbgl-ach-section bbgl-ach-section-page0 bbgl-ach-section-page1">${header}${rowsHTML}${consRow}</div>`;
@@ -2841,13 +2607,6 @@ function achBuildPage2(d) {
         spd: 'SPD',
         dex: 'DEX'
     };
-    const STAT_FULL = {
-        str: 'Strength',
-        def: 'Defense',
-        spd: 'Speed',
-        dex: 'Dexterity'
-    };
-    const STATS = ['str', 'def', 'spd', 'dex'];
     const isExpanded = achIsExpandedMode();
     const countRow = (label, shortLabel, count, key, tip, tipIsHtml) => {
         const clipVal = String(count);
@@ -2861,11 +2620,11 @@ function achBuildPage2(d) {
         const dateStr = achFmtDate(rec.date);
         const timeStr = achFmtTimeHM(rec.ts) + ' – ' + achFmtTimeHM(rec.tsEnd || rec.ts) + ' ' + achTimeZoneSuffix();
         const timeStrClip = achFmtTimeHMClip(rec.ts) + ' – ' + achFmtTimeHMClip(rec.tsEnd || rec.ts) + ' TCT';
-        const trained = STATS.filter(sk => (rec.stats[sk] || 0) > 0);
-        const statCells = trained.map(sk => `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-stat bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${sk}" data-tooltip="Total ${achEsc(STAT_FULL[sk])} gained during this jump."><span class="bbgl-ach-hh-val">${numHTML(rec.stats[sk], 'mid', '+')}</span><span class="bbgl-ach-hh-tag ach-stat-${sk}">${STAT_ABBR[sk]}</span></div>`).join('');
+        const trained = STAT_KEYS.filter(sk => (rec.stats[sk] || 0) > 0);
+        const statCells = trained.map(sk => `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-stat bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${sk}" data-tooltip="Total ${achEsc(STAT_NAMES[sk])} gained during this jump."><span class="bbgl-ach-hh-val">${numHTML(rec.stats[sk], 'mid', '+')}</span><span class="bbgl-ach-hh-tag ach-stat-${sk}">${STAT_ABBR[sk]}</span></div>`).join('');
         const loneStat = trained.length === 1 ? trained[0] : null;
         const totalCell = loneStat
-            ? `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-total bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${loneStat}" data-tooltip="Total ${achEsc(STAT_FULL[loneStat])} gained during this jump."><span class="bbgl-ach-hh-tag ach-stat-${loneStat}">${STAT_ABBR[loneStat]}</span><span class="bbgl-ach-hh-val">${numHTML(rec.stats[loneStat], 'mid', '+')}</span></div>`
+            ? `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-total bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="${loneStat}" data-tooltip="Total ${achEsc(STAT_NAMES[loneStat])} gained during this jump."><span class="bbgl-ach-hh-tag ach-stat-${loneStat}">${STAT_ABBR[loneStat]}</span><span class="bbgl-ach-hh-val">${numHTML(rec.stats[loneStat], 'mid', '+')}</span></div>`
             : `<div class="bbgl-ach-hh-cell bbgl-ach-hh-cell-total bbgl-ach-stat-cell" data-ach-key="${key}" data-stat="total" data-tooltip="Total overall stats gained during this jump."><span class="bbgl-ach-hh-tag ach-stat-tot">Total</span><span class="bbgl-ach-hh-val">${numHTML(rec.value, 'mid', '+')}</span></div>`;
         const visibleStatCells = loneStat ? '' : statCells;
         const clipParts = trained.map(sk => achStatAbbr(sk) + ': +' + Formatter.number(rec.stats[sk]));
@@ -3103,43 +2862,9 @@ function computeBookData(s) {
 }
 
 function computeEnhancersForPeriod(sl) {
-    const energyItemTotals = {};
-    ENERGY_LOGS.forEach(id => { energyItemTotals[id] = { count: 0, energy: 0 }; });
-    const odItemTotals = {};
-    OD_LOGS.forEach(id => { odItemTotals[id] = { count: 0, energyLost: 0, happyLost: 0 }; });
-    const statEnhByStat = {
-        str: { count: 0, gain: 0 }, def: { count: 0, gain: 0 },
-        spd: { count: 0, gain: 0 }, dex: { count: 0, gain: 0 }
-    };
-    const days = (sl._dailyList && sl._dailyList.length > 0)
+    return tallyItems((sl._dailyList && sl._dailyList.length > 0)
         ? sl._dailyList
-        : (sl.date ? [DataController.getDateMap()[sl.date]] : []);
-    days.forEach(day => {
-        if (!day) return;
-        if (day.items) {
-            ENERGY_LOGS.forEach(id => {
-                const qty = day.items[id] || 0;
-                if (qty > 0) energyItemTotals[id].count += qty;
-            });
-            OD_LOGS.forEach(id => {
-                const qty = day.items[id] || 0;
-                if (qty > 0) odItemTotals[id].count += qty;
-            });
-        }
-        (day.series || []).forEach(e => {
-            if (e.type === 'item' && e.energy && energyItemTotals[e.logId])
-                energyItemTotals[e.logId].energy += e.energy;
-            if (e.type === 'item' && e.energyLost != null && odItemTotals[e.logId])
-                odItemTotals[e.logId].energyLost += e.energyLost;
-            if (e.type === 'item' && e.happyLost != null && odItemTotals[e.logId])
-                odItemTotals[e.logId].happyLost += e.happyLost;
-            if (e.type === 'item' && e.statKey && statEnhByStat[e.statKey]) {
-                statEnhByStat[e.statKey].count++;
-                statEnhByStat[e.statKey].gain = Math.round((statEnhByStat[e.statKey].gain + (e.statGain || 0)) * 100) / 100;
-            }
-        });
-    });
-    return { energyItemTotals, odItemTotals, statEnhByStat };
+        : (sl.date ? [DataController.getDateMap()[sl.date]] : []));
 }
 
 function achBuildPageOverview(d) {
@@ -3261,12 +2986,12 @@ function buildAchievementsPage(pageIdx, d) {
     } else if (pageIdx === 4) {
         return achBuildPage2(d);
     } else {
-        const rewardRows = [mk('Green Days', {
+        const rewardRows = [mk('Emerald Days', {
             key: 'green-days',
             display: String(d.greenDays || 0),
             rawVal: String(d.greenDays || 0),
             statClass: 'ach-fx-green',
-            tip: 'Total days where the minimum daily goal (Green: 1,000E+) was achieved.'
+            tip: 'Total days where the minimum daily goal (Emerald: 1,000E+) was achieved.'
         }), mk('Gold Days', {
             key: 'gold-days',
             display: String(d.goldDays || 0),
@@ -3285,7 +3010,7 @@ function buildAchievementsPage(pageIdx, d) {
             rawVal: (d.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length,
             statClass: 'ach-fx-holo',
             tip: 'Total unique milestone stickers earned through consistent training.'
-        }), mk('Green Weeks', {
+        }), mk('Emerald Weeks', {
             key: 'green-weeks',
             display: String(d.greenWeeks || 0),
             rawVal: String(d.greenWeeks || 0),
@@ -3314,12 +3039,7 @@ function achStatAbbr(s) {
 }
 
 function achStatFull(s) {
-    return {
-        str: 'Strength',
-        def: 'Defense',
-        spd: 'Speed',
-        dex: 'Dexterity'
-    }[s] || s;
+    return STAT_NAMES[s] || s;
 }
 
 // Expanded mode has room to show what an item-use tooltip's count actually gains; compact/page
@@ -3341,7 +3061,8 @@ function achFmtTs(ts) {
     return datePart + '  ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ':' + String(d.getUTCSeconds()).padStart(2, '0');
 }
 
-function achGetDay(date) {
+// Every stored day, with today's live record in place of any stored copy.
+function achAllDays() {
     const s = getActiveHistory();
     const all = [...(s.history || [])];
     if (s.today && s.today.date) {
@@ -3349,7 +3070,11 @@ function achGetDay(date) {
         if (i >= 0) all[i] = s.today;
         else all.push(s.today);
     }
-    return all.find(d => d.date === date) || null;
+    return all;
+}
+
+function achGetDay(date) {
+    return achAllDays().find(d => d.date === date) || null;
 }
 
 function achGetTrainBA(rec) {
@@ -3376,42 +3101,28 @@ function achGetDayBA(rec) {
     };
 }
 
-function achGetMonthBA(rawMonth, stat) {
-    const s = getActiveHistory();
-    const all = [...(s.history || [])];
-    if (s.today && s.today.date) {
-        const i = all.findIndex(d => d.date === s.today.date);
-        if (i >= 0) all[i] = s.today;
-        else all.push(s.today);
-    }
-    const days = all.filter(d => d.date.slice(0, 7) === rawMonth && ((d.gains && d.gains[stat]) || 0) > 0).sort((a, b) => a.date.localeCompare(b.date));
+// A stat before and after the training days that fall in a period.
+function achGetSpanBA(stat, inSpan) {
+    const days = achAllDays()
+        .filter(d => inSpan(d.date) && ((d.gains && d.gains[stat]) || 0) > 0)
+        .sort((a, b) => a.date.localeCompare(b.date));
     if (!days.length) return null;
+    const last = days[days.length - 1];
     return {
         before: (days[0].startBreakdown && days[0].startBreakdown[stat]) || 0,
-        after: (days[days.length - 1].endBreakdown && days[days.length - 1].endBreakdown[stat]) || 0
+        after: (last.endBreakdown && last.endBreakdown[stat]) || 0
     };
 }
 
+function achGetMonthBA(rawMonth, stat) {
+    return achGetSpanBA(stat, date => date.slice(0, 7) === rawMonth);
+}
+
 function achGetWeekBA(weekOf, stat) {
-    const s = getActiveHistory();
-    const all = [...(s.history || [])];
-    if (s.today && s.today.date) {
-        const i = all.findIndex(d => d.date === s.today.date);
-        if (i >= 0) all[i] = s.today;
-        else all.push(s.today);
-    }
-    const startD = new Date(weekOf + 'T00:00:00Z');
-    const endD = new Date(startD);
+    const endD = new Date(weekOf + 'T00:00:00Z');
     endD.setUTCDate(endD.getUTCDate() + 6);
     const endStr = Formatter.dateISO(endD.getUTCFullYear(), endD.getUTCMonth(), endD.getUTCDate());
-    const days = all
-        .filter(d => d.date >= weekOf && d.date <= endStr && ((d.gains && d.gains[stat]) || 0) > 0)
-        .sort((a, b) => a.date.localeCompare(b.date));
-    if (!days.length) return null;
-    return {
-        before: (days[0].startBreakdown && days[0].startBreakdown[stat]) || 0,
-        after: (days[days.length - 1].endBreakdown && days[days.length - 1].endBreakdown[stat]) || 0
-    };
+    return achGetSpanBA(stat, date => date >= weekOf && date <= endStr);
 }
 
 function achFmtBA(ba) {
@@ -3476,6 +3187,7 @@ function achSecTitle(el) {
 function sessionDateRange(sl) {
     const list = sl._dailyList || [];
     if (list.length > 1) return Formatter.dateFull(list[0].date) + ' - ' + Formatter.dateFull(list[list.length - 1].date);
+    if (!list.length && sl.resolution === 'MONTH') return `${sl.label} ${sl.date.slice(0, 4)}`;
     const d = sl.date || (list[0] && list[0].date);
     return d ? Formatter.dateFull(d) : '';
 }
@@ -3516,13 +3228,12 @@ function achBestBlock(mkey, stats) {
 
 function achStreakBlock(label, len, g, st, en, stat) {
     if (!len) return label + ': 0 Days';
-    const ORDER = ['str', 'def', 'spd', 'dex'];
-    const tot = g ? ORDER.reduce((a, k) => a + (g[k] || 0), 0) : 0;
+    const tot = g ? STAT_KEYS.reduce((a, k) => a + (g[k] || 0), 0) : 0;
     let rows = [];
     if (stat === 'total') rows = [['total', '+' + Formatter.number(tot)]];
     else if (stat) rows = [[stat, '+' + Formatter.number((g && g[stat]) || 0)]];
     else if (g) {
-        rows = ORDER.filter(k => g[k] > 0).map(k => [k, '+' + Formatter.number(g[k])]);
+        rows = STAT_KEYS.filter(k => g[k] > 0).map(k => [k, '+' + Formatter.number(g[k])]);
         if (tot) rows.push(['total', '+' + Formatter.number(tot)]);
     }
     return label + ': ' + len + (len === 1 ? ' Day' : ' Days') + (st && en ? '\n' + Formatter.datePretty(st) + ' \u2013 ' + Formatter.datePretty(en) : '') + (rows.length ? '\n' + clipStatLines(rows) : '');
@@ -3534,7 +3245,7 @@ function achHJBlock(rec, stat) {
     if (stat === 'total') rows = [['total', '+' + Formatter.number(rec.value)]];
     else if (stat) rows = [[stat, '+' + Formatter.number(rec.stats[stat] || 0)]];
     else {
-        rows = ['str', 'def', 'spd', 'dex'].filter(k => (rec.stats[k] || 0) > 0).map(k => [k, '+' + Formatter.number(rec.stats[k])]);
+        rows = STAT_KEYS.filter(k => (rec.stats[k] || 0) > 0).map(k => [k, '+' + Formatter.number(rec.stats[k])]);
         rows.push(['total', '+' + Formatter.number(rec.value)]);
     }
     const when = achFmtDate(rec.date) + ' ' + achFmtTimeHMClip(rec.ts) + ' \u2013 ' + achFmtTimeHMClip(rec.tsEnd || rec.ts) + ' TCT';
@@ -3563,10 +3274,9 @@ function achCopyText(el) {
     const r = runtime._achCache;
     const NL = '\n';
     const PERIODS = Object.keys(CLIP_PERIOD);
-    const STATS4 = ['str', 'def', 'spd', 'dex'];
     const STREAKS = r ? {
         'training-streak': ['Best Training Streak', r.longestStreak, r.longestStreakGains, r.longestStreakStart, r.longestStreakEnd],
-        'green-streak': ['Best Green Streak', r.longestGoalStreak, r.longestGoalStreakGains, r.longestGoalStreakStart, r.longestGoalStreakEnd],
+        'green-streak': ['Best Emerald Streak', r.longestGoalStreak, r.longestGoalStreakGains, r.longestGoalStreakStart, r.longestGoalStreakEnd],
         'gold-streak': ['Best Gold Streak', r.longestGoldStreak, r.longestGoldStreakGains, r.longestGoldStreakStart, r.longestGoldStreakEnd],
         'diamond-streak': ['Best Diamond Streak', r.longestDiamondStreak, r.longestDiamondStreakGains, r.longestDiamondStreakStart, r.longestDiamondStreakEnd]
     } : {};
@@ -3637,11 +3347,11 @@ function achCopyText(el) {
         title = el.getAttribute('data-clip-title') || '';
         let blocks = null;
         if (!r) blocks = null;
-        else if (sec === 'greatest-gains') blocks = PERIODS.map(m => achBestBlock(m, STATS4));
+        else if (sec === 'greatest-gains') blocks = PERIODS.map(m => achBestBlock(m, STAT_KEYS));
         else if (sec === 'expended-energy') blocks = [eRow('Best Day', r.mostEInOneDay, rec => Formatter.datePretty(rec.date)), eRow('Best Week', r.mostEInOneWeek, rec => achFmtWeekCopy(rec.weekOf)), eRow('Best Month', r.mostEInOneMonth, rec => rec.month)];
         else if (sec === 'consistency-kept') blocks = [streak('training-streak'), streak('green-streak'), streak('gold-streak'), consistency(' Days Trained'), 'Happy Jumps: ' + (r.happyJumps || 0)];
         else if (sec === 'sexiest-streaks') blocks = [streak('training-streak'), streak('green-streak'), streak('gold-streak'), streak('diamond-streak'), consistency(' Calendar Days Trained')];
-        else if (sec === 'rewards-reaped') blocks = ['Green Days: ' + (r.greenDays || 0), 'Green Weeks: ' + (r.greenWeeks || 0), 'Gold Days: ' + (r.goldDays || 0), 'Gold Weeks: ' + (r.goldWeeks || 0), 'Diamond Days: ' + (r.diamondDays || 0), 'Diamond Weeks: ' + (r.diamondWeeks || 0), 'Stickers Unlocked: ' + (r.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length];
+        else if (sec === 'rewards-reaped') blocks = ['Emerald Days: ' + (r.greenDays || 0), 'Emerald Weeks: ' + (r.greenWeeks || 0), 'Gold Days: ' + (r.goldDays || 0), 'Gold Weeks: ' + (r.goldWeeks || 0), 'Diamond Days: ' + (r.diamondDays || 0), 'Diamond Weeks: ' + (r.diamondWeeks || 0), 'Stickers Unlocked: ' + (r.stickersUnlocked || 0) + '/' + CUSTOM_STICKERS.length];
         if (blocks) {
             body = clipJoinBlocks(blocks);
             const sel = (sec === 'greatest-gains' || sec === 'sexiest-streaks') ? '.bbgl-ach-row-multi' : sec === 'rewards-reaped' ? '.bbgl-ach-row' : null;
@@ -3660,7 +3370,7 @@ function achCopyText(el) {
         if (CLIP_PERIOD[key]) {
             if (statRecs(key)) {
                 title = 'Greatest Gains';
-                body = achBestBlock(key, STATS4);
+                body = achBestBlock(key, STAT_KEYS);
             }
         } else if (STREAKS[key]) {
             title = 'Sexiest Streaks';
@@ -3856,6 +3566,7 @@ async function exportData() {
             if (e.energy) entry.e = e.energy;
             if (e.energyLost != null) entry.eLost = e.energyLost;
             if (e.happy) entry.happy = e.happy;
+            if (e.happyLost != null) entry.happyLost = e.happyLost;
             if (e.bookId) entry.book = e.bookId;
             if (e.statKey) {
                 entry.stat = e.statKey;
@@ -4001,29 +3712,35 @@ function importData(f, onDone, opts = {}) {
                     localStorage.setItem(KEYS.REWARD_GATE_VER, REWARD_GATE_BELOW_VERSION);
                 }
                 if (j.storage.series && j.storage.series.length && j.storage.series[0] && j.storage.series[0].day) {
-                    // Reverse map: exported item lines are labeled ({"Xanax Taken": <ts>} with an
-                    // optional "e" for energy). Convert them back to canonical item entries.
+                    // Reverse map: exported item lines are labeled ({"Xanax Taken": <ts>} plus
+                    // optional metric fields). Convert them back to canonical item entries.
                     const labelToItem = {};
                     Object.keys(ITEM_LOG_META).forEach(id => {
-                        labelToItem[ITEM_LOG_META[id].label] = { logId: Number(id), energy: !!ITEM_LOG_META[id].energy };
+                        labelToItem[ITEM_LOG_META[id].label] = Number(id);
                     });
                     j.storage.series = j.storage.series.flatMap(d => (d.entries || []).filter(e => typeof e === 'object' && e !== null)).reverse();
                     j.storage.series = j.storage.series.map(e => {
-                        // New-style labeled item line: no ts/stat, single label key (+ optional e).
-                        if (e && e.ts === undefined && e.stat === undefined) {
-                            const k = Object.keys(e).find(key => key !== 'e' && labelToItem[key]);
+                        // New-style labeled item line: no ts, single label key plus the item's metric fields.
+                        if (e.ts === undefined) {
+                            const k = Object.keys(e).find(key => labelToItem[key]);
                             if (k) {
-                                const m = labelToItem[k];
-                                const out = { type: 'item', logId: m.logId, ts: e[k] };
+                                const out = { type: 'item', logId: labelToItem[k], ts: e[k] };
                                 if (e.e !== undefined) out.energy = e.e;
+                                if (e.eLost !== undefined) out.energyLost = e.eLost;
+                                if (e.happy !== undefined) out.happy = e.happy;
+                                if (e.happyLost !== undefined) out.happyLost = e.happyLost;
                                 if (e.book !== undefined) out.bookId = e.book;
+                                if (e.stat !== undefined) {
+                                    out.statKey = e.stat;
+                                    out.statGain = e.gain;
+                                }
                                 return out;
                             }
                         }
                         delete e.at;
                         delete e.loggedAt;
                         return e;
-                    });
+                    }).filter(e => Number(e.ts) > 0); // an entry with no time would be filed under today
                     // sanitizeStorageRecord() above ran before this flatten, so its entry pass only
                     // saw day-group wrappers, never the entries inside them. Re-run it now that the
                     // real entries exist — this is what restores `type: 'gym'` on the gym rows the
@@ -4161,9 +3878,8 @@ async function clearData() {
         const keep = [KEYS.CONFIG, KEYS.STATE, 'bbgl_initialized'];
         for (let i = localStorage.length - 1; i >= 0; i--) {
             const k = localStorage.key(i);
-            if (k && k.startsWith('bbgl_') && k !== KEYS.STORAGE && !keep.includes(k)) localStorage.removeItem(k);
+            if (k && k.startsWith('bbgl_') && !keep.includes(k)) localStorage.removeItem(k);
         }
-        sessionStorage.removeItem(KEYS.SESSION_CACHE);
         refreshBackfillUI();
         // Hydrate from what clearStorage kept rather than nulling the cache: a null cache hands the
         // next sync a meta with no rewardStartDate, and that sync would stamp a new one over the kept date.
@@ -4196,7 +3912,6 @@ async function factoryReset() {
         const k = localStorage.key(i);
         if (k && k.startsWith('bbgl_')) localStorage.removeItem(k);
     }
-    sessionStorage.removeItem(KEYS.SESSION_CACHE);
     DataController.invalidate();
     _historyCache = null;
     calendarState.selectedData = null;
@@ -4207,8 +3922,8 @@ async function factoryReset() {
     runtime.currentStats = null;
     runtime._achPage = 0;
     viewState.statsPage = 0;
-    const _fresh = { apiKey: '', dayStartMode: 'utc', weekStartMode: 'mon', buttonLocation: 'both', bestGym: true, bestGymSpecialist: true, bestGymUnpurchased: true };
-    ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = _fresh[k] !== undefined ? _fresh[k] : userConfig[k]; });
+    ALLOWED_CONFIG_KEYS.forEach(k => { userConfig[k] = CONFIG_DEFAULTS[k]; });
+    viewState.rewardsSeen = null;
     saveConfig();
     localStorage.setItem(KEYS.CHANGELOG_NOTIF, '1');
     runtime.wasVersionWiped = true;

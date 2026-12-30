@@ -269,7 +269,26 @@
         Perf.layout('changeMonth:layout');
     }
 
-    // Month-change slide, shared by the calendar grid and the seasonal header: a clone of the
+    // The key typed into a settings field, or null (with the format error shown) if it can't be one.
+    function readKeyInput(input) {
+        const v = input.value.trim();
+        if (/^[a-zA-Z0-9]{16}$/.test(v)) return v;
+        bbglError(MSG_KEY_FORMAT_INVALID);
+        return null;
+    }
+
+    // Tries the key on Torn. A rejection is shown, and a removed key is cleared from the field;
+    // a network failure throws, for the caller to report.
+    async function verifyKey(v, input) {
+        const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${v}`),
+            data = await res.json();
+        if (!data.error) return true;
+        if (applyKeyRejection(data.error.code, v) === 'removed') input.value = '';
+        bbglError(`Key Verification Failed: ${tornKeyErrorText(data)}`);
+        return false;
+    }
+
+    // Slide used by month changes (calendar grid, seasonal header) and sticker pages. Months: a clone of the
     // outgoing element slides out (and removes itself) while the live element, re-rendered in place,
     // slides in from the other side.
     function slideOutGhost(el, ghostClass, d, clearId = false) {
@@ -277,8 +296,13 @@
         const ghost = el.cloneNode(true);
         if (clearId) ghost.id = '';
         ghost.className += ' ' + ghostClass;
+        slideOut(ghost, el.parentElement, d);
+    }
+
+    // Slides a detached clone out over the live element, then removes it.
+    function slideOut(ghost, parent, d) {
         ghost.style.animation = d > 0 ? 'bbgl-slide-out-l 0.3s ease forwards' : 'bbgl-slide-out-r 0.3s ease forwards';
-        el.parentElement.appendChild(ghost);
+        parent.appendChild(ghost);
         const removeGhost = () => {
             if (ghost.parentElement) ghost.remove();
         };
@@ -295,7 +319,7 @@
         el.style.animation = d > 0 ? 'bbgl-slide-in-r 0.3s ease forwards' : 'bbgl-slide-in-l 0.3s ease forwards';
         el.addEventListener('animationend', () => {
             el.style.animation = '';
-            el.style.willChange = 'auto';
+            if (el.style.willChange) el.style.willChange = 'auto';
         }, {
             once: true
         });
@@ -312,62 +336,18 @@
             gotoStickerPage(target);
             return;
         }
-        const oldActive = (runtime.currentStickerPage === STICKER_SPONSOR_PAGE) ? document.getElementById('bbgl-sponsor-grid') : dom.stickerGrid,
-            bg = dom.stickerGridBg;
-        if (oldActive) {
-            const ghost = oldActive.cloneNode(true);
-            ghost.style.pointerEvents = 'none';
-            ghost.style.position = 'absolute';
-            ghost.style.top = '0';
-            ghost.style.left = '0';
-            ghost.style.width = '100%';
-            ghost.style.animation = d > 0 ? 'bbgl-slide-out-l 0.3s ease forwards' : 'bbgl-slide-out-r 0.3s ease forwards';
-            oldActive.parentElement.appendChild(ghost);
-            const removeGhost = () => {
-                if (ghost.parentElement) ghost.remove();
-            };
-            ghost.addEventListener('animationend', removeGhost, {
-                once: true
-            });
-            const ghostTimer = setTimeout(removeGhost, 400);
-            ghost.addEventListener('animationend', () => clearTimeout(ghostTimer), {
-                once: true
-            });
-        }
-        if (bg) {
-            const bgGhost = bg.cloneNode(true);
-            bgGhost.style.pointerEvents = 'none';
-            bgGhost.style.position = 'absolute';
-            bgGhost.style.top = '0';
-            bgGhost.style.left = '0';
-            bgGhost.style.width = '100%';
-            bgGhost.style.animation = d > 0 ? 'bbgl-slide-out-l 0.3s ease forwards' : 'bbgl-slide-out-r 0.3s ease forwards';
-            bg.parentElement.appendChild(bgGhost);
-            const removeBgGhost = () => {
-                if (bgGhost.parentElement) bgGhost.remove();
-            };
-            bgGhost.addEventListener('animationend', removeBgGhost, {
-                once: true
-            });
-            const bgGhostTimer = setTimeout(removeBgGhost, 400);
-            bgGhost.addEventListener('animationend', () => clearTimeout(bgGhostTimer), {
-                once: true
-            });
-        }
+        const activeGrid = () => (runtime.currentStickerPage === STICKER_SPONSOR_PAGE) ? document.getElementById('bbgl-sponsor-grid') : dom.stickerGrid;
+        const bg = dom.stickerGridBg;
+        [activeGrid(), bg].forEach(el => {
+            if (!el) return;
+            const ghost = el.cloneNode(true);
+            Object.assign(ghost.style, { pointerEvents: 'none', position: 'absolute', top: '0', left: '0', width: '100%' });
+            slideOut(ghost, el.parentElement, d);
+        });
         gotoStickerPage(target);
-        const newActive = (runtime.currentStickerPage === STICKER_SPONSOR_PAGE) ? document.getElementById('bbgl-sponsor-grid') : dom.stickerGrid;
-        if (newActive) {
-            newActive.style.animation = d > 0 ? 'bbgl-slide-in-r 0.3s ease forwards' : 'bbgl-slide-in-l 0.3s ease forwards';
-            newActive.addEventListener('animationend', () => newActive.style.animation = '', {
-                once: true
-            });
-        }
-        if (bg) {
-            bg.style.animation = d > 0 ? 'bbgl-slide-in-r 0.3s ease forwards' : 'bbgl-slide-in-l 0.3s ease forwards';
-            bg.addEventListener('animationend', () => bg.style.animation = '', {
-                once: true
-            });
-        }
+        [activeGrid(), bg].forEach(el => {
+            if (el) slideIn(el, d);
+        });
     }
 
     function closeDropdown(d) {
@@ -832,20 +812,13 @@
                     const isb = wv.querySelector('#init-start-btn');
                     if (isb && iak) isb.onclick = async function() {
                         this.blur();
-                        const v = iak.value.trim();
-                        if (!/^[a-zA-Z0-9]{16}$/.test(v)) {
-                            bbglError(MSG_KEY_FORMAT_INVALID);
-                            return;
-                        }
+                        const v = readKeyInput(iak);
+                        if (!v) return;
                         isb.style.color = '#69f0ae';
                         isb.innerText = 'VERIFYING...';
                         isb.disabled = true;
                         try {
-                            const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${v}`),
-                                data = await res.json();
-                            if (data.error) {
-                                if (applyKeyRejection(data.error.code, v) === 'removed') iak.value = '';
-                                bbglError(`Key Verification Failed: ${tornKeyErrorText(data)}`);
+                            if (!await verifyKey(v, iak)) {
                                 isb.style.color = '';
                                 isb.innerText = 'INITIALIZE LOG';
                                 isb.disabled = false;
@@ -1051,7 +1024,7 @@
         calendarState.selectedLabel = Formatter.dateLogical();
         viewState.activeViewLabel = null;
         document.querySelectorAll('#bbgl-demo-exit, #bbgl-demo-exit-btn, #bbgl-page-demo-exit').forEach(el => { el.style.display = 'none'; });
-        if (window.TooltipController) window.TooltipController.hide();
+        TooltipController.hide();
         refreshInitLock();
         refreshDemoMasks();
         if (runtime.realReturnView) {
@@ -1443,7 +1416,6 @@
         _bfOverlayKey = key;
         const el = existing || document.createElement('div');
         el.id = 'bbgl-scan-overlay';
-        el.classList.toggle('bbgl-scan-paused', key !== 'working');
         el.innerHTML = buildBackfillOverlayHTML(st);
         if (!existing) host.appendChild(el);
         const demo = el.querySelector('#bbgl-scan-demo-btn');
@@ -1734,7 +1706,7 @@
             } else {
                 const cs = runtime.currentStats;
                 if (!cs) return;
-                txt = buildSessionText(cs.sl, cs.s, ['str', 'def', 'spd', 'dex']);
+                txt = buildSessionText(cs.sl, cs.s, STAT_KEYS);
                 flash = dom.ledgerView ? Array.from(dom.ledgerView.querySelectorAll('.stat-column')) : [];
             }
             navigator.clipboard.writeText(txt).then(() => {
@@ -1887,19 +1859,12 @@
         const ub = get('updt-settings-btn');
         if (ub && ai) ub.onclick = async function() {
             this.blur();
-            const v = ai.value.trim();
-            if (!/^[a-zA-Z0-9]{16}$/.test(v)) {
-                bbglError(MSG_KEY_FORMAT_INVALID);
-                return;
-            }
+            const v = readKeyInput(ai);
+            if (!v) return;
             const ot = ub.innerText;
             ub.innerText = "VERIFYING...";
             try {
-                const res = await fetch(`https://api.torn.com/user/?selections=battlestats,log&log=5300&key=${v}`),
-                    data = await res.json();
-                if (data.error) {
-                    if (applyKeyRejection(data.error.code, v) === 'removed') ai.value = '';
-                    bbglError(`Key Verification Failed: ${tornKeyErrorText(data)}`);
+                if (!await verifyKey(v, ai)) {
                     ub.innerText = ot;
                     return;
                 }
@@ -1929,7 +1894,6 @@
             ai.value = '';
             localStorage.removeItem(KEYS.LAST_SYNC);
             localStorage.removeItem(KEYS.PENDING_SYNC);
-            sessionStorage.removeItem(KEYS.SESSION_CACHE);
             const ot = cab.innerText;
             cab.innerText = "WIPED";
             setTimeout(() => {
@@ -2430,35 +2394,41 @@
         // timer in touchstart); a tap tooltip would just pop up over whatever the tap did.
         const _isTapAction = (target, tipEl) => !!target.closest('button, a[href], input, select, textarea, [role="button"]') ||
             getComputedStyle(tipEl).cursor === 'pointer';
+        const _tipOf = (t) => {
+            const html = TooltipController.htmlFor(t),
+                txt = t ? t.getAttribute('data-tooltip') : null;
+            return html || (txt ? '<div style="text-align:center; color:#ddd;">' + txt + '</div>' : '');
+        };
+        const _scrubTo = (t, tip) => {
+            TooltipController.currentTarget = t;
+            t.classList.add('is-scrub-hovered');
+            if (t.classList.contains('bbgl-day-cell') && userConfig.animations) {
+                t.classList.add('shimmer-active');
+                if (t._buildShine) t._buildShine();
+            }
+            if (tip) TooltipController.show(tip, t.getBoundingClientRect());
+        };
+        // Clears the highlight; false if nothing was highlighted.
+        const _scrubLeave = () => {
+            const cur = TooltipController.currentTarget;
+            if (!cur) return false;
+            cur.classList.remove('is-scrub-hovered');
+            if (cur.classList.contains('bbgl-day-cell') && !cur.classList.contains('is-viewing')) cur.classList.remove('shimmer-active');
+            return true;
+        };
         const _onScrubMove = (e) => {
             if (!_scrubMode) return;
             if (e.cancelable) e.preventDefault();
             const touch = e.touches[0];
             const el = document.elementFromPoint(touch.clientX, touch.clientY);
             const t = TooltipController.resolve(el);
-            const _sh = TooltipController.htmlFor(t),
-                _st = t ? t.getAttribute('data-tooltip') : null;
-            if (t && (_sh || _st)) {
+            const tip = _tipOf(t);
+            if (tip) {
                 if (TooltipController.currentTarget !== t) {
-                    if (TooltipController.currentTarget) {
-                        TooltipController.currentTarget.classList.remove('is-scrub-hovered');
-                        if (TooltipController.currentTarget.classList.contains('bbgl-day-cell') && !TooltipController.currentTarget.classList.contains('is-viewing')) TooltipController.currentTarget.classList.remove('shimmer-active');
-                    }
-                    TooltipController.currentTarget = t;
-                    t.classList.add('is-scrub-hovered');
-                    if (t.classList.contains('bbgl-day-cell') && userConfig.animations) {
-                        t.classList.add('shimmer-active');
-                        if (t._buildShine) t._buildShine();
-                    }
-                    TooltipController.show(_sh || '<div style="text-align:center; color:#ddd;">' + _st + '</div>', t.getBoundingClientRect());
+                    _scrubLeave();
+                    _scrubTo(t, tip);
                 }
-            } else {
-                if (TooltipController.currentTarget) {
-                    TooltipController.currentTarget.classList.remove('is-scrub-hovered');
-                    if (TooltipController.currentTarget.classList.contains('bbgl-day-cell') && !TooltipController.currentTarget.classList.contains('is-viewing')) TooltipController.currentTarget.classList.remove('shimmer-active');
-                    TooltipController.hide();
-                }
-            }
+            } else if (_scrubLeave()) TooltipController.hide();
         };
         const _enterScrub = () => {
             if (_scrubMoveBound) return;
@@ -2493,17 +2463,7 @@
                     _scrubMode = true;
                     window._bbglScrubbing = true;
                     _enterScrub();
-                    if (t) {
-                        TooltipController.currentTarget = t;
-                        t.classList.add('is-scrub-hovered');
-                        if (t.classList.contains('bbgl-day-cell') && userConfig.animations) {
-                            t.classList.add('shimmer-active');
-                            if (t._buildShine) t._buildShine();
-                        }
-                        const _th = TooltipController.htmlFor(t),
-                            _tt = t.getAttribute('data-tooltip');
-                        if (_th || _tt) TooltipController.show(_th || '<div style="text-align:center; color:#ddd;">' + _tt + '</div>', t.getBoundingClientRect());
-                    }
+                    if (t) _scrubTo(t, _tipOf(t));
                 }, 400);
             }
         }, {
@@ -2529,11 +2489,7 @@
             }
             if (_scrubMode) {
                 if (e.cancelable) e.preventDefault();
-                if (TooltipController.currentTarget) {
-                    TooltipController.currentTarget.classList.remove('is-scrub-hovered');
-                    if (TooltipController.currentTarget.classList.contains('bbgl-day-cell') && !TooltipController.currentTarget.classList.contains('is-viewing')) TooltipController.currentTarget.classList.remove('shimmer-active');
-                    TooltipController.hide();
-                }
+                if (_scrubLeave()) TooltipController.hide();
                 _scrubMode = false;
                 window._bbglScrubbing = false;
                 _exitScrub();

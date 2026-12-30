@@ -245,22 +245,7 @@
                 if (d && Array.isArray(d.series) && d.series.length > 0) {
                     for (const e of d.series) series.push(e);
                 } else if (d && d.gains && d.gains.total > 0) {
-                    const base = Formatter.parse(d.date);
-                    const ts = Math.floor(base.getTime() / 1000) + 43200;
-                    STAT_KEYS.forEach(stat => {
-                        const gain = (d.gains && d.gains[stat]) || 0;
-                        const cost = (d.eSpent && d.eSpent[stat]) || 0;
-                        const after = (d.endBreakdown && d.endBreakdown[stat]) || 0;
-                        if (gain > 0 || cost > 0) series.push({
-                            ts,
-                            stat,
-                            gain,
-                            cost,
-                            after,
-                            rate: cost > 0 ? r2((gain / cost) * 150) : 0,
-                            synthetic: true
-                        });
-                    });
+                    series.push(...buildDayTotalEntries(d));
                 }
             });
             series.sort((a, b) => a.ts - b.ts);
@@ -507,8 +492,7 @@
         if (!m.baselineBreakdown) m.baselineBreakdown = {
             ...ZERO_BREAKDOWN
         };
-        const k = ['str', 'def', 'spd', 'dex'];
-        k.forEach(key => {
+        STAT_KEYS.forEach(key => {
             if (m.baselineBreakdown[key] !== undefined) m.baselineBreakdown[key] = parseFloat(m.baselineBreakdown[key]) || 0;
         });
         return m;
@@ -943,6 +927,37 @@
         return Math.floor(Formatter.parse(Formatter.dateLogical(ts * 1000)).getTime() / 1000);
     }
 
+    // The parts of an item log line that get stored: what was used, when, and what it changed.
+    function buildItemEntry(l) {
+        const entry = {
+            type: 'item',
+            id: l.id,
+            ts: l.ts,
+            logId: l.logId
+        };
+        if (l.energy) entry.energy = l.energy;
+        if (l.energyLost != null) entry.energyLost = l.energyLost;
+        if (l.happyLost != null) entry.happyLost = l.happyLost;
+        if (l.happy) entry.happy = l.happy;
+        if (l.bookId) entry.bookId = l.bookId;
+        if (l.statKey) {
+            entry.statKey = l.statKey;
+            entry.statGain = l.statGain;
+        }
+        return entry;
+    }
+
+    // Stand-in entries for a stored day that has totals but no log lines: one per stat, at noon.
+    function buildDayTotalEntries(day) {
+        const ts = Math.floor(Formatter.parse(day.date).getTime() / 1000) + 43200;
+        return STAT_KEYS.map(stat => {
+            const gain = (day.gains && day.gains[stat]) || 0;
+            const cost = (day.eSpent && day.eSpent[stat]) || 0;
+            const after = (day.endBreakdown && day.endBreakdown[stat]) || 0;
+            return { ts, stat, gain, cost, after, rate: cost > 0 ? r2((gain / cost) * 150) : 0, synthetic: true };
+        }).filter(e => e.gain > 0 || e.cost > 0);
+    }
+
     // Adds downloaded log lines into a stored series, skipping any already there (gym lines by
     // time + stat + stat-after, item lines by time + log type), and keeps it in time order.
     function mergeLinesIntoSeries(stored, lines) {
@@ -955,22 +970,7 @@
                 const key = itemKey(l);
                 if (!seenItem.has(key)) {
                     seenItem.add(key);
-                    const entry = {
-                        ts: l.ts,
-                        type: 'item',
-                        id: l.id,
-                        logId: l.logId
-                    };
-                    if (l.energy) entry.energy = l.energy;
-                    if (l.energyLost != null) entry.energyLost = l.energyLost;
-                    if (l.happyLost != null) entry.happyLost = l.happyLost;
-                    if (l.happy) entry.happy = l.happy;
-                    if (l.bookId) entry.bookId = l.bookId;
-                    if (l.statKey) {
-                        entry.statKey = l.statKey;
-                        entry.statGain = l.statGain;
-                    }
-                    stored.series.push(entry);
+                    stored.series.push(buildItemEntry(l));
                     added++;
                 }
                 return;
